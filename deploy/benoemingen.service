@@ -1,0 +1,21 @@
+# systemd-unit voor een LXC-container of VM zonder Docker.
+# Installatie: zie README.md, onderdeel "LXC".
+[Unit]
+Description=Benoemingen CSB
+After=network.target
+
+[Service]
+User=benoemingen
+Group=benoemingen
+WorkingDirectory=/opt/benoemingen
+Environment=BENOEMINGEN_DATA=/var/lib/benoemingen
+Environment=BENOEMINGEN_HTTPS=0
+ExecStart=/opt/benoemingen/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/benoemingen
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

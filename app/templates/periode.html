@@ -1,0 +1,86 @@
+{% extends "base.html" %}{% block titel %}{{ p.verkiezing_naam }}{% endblock %}
+{% block inhoud %}
+<div class="kruimel"><a href="/">Overzicht</a> › {{ o.csb_naam }} › <a href="/orgaan/{{ o.id }}">{{ o.naam }}</a></div>
+<h1>{{ p.verkiezing_naam }}{% if p.status != 'actief' %} <span class="label">archief</span>{% endif %}</h1>
+<div class="feiten">
+  <div><small>Verkiezing</small><strong>{{ p.verkiezing_id }}</strong></div>
+  <div><small>Stemming</small><strong>{{ p.verkiezingsdatum|kort }}</strong></div>
+  <div><small>Zetels</small><strong>{{ p.zetels }}</strong></div>
+  <div><small>Voorkeurdrempel</small><strong>{{ p.drempel_pct }}%</strong></div>
+  <div><small>Uitslag vastgesteld</small><strong>{{ p.uitslag_datum|kort or '–' }}</strong></div>
+  <div><small>Eerste vergadering</small><strong>{{ p.eerste_vergadering|kort or '–' }}</strong></div>
+</div>
+
+{% if mag('medewerker') %}
+<div class="twee">
+  <div class="paneel">
+    <h3>Benoemingen na de uitslag</h3>
+    {% if not heeft_uitslag %}
+      <p>Leg de benoeming vast van alle {{ p.zetels }} gekozen kandidaten. De app zet voor iedereen de termijn van 10 dagen om de benoeming aan te nemen (artikel V 2).</p>
+      <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="benoem_uitslag">
+        <label>Datum kennisgeving (dag na de vaststelling van de uitslag, uiterlijk) <input type="date" name="datum" value="{{ vandaag() }}" required></label>
+        <button class="primair" type="submit">Benoemingen vastleggen</button></form>
+    {% else %}
+      <p>De benoemingen na de uitslag zijn vastgelegd.</p>
+      <form method="post" action="/periode/{{ p.id }}/kennisgevingen"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit">Kennisgevingen maken (benoemde + geloofsbrief) voor wie er nog geen heeft</button></form>
+    {% endif %}
+  </div>
+  <div class="paneel">
+    <h3>Eerste vergadering van het nieuwe orgaan</h3>
+    <p class="hint">Voor een plaats die ná de eerste vergadering openvalt, heeft de benoemde 28 dagen in plaats van 10 (artikel V 2).</p>
+    <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="data">
+      <label>Datum <input type="date" name="eerste_vergadering" value="{{ p.eerste_vergadering }}"></label><button type="submit">Opslaan</button></form>
+  </div>
+</div>
+{% endif %}
+
+{% set open_v = vacatures|selectattr('status', 'equalto', 'open')|list %}
+{% if open_v %}
+<h2>Open plaatsen</h2>
+<div class="paneel tabel"><table><tr><th>Lijst</th><th>Plaats van</th><th>Reden</th><th>Sinds</th><th></th></tr>
+{% for v in open_v %}<tr><td>{{ v.nr }}</td><td>{{ knaam(v) }}</td><td>{{ REDENEN[v.reden] }}</td><td>{{ v.datum|kort }}</td><td><a class="knop klein primair" href="/vacature/{{ v.id }}">Opvolger</a></td></tr>{% endfor %}
+</table></div>
+{% endif %}
+
+<h2>Benoemingen</h2>
+<div class="paneel tabel">
+{% if benoemingen %}
+<table><tr><th>Benoemde</th><th>Lijst</th><th>Soort</th><th>Datum</th><th>Aannemen uiterlijk</th><th>Status</th></tr>
+{% for b in benoemingen %}<tr><td><a href="/kandidaat/{{ b.kid }}">{{ knaam(b) }}</a>{% if b.kid not in adres_ids %} <span class="waarschuwing">geen adres</span>{% endif %}</td><td>{{ b.nr }}</td>
+  <td>{{ 'na de uitslag' if b.soort == 'uitslag' else 'opengevallen plaats' }}</td><td>{{ b.datum|kort }}</td>
+  <td>{{ b.uiterste_datum|kort }} <span class="dim">({{ b.termijn_dagen }} dagen)</span>{% if b.status == 'open' and b.uiterste_datum < vandaag() %} <span class="fout-tekst">verstreken</span>{% endif %}</td>
+  <td><span class="label {{ b.status }}">{{ STATUS[b.status] }}</span></td></tr>{% endfor %}
+</table>
+{% else %}<p class="dim">Nog geen benoemingen.</p>{% endif %}
+</div>
+
+<h2>Lijsten en rangschikking</h2>
+<p class="hint">Volgorde per lijst: eerst de kandidaten met ten minste de voorkeurdrempel (op aantal stemmen), daarna de lijstvolgorde. De bovenste kandidaten zijn gekozen; de rest is de volgorde voor opvolging (artikel W 1, P 19).</p>
+{% for l in lijsten %}
+<details class="paneel" {% if loop.first %}open{% endif %}>
+  <summary>Lijst {{ l.nr }} · {{ l.naam or 'blanco' }} · {{ l.stemmen }} stemmen · {{ l.zetels or 0 }} zetels</summary>
+  <div class="tabel"><table><tr><th class="num">Rang</th><th class="num">Nr</th><th>Kandidaat</th><th>Woonplaats (lijst)</th><th class="num">Stemmen</th><th>Status</th><th>Adres</th></tr>
+  {% for k in per_lijst[l.id] %}<tr><td class="num">{{ k.rang }}</td><td class="num">{{ k.positie }}</td>
+    <td><a href="/kandidaat/{{ k.id }}">{{ knaam(k) }}</a>{% if k.gekozen %} <span class="label gekozen">gekozen</span>{% endif %}
+      {% if k.wil_niet %} <span class="label">wil niet</span>{% endif %}{% if k.overleden %} <span class="label vertrokken">overleden</span>{% endif %}</td>
+    <td>{{ k.woonplaats_kandidatenlijst }}{% if k.woonland %} ({{ k.woonland }}){% endif %}</td><td class="num">{{ k.stemmen }}</td>
+    <td><span class="label {{ k.status }}">{{ STATUS[k.status] }}</span></td>
+    <td>{% if k.id in adres_ids %}ja{% else %}<span class="waarschuwing">nee</span>{% endif %}</td></tr>{% endfor %}
+  </table></div>
+</details>
+{% endfor %}
+
+<h2 id="documenten">Documenten</h2>
+<div class="paneel tabel">
+{% if documenten %}<table><tr><th>Document</th><th>Gemaakt</th><th></th></tr>
+{% for d in documenten %}<tr><td>{{ d.titel }}</td><td class="dim">{{ d.op }}</td><td><a href="/document/{{ d.id }}.docx">Word</a>{% if d.heeft_pdf %} · <a href="/document/{{ d.id }}.pdf">PDF</a>{% endif %}</td></tr>{% endfor %}</table>
+{% else %}<p class="dim">Nog geen documenten.</p>{% endif %}
+</div>
+
+<h2>Ingelezen bestanden</h2>
+<div class="paneel tabel"><table><tr><th>Soort</th><th>Bestand</th><th>SHA-256</th></tr>
+{% for b in bestanden %}<tr><td><span class="label">{{ b.soort }}</span></td><td><a href="/bestand/{{ b.id }}">{{ b.naam }}</a></td><td class="mono">{{ hash_groepen(b.sha256) }}</td></tr>{% endfor %}</table></div>
+<p><a href="/periode/{{ p.id }}/logboek">Logboek</a>
+{% if mag('beheerder') %} · <form method="post" class="regel" ><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="archief"><button class="link" type="submit">{{ 'Naar archief' if p.status == 'actief' else 'Weer actief maken' }}</button></form>{% endif %}</p>
+{% endblock %}

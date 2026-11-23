@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titel %}Benoemingen{% endblock %} · Benoemingen CSB</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="merk" href="/">Benoemingen <span>CSB</span></a>
+  {% if gebruiker %}
+  <nav>
+    <a href="/">Overzicht</a>
+    <a href="/sjablonen">Sjablonen</a>
+    {% if gebruiker.is_appbeheerder %}<a href="/beheer">Beheer</a>{% endif %}
+    <a href="/wachtwoord">{{ gebruiker.naam }}</a>
+    <form method="post" action="/uitloggen"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link" type="submit">Uitloggen</button></form>
+  </nav>
+  {% endif %}
+</header>
+<main>
+{% if melding %}<div class="melding {{ melding[0] }}" role="status">{{ melding[1] }}</div>{% endif %}
+{% block inhoud %}{% endblock %}
+</main>
+<footer>Hulpmiddel voor centrale stembureaus. Het besluit blijft bij het CSB: controleer elke benoeming tegen de Kieswet (hoofdstukken V, W en X) en de modellen van de Kiesraad.</footer>
+</body>
+</html>

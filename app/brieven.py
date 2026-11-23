@@ -1,0 +1,135 @@
+"""Velden voor de documenten van een benoeming, en het maken en bewaren ervan.
+
+Adresregel: brieven aan de benoemde gaan naar het correspondentieadres, of als er een
+gemachtigde is naar de gemachtigde. Nooit naar de woonplaats van de kandidatenlijst.
+Zonder adres maakt de app geen brief aan de benoemde.
+"""
+from __future__ import annotations
+
+import json
+
+from . import db, documenten, register
+
+
+class GeenAdres(ValueError):
+    pass
+
+
+def _naam(k):
+    return " ".join(x for x in (k["voorletters"], k["tussenvoegsel"], k["achternaam"]) if x)
+
+
+def aanhef(k) -> str:
+    achter = " ".join(x for x in (k["tussenvoegsel"], k["achternaam"]) if x)
+    achter = achter[:1].upper() + achter[1:]
+    if k["geslacht"] == "female":
+        return f"Geachte mevrouw {achter}"
+    if k["geslacht"] == "male":
+        return f"Geachte heer {achter}"
+    return f"Geachte {_naam(k)}"
+
+
+def context(con, benoeming_id: int) -> dict:
+    b = con.execute("SELECT * FROM benoeming WHERE id=?", (benoeming_id,)).fetchone()
+    k = con.execute("SELECT * FROM kandidaat WHERE id=?", (b["kandidaat_id"],)).fetchone()
+    l = con.execute("SELECT * FROM lijst WHERE id=?", (k["lijst_id"],)).fetchone()
+    p = con.execute("SELECT * FROM periode WHERE id=?", (b["periode_id"],)).fetchone()
+    o = con.execute("SELECT * FROM orgaan WHERE id=?", (p["orgaan_id"],)).fetchone()
+    c = con.execute("SELECT * FROM csb WHERE id=?", (o["csb_id"],)).fetchone()
+    v = con.execute("SELECT * FROM vacature WHERE id=?", (b["vacature_id"],)).fetchone() if b["vacature_id"] else None
+    weg = con.execute("SELECT * FROM kandidaat WHERE id=?", (v["kandidaat_id"],)).fetchone() if v else None
+    if b["soort"] == "uitslag":
+        reden = (f"Het centraal stembureau heeft op {documenten.lange_datum(p['uitslag_datum'] or b['datum'])} de uitslag "
+                 f"vastgesteld van de verkiezing van de leden van {o['naam']}, gehouden op "
+                 f"{documenten.lange_datum(p['verkiezingsdatum'])}.")
+    else:
+        reden = (f"In {o['naam']} is een plaats open, omdat {_naam(weg)} {register.REDENEN_VACATURE[v['reden']]}. "
+                 f"Volgens artikel W 1 van de Kieswet komt u als opvolger in aanmerking.")
+    uit = json.loads(b["uitgesloten"] or "[]")
+    blok = ""
+    if uit:
+        blok = ("Volgens artikel W 2 van de Kieswet blijven de volgende kandidaten buiten beschouwing "
+                "(met de woonplaats zoals vermeld op de kandidatenlijst):\n"
+                + "\n".join(f"– {x['naam']} te {x['woonplaats']}, omdat deze {x['reden']}" for x in uit))
+    return {
+        "csb_naam": c["naam"], "csb_adres": c["adres"], "csb_plaats": c["plaats"], "voorzitter": c["voorzitter"],
+        "orgaan_naam": o["naam"], "orgaan_voorzitter": o["voorzitter_aanhef"] or f"de voorzitter van {o['naam']}",
+        "orgaan_adres": o["adres"],
+        "verkiezing_naam": p["verkiezing_naam"], "verkiezingsdatum": documenten.lange_datum(p["verkiezingsdatum"]),
+        "datum": documenten.lange_datum(b["datum"]), "uiterste_datum": documenten.lange_datum(b["uiterste_datum"]),
+        "termijn_dagen": b["termijn_dagen"], "kenmerk": f"{p['verkiezing_id']}-B{b['id']:04d}",
+        "kandidaat_naam": _naam(k), "kandidaat_woonplaats": k["woonplaats_kandidatenlijst"],
+        "lijst_nr": l["nr"], "lijst_naam": l["naam"] or "blanco",
+        "reden_benoeming": reden,
+        "vertrokken_naam": _naam(weg) if weg else "", "vertrokken_woonplaats": weg["woonplaats_kandidatenlijst"] if weg else "",
+        "vacature_reden": register.REDENEN_VACATURE[v["reden"]] if v else "",
+        "vacature_datum": documenten.lange_datum(v["datum"]) if v else "",
+        "tekstblok_uitgesloten": blok,
+        "kop_uitgesloten": "Kandidaten die buiten beschouwing blijven" if blok else "",
+        "bekendmaking": (f"Dit besluit wordt bekendgemaakt in het gemeenteblad (artikel W 7 van de Kieswet). Een afschrift "
+                         f"gaat naar {o['naam']}." if p["categorie"] == "GR" else
+                         "Dit besluit wordt bekendgemaakt volgens artikel W 7 van de Kieswet."),
+        "onderwerp": f"Benoeming tot lid van {o['naam']}",
+        "_kandidaat": k, "_orgaan": o, "_csb": c, "_periode": p, "_benoeming": b, "_vacature": v,
+    }
+
+
+def adresblok_benoemde(con, k, op_datum: str) -> tuple[str, str, bool]:
+    """(adresblok, gemachtigde_zin, is_gemachtigde). Fout als er geen adres is."""
+    a = register.huidig_adres(con, k["id"], op_datum) or register.huidig_adres(con, k["id"])
+    if a is None:
+        raise GeenAdres(f"{_naam(k)} heeft geen correspondentieadres en geen gemachtigde. Vul eerst een adres in; "
+                        "de woonplaats van de kandidatenlijst is geen postadres.")
+    regels = register.adres_regels(a)
+    if a["soort"] == "gemachtigde":
+        blok = "\n".join([a["t_a_v"], *regels])
+        zin = (f"U ontvangt deze brief als gemachtigde van {_naam(k)} (artikel V 1, tweede lid, van de Kieswet). "
+               "Wilt u de brief en het antwoordformulier aan de benoemde doorgeven?")
+        return blok, zin, True
+    return "\n".join([_naam(k), *regels]), "", False
+
+
+def maak(con, benoeming_id: int, sjabloon: str, gebruiker_id: int, pdf: bool = True) -> int:
+    ctx = context(con, benoeming_id)
+    k, o, c, b = ctx["_kandidaat"], ctx["_orgaan"], ctx["_csb"], ctx["_benoeming"]
+    if sjabloon == "kennisgeving_benoemde":
+        blok, zin, gem = adresblok_benoemde(con, k, b["datum"])
+        ctx["adresblok"], ctx["gemachtigde_zin"] = blok, zin
+        ctx["aanhef"] = "Geachte heer, mevrouw" if gem else aanhef(k)
+        titel = f"Kennisgeving benoeming – {ctx['kandidaat_naam']}"
+    elif sjabloon == "kennisgeving_orgaan":
+        if not o["adres"]:
+            raise GeenAdres("Het postadres van het orgaan (griffie) ontbreekt. Vul het in bij de instellingen van het orgaan.")
+        ctx["adresblok"] = "\n".join([ctx["orgaan_voorzitter"][:1].upper() + ctx["orgaan_voorzitter"][1:], o["adres"]])
+        ctx["onderwerp"] = f"Geloofsbrief {ctx['kandidaat_naam']}"
+        ctx["gemachtigde_zin"], ctx["aanhef"] = "", "Geachte voorzitter"
+        titel = f"Geloofsbrief – {ctx['kandidaat_naam']}"
+    elif sjabloon.startswith("besluit_"):
+        if b["soort"] != "vacature":
+            raise ValueError("Een benoemingsbesluit hoort bij een benoeming in een opengevallen plaats.")
+        ctx["adresblok"] = ctx["gemachtigde_zin"] = ctx["aanhef"] = ""
+        titel = f"{documenten.SJABLONEN[sjabloon].split(' (')[0]} – {ctx['kandidaat_naam']}"
+    else:
+        raise ValueError("Onbekend sjabloon.")
+    pad = documenten.sjabloon_pad(sjabloon, c["id"], o["id"])
+    velden = {x: y for x, y in ctx.items() if not x.startswith("_")}
+    docx, onbekend = documenten.vul(pad, velden)
+    pdfdata = documenten.naar_pdf(docx) if pdf else None
+    naam = f"{ctx['kenmerk']}_{sjabloon}"
+    with db.transactie(con):
+        did = con.execute(
+            "INSERT INTO document (periode_id, benoeming_id, sjabloon, titel, bestandsnaam, docx, pdf, ontvanger_adres, door, op)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (b["periode_id"], benoeming_id, sjabloon, titel, naam, docx, pdfdata, ctx.get("adresblok", ""), gebruiker_id,
+             db.nu())).lastrowid
+        db.log(con, gebruiker_id, b["periode_id"], "document gemaakt",
+               {"titel": titel, "sjabloon": pad.replace(db.DATA_DIR, "<data>"), "onbekende_velden": onbekend})
+    return did
+
+
+def besluitsjabloon(con, benoeming_id: int) -> str | None:
+    b = con.execute("SELECT * FROM benoeming WHERE id=?", (benoeming_id,)).fetchone()
+    if b["soort"] != "vacature":
+        return None
+    v = con.execute("SELECT reden FROM vacature WHERE id=?", (b["vacature_id"],)).fetchone()
+    return {"niet_aangenomen": "besluit_w1-1", "niet_toegelaten": "besluit_w1-2"}.get(v["reden"], "besluit_w1-3")

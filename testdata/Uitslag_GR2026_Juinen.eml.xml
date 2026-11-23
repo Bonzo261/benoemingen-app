@@ -1,0 +1,328 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<EML xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:kr="http://www.kiesraad.nl/extensions" xmlns:xal="urn:oasis:names:tc:ciq:xsdschema:xAL:2.0" xmlns:xnl="urn:oasis:names:tc:ciq:xsdschema:xNL:2.0" Id="520" SchemaVersion="5">
+    <TransactionId>1</TransactionId>
+    <ManagingAuthority>
+        <AuthorityIdentifier Id="9999">Juinen</AuthorityIdentifier>
+        <AuthorityAddress/>
+    </ManagingAuthority>
+        <kr:Schema Version="1.3.1"/>
+    <kr:CreationDateTime>2026-02-11T11:26:29.207+01:00</kr:CreationDateTime>
+    <Result>
+        <Election>
+            <ElectionIdentifier Id="GR2026_Juinen">
+                <ElectionName>Gemeenteraad Juinen 2026</ElectionName>
+                <ElectionCategory>GR</ElectionCategory>
+                <kr:ElectionSubcategory>GR2</kr:ElectionSubcategory>
+                <kr:ElectionDomain Id="9999">Juinen</kr:ElectionDomain>
+                <kr:ElectionDate>2026-03-18</kr:ElectionDate>
+                <kr:NominationDate>2026-02-02</kr:NominationDate>
+            </ElectionIdentifier>
+            <Contest>
+                <ContestIdentifier Id="geen"/>
+                <Selection>
+                    <AffiliationIdentifier Id="1">
+                        <RegisteredName>Lokaal Vooruit</RegisteredName>
+                    </AffiliationIdentifier>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="1"/>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="9"/>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                    </Candidate>
+                    <Ranking>3</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="2"/>
+                    </Candidate>
+                    <Ranking>4</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="4"/>
+                    </Candidate>
+                    <Ranking>5</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="5"/>
+                    </Candidate>
+                    <Ranking>6</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="6"/>
+                    </Candidate>
+                    <Ranking>7</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="7"/>
+                    </Candidate>
+                    <Ranking>8</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="8"/>
+                    </Candidate>
+                    <Ranking>9</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="10"/>
+                    </Candidate>
+                    <Ranking>10</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="11"/>
+                    </Candidate>
+                    <Ranking>11</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="12"/>
+                    </Candidate>
+                    <Ranking>12</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+                <Selection>
+                    <AffiliationIdentifier Id="2">
+                        <RegisteredName>Groen Dichtbij</RegisteredName>
+                    </AffiliationIdentifier>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="1"/>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="2"/>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="4"/>
+                    </Candidate>
+                    <Ranking>3</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                    </Candidate>
+                    <Ranking>4</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="5"/>
+                    </Candidate>
+                    <Ranking>5</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="6"/>
+                    </Candidate>
+                    <Ranking>6</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="7"/>
+                    </Candidate>
+                    <Ranking>7</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="8"/>
+                    </Candidate>
+                    <Ranking>8</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="9"/>
+                    </Candidate>
+                    <Ranking>9</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="10"/>
+                    </Candidate>
+                    <Ranking>10</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+                <Selection>
+                    <AffiliationIdentifier Id="3">
+                        <RegisteredName>Burgerbelang</RegisteredName>
+                    </AffiliationIdentifier>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="1"/>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="2"/>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                    </Candidate>
+                    <Ranking>3</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="4"/>
+                    </Candidate>
+                    <Ranking>4</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="5"/>
+                    </Candidate>
+                    <Ranking>5</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="6"/>
+                    </Candidate>
+                    <Ranking>6</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="7"/>
+                    </Candidate>
+                    <Ranking>7</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="8"/>
+                    </Candidate>
+                    <Ranking>8</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+                <Selection>
+                    <AffiliationIdentifier Id="4">
+                        <RegisteredName>Samen Sterk</RegisteredName>
+                    </AffiliationIdentifier>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="1"/>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="2"/>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                    </Candidate>
+                    <Ranking>3</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="4"/>
+                    </Candidate>
+                    <Ranking>4</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="5"/>
+                    </Candidate>
+                    <Ranking>5</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="6"/>
+                    </Candidate>
+                    <Ranking>6</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+                <Selection>
+                    <AffiliationIdentifier Id="5">
+                        <RegisteredName>Nieuwe Koers</RegisteredName>
+                    </AffiliationIdentifier>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="1"/>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="2"/>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                    </Candidate>
+                    <Ranking>3</Ranking>
+                    <Elected>no</Elected>
+                </Selection>
+            </Contest>
+        </Election>
+    </Result>
+</EML>

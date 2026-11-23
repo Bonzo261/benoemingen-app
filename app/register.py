@@ -1,0 +1,409 @@
+"""Register: inlezen van de uitslag, benoemingen, vacatures en opvolging.
+
+Wettelijke basis (samengevat, Kieswet stand 01-10-2026):
+- V 1: kennisgeving van de benoeming aan de benoemde en aan het orgaan.
+- V 2: aannemen binnen 10 dagen; 28 dagen bij een plaats die openvalt na de eerste
+  samenkomst van het nieuw gekozen orgaan. Geen bericht = niet aangenomen.
+- W 1: opvolger = hoogst geplaatste kandidaat van dezelfde lijst volgens P 19;
+  het CSB benoemt binnen 14 dagen.
+- W 2: kandidaten die buiten beschouwing blijven.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+from . import db, eml
+from .rangschikking import drempel, kiesdeler, rangschik, standaard_drempelpercentage
+
+TERMIJN_UITSLAG = 10
+TERMIJN_VACATURE_NA_EERSTE_VERGADERING = 28
+TERMIJN_CSB_BENOEMEN = 14
+
+REDENEN_VACATURE = {
+    "niet_aangenomen": "heeft de benoeming niet aangenomen",
+    "niet_toegelaten": "is niet als lid toegelaten",
+    "ontslag": "heeft ontslag genomen",
+    "overlijden": "is overleden",
+    "einde_lidmaatschap": "is geen lid meer (artikel X 1 van de Kieswet)",
+}
+
+
+class RegisterFout(ValueError):
+    pass
+
+
+def d(s: str) -> date:
+    return date.fromisoformat(s)
+
+
+def plus_dagen(datum: str, dagen: int) -> str:
+    return (d(datum) + timedelta(days=dagen)).isoformat()
+
+
+def weekend_of_feestdag(datum: str) -> bool:
+    """Alleen weekend; feestdagen staan nog niet in de app (zie open punten)."""
+    return d(datum).weekday() >= 5
+
+
+# ------------------------------------------------------------------ inlezen
+
+@dataclass
+class Invoer:
+    def110a: eml.Definitie | None = None
+    k230: eml.Kandidatenlijsten | None = None      # 230c (of 230b als er geen 230c is)
+    k230b: eml.Kandidatenlijsten | None = None     # 230b ter controle
+    t510: eml.Telling | None = None
+    u520: eml.Uitslag | None = None
+
+
+def lees_bestanden(bestanden: list[tuple[str, bytes]]):
+    """Herkent en leest de bestanden. Geeft (Invoer, meldingen, [(soort, naam, data)])."""
+    inv = Invoer()
+    meldingen, gelezen = [], []
+    for naam, data in bestanden:
+        try:
+            s = eml.soort(data)
+            if s == "110a":
+                inv.def110a = eml.lees_110a(data)
+            elif s == "230c":
+                inv.k230 = eml.lees_230(data)
+            elif s == "230b":
+                inv.k230b = eml.lees_230(data)
+            elif s.startswith("510"):
+                if s != "510d":
+                    meldingen.append(("let_op", f"{naam}: dit is een {s}. Voor de uitslag is de 510d (CSB) bedoeld."))
+                inv.t510 = eml.lees_510(data)
+            elif s == "520":
+                inv.u520 = eml.lees_520(data)
+            else:
+                meldingen.append(("fout", f"{naam}: EML {s or '?'} wordt niet gebruikt in deze app."))
+                continue
+            gelezen.append((s, naam, data))
+        except eml.EMLFout as e:
+            meldingen.append(("fout", f"{naam}: {e}"))
+    if inv.k230 is None and inv.k230b is not None:
+        inv.k230 = inv.k230b
+        meldingen.append(("let_op", "Er is geen 230c. De kandidaten komen uit de 230b, die geen adressen bevat. "
+                                    "Vul de correspondentieadressen in voordat u brieven maakt."))
+    # zelfde verkiezing?
+    ids = {x.verkiezing.id for x in (inv.def110a, inv.k230, inv.k230b, inv.t510, inv.u520) if x is not None}
+    if len(ids) > 1:
+        meldingen.append(("fout", "De bestanden horen bij verschillende verkiezingen: " + ", ".join(sorted(ids)) + "."))
+    for x in (inv.k230,):
+        if x is not None:
+            meldingen.extend(x.meldingen)
+    return inv, meldingen, gelezen
+
+
+def controleer_invoer(inv: Invoer) -> list:
+    m = []
+    if inv.def110a is None:
+        m.append(("fout", "De verkiezingsdefinitie (110a) ontbreekt."))
+    if inv.k230 is None:
+        m.append(("fout", "De kandidatenlijsten ontbreken (230c, of anders 230b)."))
+    if inv.t510 is None:
+        m.append(("fout", "De totaaltelling (510d) ontbreekt; zonder stemmen kan de app de rangschikking niet maken."))
+    if inv.def110a and inv.def110a.verkiezing.categorie != "GR":
+        m.append(("fout", f"Deze versie ondersteunt alleen de gemeenteraad (GR). Dit is {inv.def110a.verkiezing.categorie}; "
+                          "PS, AB, TK, EK, EP en kiescolleges volgen in fase 3."))
+    if inv.k230:
+        kks = {l.kieskring for l in inv.k230.lijsten}
+        if len(kks) > 1:
+            m.append(("fout", "De kandidatenlijsten hebben meer dan één kieskring. Dat volgt in fase 3."))
+    if inv.k230 and inv.k230b and inv.k230 is not inv.k230b:
+        m.extend(vergelijk_230(inv.k230, inv.k230b))
+    if inv.k230 and inv.t510:
+        lijsten = {l.nr for l in inv.k230.lijsten}
+        extra = set(inv.t510.lijststemmen) - lijsten
+        if extra:
+            m.append(("fout", "In de 510d staan lijsten die niet in de kandidatenlijsten staan: " + ", ".join(map(str, sorted(extra)))))
+    return m
+
+
+def vergelijk_230(c: eml.Kandidatenlijsten, b: eml.Kandidatenlijsten) -> list:
+    m = []
+    idx = {(k.kieskring, k.lijst, k.positie): k for l in b.lijsten for k in l.kandidaten}
+    for l in c.lijsten:
+        for k in l.kandidaten:
+            o = idx.pop((k.kieskring, k.lijst, k.positie), None)
+            if o is None:
+                m.append(("let_op", f"Lijst {k.lijst}, kandidaat {k.positie} ({k.naam}) staat wel in de 230c, niet in de 230b."))
+            elif (o.achternaam, o.voorletters, o.geboortedatum) != (k.achternaam, k.voorletters, k.geboortedatum):
+                m.append(("let_op", f"Lijst {k.lijst}, kandidaat {k.positie}: 230c ({k.naam}) en 230b ({o.naam}) verschillen."))
+    for (kk, l, p), o in idx.items():
+        m.append(("let_op", f"Lijst {l}, kandidaat {p} ({o.naam}) staat wel in de 230b, niet in de 230c."))
+    return m
+
+
+def importeer(con, orgaan_id: int, inv: Invoer, gelezen, gebruiker_id: int, handmatige_zetels: dict | None = None):
+    """Maakt een zittingsperiode met lijsten, kandidaten, adressen, stemmen en rangschikking."""
+    fouten = [x for x in controleer_invoer(inv) if x[0] == "fout"]
+    if fouten:
+        raise RegisterFout(" ".join(x[1] for x in fouten))
+    v = inv.def110a.verkiezing
+    zetels = inv.def110a.zetels
+    pct = inv.def110a.voorkeurdrempel or standaard_drempelpercentage(v.categorie, zetels)
+    meldingen = []
+    with db.transactie(con):
+        if con.execute("SELECT 1 FROM periode WHERE orgaan_id=? AND verkiezing_id=?", (orgaan_id, v.id)).fetchone():
+            raise RegisterFout(f"Voor dit orgaan is de verkiezing {v.id} al ingelezen.")
+        cur = con.execute(
+            "INSERT INTO periode (orgaan_id, verkiezing_id, verkiezing_naam, categorie, verkiezingsdatum, zetels, drempel_pct, aangemaakt)"
+            " VALUES (?,?,?,?,?,?,?,?)", (orgaan_id, v.id, v.naam, v.categorie, v.datum, zetels, pct, db.nu()))
+        pid = cur.lastrowid
+        for s, naam, data in gelezen:
+            con.execute("INSERT INTO bestand (periode_id, soort, naam, sha256, inhoud, door, op) VALUES (?,?,?,?,?,?,?)",
+                        (pid, s, naam, eml.sha256(data), data, gebruiker_id, db.nu()))
+        kandidaat_ids = {}
+        for l in inv.k230.lijsten:
+            lid = con.execute("INSERT INTO lijst (periode_id, nr, naam, type, stemmen) VALUES (?,?,?,?,?)",
+                              (pid, l.nr, l.naam, l.type, inv.t510.lijststemmen.get(l.nr, 0))).lastrowid
+            for k in l.kandidaten:
+                kid = con.execute(
+                    "INSERT INTO kandidaat (periode_id, lijst_id, positie, voorletters, voornaam, tussenvoegsel, achternaam,"
+                    " geboortedatum, geslacht, woonplaats_kandidatenlijst, woonland, korte_code, stemmen)"
+                    " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (pid, lid, k.positie, k.voorletters, k.voornaam, k.tussenvoegsel, k.achternaam, k.geboortedatum,
+                     k.geslacht, k.woonplaats, k.woonland, k.korte_code,
+                     inv.t510.kandidaatstemmen.get((l.nr, k.positie), 0))).lastrowid
+                kandidaat_ids[(l.nr, k.positie)] = kid
+                bron = f"{inv.k230.soort} ({v.id})"
+                if k.correspondentieadres is not None:
+                    _adres_toevoegen(con, kid, "correspondentie", "", k.correspondentieadres, v.kandidaatstelling or db.nu()[:10], bron, gebruiker_id)
+                elif k.gemachtigde_adres is not None:
+                    _adres_toevoegen(con, kid, "gemachtigde", k.gemachtigde_naam, k.gemachtigde_adres, v.kandidaatstelling or db.nu()[:10], bron, gebruiker_id)
+        # zetels per lijst
+        zetels_per_lijst = {}
+        if inv.u520 is not None:
+            zetels_per_lijst = dict(inv.u520.zetels)
+            onbekend = [g for g in inv.u520.gekozen if g not in kandidaat_ids]
+            if onbekend:
+                raise RegisterFout("In de 520 staan gekozen kandidaten die niet in de kandidatenlijsten staan: "
+                                   + ", ".join(f"lijst {a} nr {b}" for a, b in onbekend))
+        elif handmatige_zetels:
+            zetels_per_lijst = {int(k): int(v) for k, v in handmatige_zetels.items() if int(v)}
+        else:
+            raise RegisterFout("Er is geen 520. Vul het aantal zetels per lijst in (uit het proces-verbaal P 22).")
+        if sum(zetels_per_lijst.values()) != zetels:
+            meldingen.append(("let_op", f"Samen {sum(zetels_per_lijst.values())} zetels toegewezen; de 110a noemt {zetels}."))
+        for nr, z in zetels_per_lijst.items():
+            con.execute("UPDATE lijst SET zetels=? WHERE periode_id=? AND nr=?", (z, pid, nr))
+        meldingen += bereken_rangschikking(con, pid, inv.u520)
+        db.log(con, gebruiker_id, pid, "uitslag ingelezen",
+               {"verkiezing": v.id, "bestanden": [(s, n, eml.sha256(dt)) for s, n, dt in gelezen]})
+    return pid, meldingen
+
+
+def _adres_toevoegen(con, kid, soort, tav, a: eml.Adres, ingang, bron, gebruiker_id):
+    con.execute("INSERT INTO adres (kandidaat_id, soort, t_a_v, regels, postcode, plaats, land, ingangsdatum, bron, door, op)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                (kid, soort, tav, json.dumps(a.regels, ensure_ascii=False), a.postcode, a.plaats, a.land, ingang, bron,
+                 gebruiker_id, db.nu()))
+
+
+def bereken_rangschikking(con, pid, u520: eml.Uitslag | None = None) -> list:
+    p = con.execute("SELECT * FROM periode WHERE id=?", (pid,)).fetchone()
+    lijsten = con.execute("SELECT * FROM lijst WHERE periode_id=? ORDER BY nr", (pid,)).fetchall()
+    totaal = sum(l["stemmen"] or 0 for l in lijsten)
+    kd = kiesdeler(totaal, p["zetels"])
+    dr = drempel(kd, p["drempel_pct"])
+    meldingen = [("info", f"Kiesdeler {float(kd):.4f}; voorkeurdrempel {p['drempel_pct']}% = {float(dr):.4f} stemmen.")]
+    for l in lijsten:
+        ks = con.execute("SELECT id, positie, stemmen FROM kandidaat WHERE lijst_id=? ORDER BY positie", (l["id"],)).fetchall()
+        volgorde, mm = rangschik([k["positie"] for k in ks], {k["positie"]: k["stemmen"] or 0 for k in ks}, dr)
+        meldingen += [("let_op", f"Lijst {l['nr']}: {x}") for x in mm]
+        z = l["zetels"] or 0
+        if u520 is not None:
+            r520 = {pos: r for (nr, pos), r in u520.rangschikking.items() if nr == l["nr"]}
+            if r520 and len(r520) == len(ks):
+                volgorde520 = sorted(r520, key=lambda pos: r520[pos])
+                if volgorde520 != volgorde:
+                    meldingen.append(("let_op", f"Lijst {l['nr']}: de rangschikking in de 520 wijkt af van de berekening. "
+                                                "De app gebruikt de 520."))
+                volgorde = volgorde520
+            gekozen520 = sorted(pos for (nr, pos) in u520.gekozen if nr == l["nr"])
+            if sorted(volgorde[:z]) != gekozen520:
+                meldingen.append(("let_op", f"Lijst {l['nr']}: de gekozen kandidaten in de 520 ({', '.join(map(str, gekozen520))}) "
+                                            f"wijken af van de berekening ({', '.join(map(str, sorted(volgorde[:z])))}). "
+                                            "De app gebruikt de 520; controleer dit (overleden kandidaat, loting?)."))
+                # gekozenen uit de 520 vooraan, rest in berekende volgorde
+                volgorde = [x for x in volgorde if x in gekozen520] + [x for x in volgorde if x not in gekozen520]
+        for rang, pos in enumerate(volgorde, 1):
+            con.execute("UPDATE kandidaat SET rang=?, gekozen=? WHERE lijst_id=? AND positie=?",
+                        (rang, 1 if rang <= z else 0, l["id"], pos))
+    return meldingen
+
+
+# ------------------------------------------------------------------ adressen
+
+def huidig_adres(con, kandidaat_id: int, op_datum: str | None = None):
+    q = "SELECT * FROM adres WHERE kandidaat_id=?"
+    args = [kandidaat_id]
+    if op_datum:
+        q += " AND ingangsdatum<=?"
+        args.append(op_datum)
+    return con.execute(q + " ORDER BY ingangsdatum DESC, id DESC LIMIT 1", args).fetchone()
+
+
+def adres_regels(a) -> list[str]:
+    """Adresblok voor de envelop, zonder naam van de kandidaat."""
+    if a is None:
+        return []
+    out = json.loads(a["regels"] or "[]")
+    pcp = " ".join(x for x in (a["postcode"], a["plaats"]) if x)
+    if pcp:
+        out.append(pcp)
+    if a["land"] and a["land"].upper() not in ("NL", "NLD"):
+        out.append(LANDEN.get(a["land"].upper(), a["land"]).upper())
+    return out
+
+
+LANDEN = {"BE": "België", "DE": "Duitsland", "GB": "Verenigd Koninkrijk", "FR": "Frankrijk", "ES": "Spanje",
+          "US": "Verenigde Staten", "LU": "Luxemburg", "IT": "Italië", "PT": "Portugal", "CH": "Zwitserland"}
+
+
+# ------------------------------------------------------------------ benoemingen
+
+def termijn_voor(vacature_na_eerste_vergadering: bool) -> int:
+    return TERMIJN_VACATURE_NA_EERSTE_VERGADERING if vacature_na_eerste_vergadering else TERMIJN_UITSLAG
+
+
+def benoem_na_uitslag(con, pid: int, datum: str, gebruiker_id: int) -> list[int]:
+    with db.transactie(con):
+        if con.execute("SELECT 1 FROM benoeming WHERE periode_id=? AND soort='uitslag'", (pid,)).fetchone():
+            raise RegisterFout("De benoemingen na de uitslag zijn al vastgelegd.")
+        ids = []
+        for k in con.execute("SELECT k.id FROM kandidaat k JOIN lijst l ON l.id=k.lijst_id WHERE k.periode_id=? AND k.gekozen=1"
+                             " ORDER BY l.nr, k.rang", (pid,)):
+            ids.append(_nieuwe_benoeming(con, pid, k["id"], "uitslag", None, datum, TERMIJN_UITSLAG, [], gebruiker_id))
+        con.execute("UPDATE periode SET uitslag_datum=? WHERE id=?", (datum, pid))
+        db.log(con, gebruiker_id, pid, "benoemingen na de uitslag", {"datum": datum, "aantal": len(ids)})
+    return ids
+
+
+def _nieuwe_benoeming(con, pid, kid, soort, vacature_id, datum, termijn, uitgesloten, gebruiker_id):
+    bid = con.execute(
+        "INSERT INTO benoeming (periode_id, kandidaat_id, soort, vacature_id, datum, termijn_dagen, uiterste_datum, uitgesloten, door, op)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?)",
+        (pid, kid, soort, vacature_id, datum, termijn, plus_dagen(datum, termijn),
+         json.dumps(uitgesloten, ensure_ascii=False), gebruiker_id, db.nu())).lastrowid
+    con.execute("UPDATE kandidaat SET status='benoemd' WHERE id=?", (kid,))
+    return bid
+
+
+def registreer_besluit_benoemde(con, benoeming_id: int, uitkomst: str, datum: str, gebruiker_id: int, toelichting=""):
+    """uitkomst: aangenomen, niet_aangenomen, toegelaten, niet_toegelaten."""
+    b = con.execute("SELECT * FROM benoeming WHERE id=?", (benoeming_id,)).fetchone()
+    if b is None:
+        raise RegisterFout("Benoeming niet gevonden.")
+    toegestaan = {"open": {"aangenomen", "niet_aangenomen"}, "aangenomen": {"toegelaten", "niet_toegelaten", "niet_aangenomen"}}
+    if uitkomst not in toegestaan.get(b["status"], set()):
+        raise RegisterFout(f"Deze stap kan niet bij een benoeming met status '{b['status']}'.")
+    with db.transactie(con):
+        con.execute("UPDATE benoeming SET status=?, status_datum=? WHERE id=?", (uitkomst, datum, benoeming_id))
+        k = con.execute("SELECT * FROM kandidaat WHERE id=?", (b["kandidaat_id"],)).fetchone()
+        if uitkomst == "toegelaten":
+            con.execute("UPDATE kandidaat SET status='lid' WHERE id=?", (k["id"],))
+        elif uitkomst in ("niet_aangenomen", "niet_toegelaten"):
+            con.execute("UPDATE kandidaat SET status=? WHERE id=?", (uitkomst, k["id"]))
+            _nieuwe_vacature(con, b["periode_id"], k, uitkomst, datum, gebruiker_id, toelichting)
+        db.log(con, gebruiker_id, b["periode_id"], f"benoeming {uitkomst.replace('_', ' ')}",
+               {"kandidaat": _naam(k), "datum": datum, "toelichting": toelichting})
+
+
+def registreer_vertrek(con, kandidaat_id: int, reden: str, datum: str, gebruiker_id: int, toelichting=""):
+    if reden not in ("ontslag", "overlijden", "einde_lidmaatschap"):
+        raise RegisterFout("Onbekende reden.")
+    k = con.execute("SELECT * FROM kandidaat WHERE id=?", (kandidaat_id,)).fetchone()
+    if k is None or k["status"] != "lid":
+        raise RegisterFout("Alleen een lid kan vertrekken.")
+    with db.transactie(con):
+        con.execute("UPDATE kandidaat SET status='vertrokken', overleden=? WHERE id=?",
+                    (1 if reden == "overlijden" else k["overleden"], kandidaat_id))
+        vid = _nieuwe_vacature(con, k["periode_id"], k, reden, datum, gebruiker_id, toelichting)
+        db.log(con, gebruiker_id, k["periode_id"], "vacature", {"kandidaat": _naam(k), "reden": reden, "datum": datum})
+    return vid
+
+
+def _nieuwe_vacature(con, pid, k, reden, datum, gebruiker_id, toelichting=""):
+    p = con.execute("SELECT eerste_vergadering FROM periode WHERE id=?", (pid,)).fetchone()
+    na = 1 if p["eerste_vergadering"] and datum > p["eerste_vergadering"] else 0
+    return con.execute(
+        "INSERT INTO vacature (periode_id, lijst_id, kandidaat_id, reden, datum, na_eerste_vergadering, toelichting, door, op)"
+        " VALUES (?,?,?,?,?,?,?,?,?)", (pid, k["lijst_id"], k["id"], reden, datum, na, toelichting, gebruiker_id, db.nu())).lastrowid
+
+
+def _naam(k) -> str:
+    return " ".join(x for x in (k["voorletters"], k["tussenvoegsel"], k["achternaam"]) if x)
+
+
+def uitsluitingsreden(con, k, vacature_id: int | None = None) -> str | None:
+    """Reden waarom een kandidaat volgens W 2 buiten beschouwing blijft, of None."""
+    if k["overleden"]:
+        return "is overleden (W 2, eerste lid, onder a)"
+    if k["status"] in ("lid", "benoemd"):
+        return "is al lid of is benoemd (W 2, eerste lid, onder e)"
+    if k["status"] == "niet_aangenomen":
+        return "heeft de benoeming niet aangenomen (W 2, eerste lid, onder d)"
+    if k["status"] == "niet_toegelaten":
+        return "is niet als lid toegelaten (W 2, eerste lid, onder d)"
+    if k["wil_niet"]:
+        return "heeft verklaard niet in aanmerking te willen komen (W 2, eerste lid, onder f)"
+    if k["niet_benoembaar"]:
+        return "is niet benoembaar (W 2, eerste lid, onder h)"
+    if k["status"] == "vertrokken":
+        open_vac = con.execute("SELECT 1 FROM vacature WHERE kandidaat_id=? AND status='open'", (k["id"],)).fetchone()
+        if open_vac:
+            return "was lid en zijn of haar plaats moet nog worden vervuld (W 2, eerste lid, onder g)"
+    return None
+
+
+def zoek_opvolger(con, vacature_id: int):
+    """Geeft (kandidaat of None, [(kandidaat, reden)] van hoger geplaatste uitgesloten kandidaten, melding)."""
+    v = con.execute("SELECT * FROM vacature WHERE id=?", (vacature_id,)).fetchone()
+    if v is None:
+        raise RegisterFout("Vacature niet gevonden.")
+    uitgesloten = []
+    for k in con.execute("SELECT * FROM kandidaat WHERE lijst_id=? ORDER BY rang", (v["lijst_id"],)):
+        if k["gekozen"] and k["status"] == "kandidaat":
+            # gekozen maar (nog) niet benoemd: kan alleen vóór het vastleggen van de benoemingen na de uitslag
+            uitgesloten.append((k, "is gekozen en wordt na de uitslag benoemd"))
+            continue
+        r = uitsluitingsreden(con, k, vacature_id)
+        if r is None:
+            return k, uitgesloten, None
+        uitgesloten.append((k, r))
+    return None, uitgesloten, ("Op deze lijst komt niemand meer in aanmerking (lijstuitputting). Toewijzing aan een andere "
+                               "lijst (W 3, W 4) zit nog niet in deze versie; dit volgt in fase 2. Handel dit zo nodig met "
+                               "de hand af.")
+
+
+def benoem_opvolger(con, vacature_id: int, datum: str, gebruiker_id: int) -> int:
+    v = con.execute("SELECT * FROM vacature WHERE id=?", (vacature_id,)).fetchone()
+    if v is None or v["status"] != "open":
+        raise RegisterFout("Deze vacature is niet (meer) open.")
+    k, uitgesloten, melding = zoek_opvolger(con, vacature_id)
+    if k is None:
+        raise RegisterFout(melding)
+    # In het besluit staan de hoger geplaatste kandidaten die buiten beschouwing blijven,
+    # behalve de zittende (of benoemde) leden zelf.
+    lijst_uit = [{"naam": _naam(x), "woonplaats": x["woonplaats_kandidatenlijst"], "reden": r}
+                 for x, r in uitgesloten if x["status"] not in ("lid", "benoemd") and x["id"] != v["kandidaat_id"]]
+    with db.transactie(con):
+        bid = _nieuwe_benoeming(con, v["periode_id"], k["id"], "vacature", vacature_id, datum,
+                                termijn_voor(bool(v["na_eerste_vergadering"])), lijst_uit, gebruiker_id)
+        con.execute("UPDATE vacature SET status='vervuld' WHERE id=?", (vacature_id,))
+        db.log(con, gebruiker_id, v["periode_id"], "opvolger benoemd", {"kandidaat": _naam(k), "datum": datum})
+    return bid
+
+
+def zet_vlag(con, kandidaat_id: int, vlag: str, waarde: bool, gebruiker_id: int, toelichting=""):
+    if vlag not in ("wil_niet", "niet_benoembaar", "overleden"):
+        raise RegisterFout("Onbekende vlag.")
+    k = con.execute("SELECT * FROM kandidaat WHERE id=?", (kandidaat_id,)).fetchone()
+    with db.transactie(con):
+        con.execute(f"UPDATE kandidaat SET {vlag}=? WHERE id=?", (1 if waarde else 0, kandidaat_id))
+        db.log(con, gebruiker_id, k["periode_id"], f"{vlag} {'aan' if waarde else 'uit'}",
+               {"kandidaat": _naam(k), "toelichting": toelichting})

@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block titel %}Sjablonen{% endblock %}
+{% block inhoud %}
+<h1>Sjablonen</h1>
+<div class="paneel">
+<p>De app maakt brieven en besluiten uit Word-sjablonen. Download een standaardsjabloon, pas het aan in Word en zet het in de datamap:</p>
+<ul class="mono"><li>&lt;datamap&gt;/sjablonen/&lt;naam&gt;.docx (voor de hele installatie)</li><li>&lt;datamap&gt;/sjablonen/csb_&lt;id&gt;/&lt;naam&gt;.docx (voor één CSB)</li><li>&lt;datamap&gt;/sjablonen/orgaan_&lt;id&gt;/&lt;naam&gt;.docx (voor één orgaan)</li></ul>
+<p class="hint">Het meest specifieke sjabloon wint. Uploaden en versies beheren in de app volgt in fase 2.</p>
+<table><tr><th>Naam</th><th>Omschrijving</th></tr>{% for n, t in SJABLONEN.items() %}<tr><td><a href="/sjablonen/{{ n }}.docx">{{ n }}</a></td><td>{{ t }}</td></tr>{% endfor %}</table>
+</div>
+<h2>Velden</h2>
+<div class="paneel tabel"><p class="hint">Zet een veld tussen dubbele accolades, bijvoorbeeld <span class="mono">{{ '{{kandidaat_naam}}' }}</span>. Een alinea die alleen uit een leeg veld bestaat, valt weg.</p>
+<table><tr><th>Veld</th><th>Betekenis</th></tr>{% for n, t in velden.items() %}<tr><td class="mono">{{ '{{' ~ n ~ '}}' }}</td><td>{{ t }}</td></tr>{% endfor %}</table></div>
+{% endblock %}

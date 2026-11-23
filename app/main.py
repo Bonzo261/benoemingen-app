@@ -1,0 +1,730 @@
+"""Webapp Benoemingen CSB (Starlette)."""
+from __future__ import annotations
+
+import json
+import os
+import secrets
+import shutil
+import time
+from datetime import date
+from functools import wraps
+from urllib.parse import quote
+
+from starlette.applications import Starlette
+from starlette.exceptions import HTTPException
+from starlette.middleware import Middleware
+from starlette.middleware.sessions import SessionMiddleware
+from starlette.requests import Request
+from starlette.responses import HTMLResponse, RedirectResponse, Response
+from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
+from starlette.templating import Jinja2Templates
+
+from . import auth, brieven, db, documenten, eml, register
+
+HIER = os.path.dirname(__file__)
+templates = Jinja2Templates(directory=os.path.join(HIER, "templates"))
+templates.env.filters["datum"] = documenten.lange_datum
+templates.env.filters["kort"] = lambda s: (f"{s[8:10]}-{s[5:7]}-{s[0:4]}" if s and len(s) >= 10 else (s or ""))
+templates.env.globals["REDENEN"] = register.REDENEN_VACATURE
+templates.env.globals["SJABLONEN"] = documenten.SJABLONEN
+templates.env.globals["vandaag"] = lambda: date.today().isoformat()
+templates.env.globals["weekend"] = register.weekend_of_feestdag
+
+STATUS = {"kandidaat": "kandidaat", "benoemd": "benoemd", "lid": "lid", "niet_aangenomen": "niet aangenomen",
+          "niet_toegelaten": "niet toegelaten", "vertrokken": "vertrokken", "open": "open", "aangenomen": "aangenomen",
+          "toegelaten": "toegelaten", "vervuld": "vervuld", "geen_opvolger": "geen opvolger"}
+templates.env.globals["STATUS"] = STATUS
+
+
+def get_con():
+    con = db.connect()
+    return con
+
+
+def secret_key() -> str:
+    pad = os.path.join(db.DATA_DIR, "sessiesleutel")
+    os.makedirs(db.DATA_DIR, exist_ok=True)
+    if not os.path.exists(pad):
+        with open(pad, "w") as f:
+            f.write(secrets.token_urlsafe(48))
+        os.chmod(pad, 0o600)
+    return open(pad).read().strip()
+
+
+# ------------------------------------------------------------------ hulpfuncties
+
+def huidige_gebruiker(request: Request, con):
+    uid = request.session.get("uid")
+    if not uid:
+        return None
+    return con.execute("SELECT * FROM gebruiker WHERE id=? AND actief=1", (uid,)).fetchone()
+
+
+def csrf_token(request: Request) -> str:
+    t = request.session.get("csrf")
+    if not t:
+        t = auth.nieuw_token()
+        request.session["csrf"] = t
+    return t
+
+
+async def formulier(request: Request):
+    f = await request.form()
+    if not secrets.compare_digest(str(f.get("csrf", "")), request.session.get("csrf", "")):
+        raise HTTPException(400, "Het formulier is verlopen. Ga terug, vernieuw de pagina en probeer het opnieuw.")
+    return f
+
+
+def render(request, naam, con, **ctx):
+    ctx.setdefault("melding", request.session.pop("melding", None))
+    ctx["gebruiker"] = huidige_gebruiker(request, con)
+    ctx["csrf"] = csrf_token(request)
+    return templates.TemplateResponse(request, naam, ctx)
+
+
+def terug(url, request=None, melding=None, soort="ok"):
+    if request is not None and melding:
+        request.session["melding"] = [soort, melding]
+    return RedirectResponse(url, status_code=303)
+
+
+def met_login(func):
+    @wraps(func)
+    async def wrapper(request: Request):
+        con = get_con()
+        try:
+            if con.execute("SELECT COUNT(*) FROM gebruiker").fetchone()[0] == 0:
+                return RedirectResponse("/installeren", status_code=303)
+            g = huidige_gebruiker(request, con)
+            if g is None:
+                return RedirectResponse("/inloggen?naar=" + quote(str(request.url.path)), status_code=303)
+            request.state.con, request.state.g = con, g
+            return await func(request)
+        except (register.RegisterFout, brieven.GeenAdres, ValueError) as e:
+            ref = request.headers.get("referer") or "/"
+            return terug(ref, request, str(e), "fout")
+        finally:
+            con.close()
+    return wrapper
+
+
+def vereis_orgaan(request, orgaan_id: int, minimaal: str):
+    rol = auth.rol_voor_orgaan(request.state.con, request.state.g, orgaan_id)
+    if not auth.mag(rol, minimaal):
+        raise HTTPException(403, "U hebt geen rechten voor dit orgaan.")
+    return rol
+
+
+def periode_en_orgaan(request, pid: int, minimaal="lezer"):
+    con = request.state.con
+    p = con.execute("SELECT * FROM periode WHERE id=?", (pid,)).fetchone()
+    if p is None:
+        raise HTTPException(404, "Zittingsperiode niet gevonden.")
+    rol = vereis_orgaan(request, p["orgaan_id"], minimaal)
+    o = con.execute("SELECT o.*, c.korte_naam AS csb_naam FROM orgaan o JOIN csb c ON c.id=o.csb_id WHERE o.id=?",
+                    (p["orgaan_id"],)).fetchone()
+    return p, o, rol
+
+
+def vereis_appbeheerder(request):
+    if not request.state.g["is_appbeheerder"]:
+        raise HTTPException(403, "Alleen de applicatiebeheerder kan dit.")
+
+
+def datum_veld(f, naam) -> str:
+    v = str(f.get(naam, "")).strip()
+    try:
+        return date.fromisoformat(v).isoformat()
+    except ValueError:
+        raise register.RegisterFout("Vul een geldige datum in.") from None
+
+
+def kandidaat_naam(k):
+    return " ".join(x for x in (k["voorletters"], k["tussenvoegsel"], k["achternaam"]) if x)
+
+
+templates.env.globals["knaam"] = kandidaat_naam
+
+
+# ------------------------------------------------------------------ installeren / inloggen
+
+_mislukt: dict[str, list[float]] = {}
+
+
+async def installeren(request: Request):
+    con = get_con()
+    try:
+        if con.execute("SELECT COUNT(*) FROM gebruiker").fetchone()[0]:
+            return RedirectResponse("/", status_code=303)
+        fout = None
+        if request.method == "POST":
+            f = await formulier(request)
+            fout = auth.wachtwoord_eisen(str(f.get("wachtwoord", "")))
+            if not fout and f.get("wachtwoord") != f.get("wachtwoord2"):
+                fout = "De wachtwoorden zijn niet gelijk."
+            if not fout and not str(f.get("gebruikersnaam", "")).strip():
+                fout = "Vul een gebruikersnaam in."
+            if not fout:
+                with db.transactie(con):
+                    uid = con.execute("INSERT INTO gebruiker (gebruikersnaam, naam, wachtwoord, is_appbeheerder, aangemaakt)"
+                                      " VALUES (?,?,?,1,?)", (str(f["gebruikersnaam"]).strip(), str(f.get("naam") or f["gebruikersnaam"]).strip(),
+                                                             auth.hash_wachtwoord(str(f["wachtwoord"])), db.nu())).lastrowid
+                    db.log(con, uid, None, "applicatiebeheerder aangemaakt")
+                request.session.clear()
+                request.session["uid"] = uid
+                return terug("/beheer", request, "De applicatiebeheerder is aangemaakt. Maak nu een centraal stembureau aan.")
+        return templates.TemplateResponse(request, "installeren.html", {"csrf": csrf_token(request), "fout": fout, "gebruiker": None, "melding": None})
+    finally:
+        con.close()
+
+
+async def inloggen(request: Request):
+    con = get_con()
+    try:
+        if con.execute("SELECT COUNT(*) FROM gebruiker").fetchone()[0] == 0:
+            return RedirectResponse("/installeren", status_code=303)
+        fout = None
+        if request.method == "POST":
+            f = await formulier(request)
+            naam = str(f.get("gebruikersnaam", "")).strip().lower()
+            pogingen = [t for t in _mislukt.get(naam, []) if t > time.time() - 900]
+            if len(pogingen) >= 5:
+                fout = "Te veel mislukte pogingen. Probeer het over een kwartier opnieuw."
+            else:
+                g = con.execute("SELECT * FROM gebruiker WHERE gebruikersnaam=? AND actief=1", (naam,)).fetchone()
+                if g and auth.controleer_wachtwoord(str(f.get("wachtwoord", "")), g["wachtwoord"]):
+                    _mislukt.pop(naam, None)
+                    request.session.clear()
+                    request.session["uid"] = g["id"]
+                    db.log(con, g["id"], None, "ingelogd")
+                    naar = str(f.get("naar") or "/")
+                    return RedirectResponse(naar if naar.startswith("/") and not naar.startswith("//") else "/", status_code=303)
+                _mislukt[naam] = pogingen + [time.time()]
+                time.sleep(0.5)
+                fout = "Gebruikersnaam of wachtwoord klopt niet."
+        return templates.TemplateResponse(request, "inloggen.html", {"csrf": csrf_token(request), "fout": fout,
+                                          "naar": request.query_params.get("naar", "/"), "gebruiker": None, "melding": None})
+    finally:
+        con.close()
+
+
+async def uitloggen(request: Request):
+    await formulier(request)
+    request.session.clear()
+    return RedirectResponse("/inloggen", status_code=303)
+
+
+@met_login
+async def wachtwoord(request: Request):
+    con, g = request.state.con, request.state.g
+    fout = None
+    if request.method == "POST":
+        f = await formulier(request)
+        if not auth.controleer_wachtwoord(str(f.get("huidig", "")), g["wachtwoord"]):
+            fout = "Het huidige wachtwoord klopt niet."
+        else:
+            fout = auth.wachtwoord_eisen(str(f.get("nieuw", "")))
+            if not fout and f.get("nieuw") != f.get("nieuw2"):
+                fout = "De nieuwe wachtwoorden zijn niet gelijk."
+        if not fout:
+            con.execute("UPDATE gebruiker SET wachtwoord=? WHERE id=?", (auth.hash_wachtwoord(str(f["nieuw"])), g["id"]))
+            db.log(con, g["id"], None, "wachtwoord gewijzigd")
+            return terug("/", request, "Uw wachtwoord is gewijzigd.")
+    return render(request, "wachtwoord.html", con, fout=fout)
+
+
+# ------------------------------------------------------------------ dashboard
+
+@met_login
+async def dashboard(request: Request):
+    con, g = request.state.con, request.state.g
+    organen = auth.zichtbare_organen(con, g)
+    kaarten = []
+    for o in organen:
+        p = con.execute("SELECT * FROM periode WHERE orgaan_id=? AND status='actief' ORDER BY verkiezingsdatum DESC LIMIT 1",
+                        (o["id"],)).fetchone()
+        kaart = {"o": o, "p": p}
+        if p:
+            kaart["leden"] = con.execute("SELECT COUNT(*) FROM kandidaat WHERE periode_id=? AND status='lid'", (p["id"],)).fetchone()[0]
+            kaart["benoemingen"] = con.execute(
+                "SELECT b.*, k.voorletters, k.tussenvoegsel, k.achternaam FROM benoeming b JOIN kandidaat k ON k.id=b.kandidaat_id "
+                "WHERE b.periode_id=? AND b.status IN ('open','aangenomen') ORDER BY b.uiterste_datum", (p["id"],)).fetchall()
+            kaart["vacatures"] = con.execute(
+                "SELECT v.*, k.voorletters, k.tussenvoegsel, k.achternaam, l.nr FROM vacature v JOIN kandidaat k ON k.id=v.kandidaat_id "
+                "JOIN lijst l ON l.id=v.lijst_id WHERE v.periode_id=? AND v.status='open' ORDER BY v.datum", (p["id"],)).fetchall()
+            kaart["zonder_adres"] = con.execute(
+                "SELECT k.* FROM kandidaat k WHERE k.periode_id=? AND k.status IN ('benoemd','lid') AND NOT EXISTS "
+                "(SELECT 1 FROM adres a WHERE a.kandidaat_id=k.id)", (p["id"],)).fetchall()
+        kaarten.append(kaart)
+    return render(request, "dashboard.html", con, kaarten=kaarten, termijn_csb=register.TERMIJN_CSB_BENOEMEN,
+                  plus=register.plus_dagen)
+
+
+# ------------------------------------------------------------------ beheer
+
+@met_login
+async def beheer(request: Request):
+    con, g = request.state.con, request.state.g
+    vereis_appbeheerder(request)
+    if request.method == "POST":
+        f = await formulier(request)
+        actie = f.get("actie")
+        with db.transactie(con):
+            if actie == "csb":
+                kn = str(f.get("korte_naam", "")).strip()
+                nm = str(f.get("naam", "")).strip()
+                if not kn or not nm:
+                    raise register.RegisterFout("Vul de naam en de korte naam van het CSB in.")
+                con.execute("INSERT INTO csb (naam, korte_naam, voorzitter, plaatsvervanger, adres, plaats, aangemaakt) VALUES (?,?,?,?,?,?,?)",
+                            (nm, kn, str(f.get("voorzitter", "")), str(f.get("plaatsvervanger", "")), str(f.get("adres", "")),
+                             str(f.get("plaats", "")), db.nu()))
+                db.log(con, g["id"], None, "CSB aangemaakt", kn)
+            elif actie == "orgaan":
+                cid = int(f["csb_id"])
+                nm = str(f.get("naam", "")).strip()
+                if not nm:
+                    raise register.RegisterFout("Vul de naam van het orgaan in.")
+                con.execute("INSERT INTO orgaan (csb_id, naam, soort, domein_id, voorzitter_aanhef, adres, aangemaakt) VALUES (?,?,?,?,?,?,?)",
+                            (cid, nm, str(f.get("soort", "GR")), str(f.get("domein_id", "")), str(f.get("voorzitter_aanhef", "")),
+                             str(f.get("adres", "")), db.nu()))
+                db.log(con, g["id"], None, "orgaan aangemaakt", nm)
+            elif actie == "gebruiker":
+                naam = str(f.get("gebruikersnaam", "")).strip().lower()
+                fout = auth.wachtwoord_eisen(str(f.get("wachtwoord", "")))
+                if not naam:
+                    fout = "Vul een gebruikersnaam in."
+                if fout:
+                    raise register.RegisterFout(fout)
+                if con.execute("SELECT 1 FROM gebruiker WHERE gebruikersnaam=?", (naam,)).fetchone():
+                    raise register.RegisterFout("Deze gebruikersnaam bestaat al.")
+                con.execute("INSERT INTO gebruiker (gebruikersnaam, naam, wachtwoord, is_appbeheerder, aangemaakt) VALUES (?,?,?,?,?)",
+                            (naam, str(f.get("naam") or naam), auth.hash_wachtwoord(str(f["wachtwoord"])),
+                             1 if f.get("is_appbeheerder") else 0, db.nu()))
+                db.log(con, g["id"], None, "gebruiker aangemaakt", naam)
+            elif actie == "recht":
+                doel = str(f.get("doel", ""))
+                soort, _, did = doel.partition(":")
+                rol = str(f.get("rol"))
+                if rol not in auth.ROLLEN or soort not in ("csb", "orgaan"):
+                    raise register.RegisterFout("Kies een CSB of orgaan en een rol.")
+                con.execute("INSERT INTO recht (gebruiker_id, csb_id, orgaan_id, rol) VALUES (?,?,?,?)",
+                            (int(f["gebruiker_id"]), int(did) if soort == "csb" else None, int(did) if soort == "orgaan" else None, rol))
+                db.log(con, g["id"], None, "recht toegekend", dict(f))
+            elif actie == "recht_weg":
+                con.execute("DELETE FROM recht WHERE id=?", (int(f["recht_id"]),))
+                db.log(con, g["id"], None, "recht ingetrokken", f.get("recht_id"))
+            elif actie == "actief":
+                uid = int(f["gebruiker_id"])
+                if uid == g["id"]:
+                    raise register.RegisterFout("U kunt uw eigen account niet uitzetten.")
+                con.execute("UPDATE gebruiker SET actief=1-actief WHERE id=?", (uid,))
+                db.log(con, g["id"], None, "gebruiker aan/uit", uid)
+            elif actie == "reset":
+                fout = auth.wachtwoord_eisen(str(f.get("wachtwoord", "")))
+                if fout:
+                    raise register.RegisterFout(fout)
+                con.execute("UPDATE gebruiker SET wachtwoord=? WHERE id=?", (auth.hash_wachtwoord(str(f["wachtwoord"])), int(f["gebruiker_id"])))
+                db.log(con, g["id"], None, "wachtwoord opnieuw ingesteld", f.get("gebruiker_id"))
+        return terug("/beheer", request, "Opgeslagen.")
+    csbs = con.execute("SELECT * FROM csb ORDER BY korte_naam").fetchall()
+    organen = con.execute("SELECT o.*, c.korte_naam AS csb_naam FROM orgaan o JOIN csb c ON c.id=o.csb_id ORDER BY c.korte_naam, o.naam").fetchall()
+    gebruikers = con.execute("SELECT * FROM gebruiker ORDER BY gebruikersnaam").fetchall()
+    rechten = con.execute(
+        "SELECT r.*, g.gebruikersnaam, c.korte_naam AS csb, o.naam AS orgaan, oc.korte_naam AS orgaan_csb FROM recht r "
+        "JOIN gebruiker g ON g.id=r.gebruiker_id LEFT JOIN csb c ON c.id=r.csb_id LEFT JOIN orgaan o ON o.id=r.orgaan_id "
+        "LEFT JOIN csb oc ON oc.id=o.csb_id ORDER BY g.gebruikersnaam").fetchall()
+    return render(request, "beheer.html", con, csbs=csbs, organen=organen, gebruikers=gebruikers, rechten=rechten)
+
+
+@met_login
+async def csb_instellingen(request: Request):
+    con, g = request.state.con, request.state.g
+    cid = int(request.path_params["id"])
+    c = con.execute("SELECT * FROM csb WHERE id=?", (cid,)).fetchone()
+    if c is None:
+        raise HTTPException(404)
+    if not auth.mag(auth.rol_voor_csb(con, g, cid), "beheerder"):
+        raise HTTPException(403, "Alleen een beheerder van dit CSB kan de instellingen wijzigen.")
+    if request.method == "POST":
+        f = await formulier(request)
+        con.execute("UPDATE csb SET naam=?, korte_naam=?, voorzitter=?, plaatsvervanger=?, adres=?, plaats=? WHERE id=?",
+                    tuple(str(f.get(x, "")).strip() for x in ("naam", "korte_naam", "voorzitter", "plaatsvervanger", "adres", "plaats")) + (cid,))
+        db.log(con, g["id"], None, "CSB gewijzigd", c["korte_naam"])
+        return terug(f"/csb/{cid}", request, "Opgeslagen.")
+    organen = con.execute("SELECT * FROM orgaan WHERE csb_id=? ORDER BY naam", (cid,)).fetchall()
+    return render(request, "csb.html", con, c=c, organen=organen)
+
+
+# ------------------------------------------------------------------ orgaan
+
+@met_login
+async def orgaan(request: Request):
+    con, g = request.state.con, request.state.g
+    oid = int(request.path_params["id"])
+    rol = vereis_orgaan(request, oid, "lezer")
+    o = con.execute("SELECT o.*, c.korte_naam AS csb_naam FROM orgaan o JOIN csb c ON c.id=o.csb_id WHERE o.id=?", (oid,)).fetchone()
+    if request.method == "POST":
+        vereis_orgaan(request, oid, "beheerder")
+        f = await formulier(request)
+        con.execute("UPDATE orgaan SET naam=?, voorzitter_aanhef=?, adres=?, domein_id=? WHERE id=?",
+                    tuple(str(f.get(x, "")).strip() for x in ("naam", "voorzitter_aanhef", "adres", "domein_id")) + (oid,))
+        db.log(con, g["id"], None, "orgaan gewijzigd", o["naam"])
+        return terug(f"/orgaan/{oid}", request, "Opgeslagen.")
+    periodes = con.execute("SELECT * FROM periode WHERE orgaan_id=? ORDER BY verkiezingsdatum DESC", (oid,)).fetchall()
+    return render(request, "orgaan.html", con, o=o, periodes=periodes, rol=rol)
+
+
+def _uploadmap(token: str) -> str:
+    if not token.replace("-", "").replace("_", "").isalnum():
+        raise HTTPException(400)
+    return os.path.join(db.DATA_DIR, "upload", token)
+
+
+@met_login
+async def inlezen(request: Request):
+    con, g = request.state.con, request.state.g
+    oid = int(request.path_params["id"])
+    vereis_orgaan(request, oid, "medewerker")
+    o = con.execute("SELECT * FROM orgaan WHERE id=?", (oid,)).fetchone()
+    if request.method == "GET":
+        return render(request, "inlezen.html", con, o=o, stap=1)
+    f = await formulier(request)
+    if f.get("stap") == "bevestig":
+        token = str(f.get("token", ""))
+        map_ = _uploadmap(token)
+        if not os.path.isdir(map_):
+            raise register.RegisterFout("De geüploade bestanden zijn niet meer beschikbaar. Upload ze opnieuw.")
+        bestanden = [(n.split("__", 1)[1], open(os.path.join(map_, n), "rb").read()) for n in sorted(os.listdir(map_))]
+        inv, meld, gelezen = register.lees_bestanden(bestanden)
+        zetels = None
+        if inv.u520 is None:
+            zetels = {k[6:]: v for k, v in f.items() if k.startswith("zetels") and str(v).strip().isdigit()}
+        pid, m2 = register.importeer(con, oid, inv, gelezen, g["id"], zetels)
+        shutil.rmtree(map_, ignore_errors=True)
+        let = [x[1] for x in m2 if x[0] == "let_op"]
+        return terug(f"/periode/{pid}", request, "De uitslag is ingelezen." + (" Let op: " + " ".join(let) if let else ""),
+                     "let_op" if let else "ok")
+    # stap 1: bestanden ontvangen en tonen wat erin staat
+    bestanden = []
+    for up in f.getlist("bestanden"):
+        if hasattr(up, "read"):
+            data = await up.read()
+            if data:
+                if len(data) > 50 * 1024 * 1024:
+                    raise register.RegisterFout(f"{up.filename} is groter dan 50 MB.")
+                bestanden.append((os.path.basename(up.filename or "bestand.xml"), data))
+    if not bestanden:
+        raise register.RegisterFout("Kies de EML-bestanden.")
+    inv, meld, gelezen = register.lees_bestanden(bestanden)
+    meld += register.controleer_invoer(inv)
+    token = auth.nieuw_token()
+    map_ = _uploadmap(token)
+    os.makedirs(map_, exist_ok=True)
+    for i, (s, n, data) in enumerate(gelezen):
+        with open(os.path.join(map_, f"{i:02d}__{n}"), "wb") as fh:
+            fh.write(data)
+    overzicht = []
+    for s, n, data in gelezen:
+        overzicht.append({"soort": s, "naam": n, "hash": eml.hash_groepen(eml.sha256(data))})
+    kandidaten = sum(len(l.kandidaten) for l in inv.k230.lijsten) if inv.k230 else 0
+    met_adres = sum(1 for l in inv.k230.lijsten for k in l.kandidaten if k.correspondentieadres) if inv.k230 else 0
+    met_gem = sum(1 for l in inv.k230.lijsten for k in l.kandidaten if k.gemachtigde_adres and not k.correspondentieadres) if inv.k230 else 0
+    return render(request, "inlezen.html", con, o=o, stap=2, inv=inv, meldingen=meld, overzicht=overzicht, token=token,
+                  kandidaten=kandidaten, met_adres=met_adres, met_gem=met_gem,
+                  kan=not [m for m in meld if m[0] == "fout"])
+
+
+# ------------------------------------------------------------------ periode
+
+@met_login
+async def periode(request: Request):
+    con, g = request.state.con, request.state.g
+    pid = int(request.path_params["id"])
+    p, o, rol = periode_en_orgaan(request, pid)
+    if request.method == "POST":
+        vereis_orgaan(request, o["id"], "medewerker")
+        f = await formulier(request)
+        actie = f.get("actie")
+        if actie == "data":
+            ev = str(f.get("eerste_vergadering", "")).strip()
+            if ev:
+                ev = datum_veld(f, "eerste_vergadering")
+            con.execute("UPDATE periode SET eerste_vergadering=? WHERE id=?", (ev, pid))
+            # vacatures die nog open zijn opnieuw beoordelen
+            if ev:
+                con.execute("UPDATE vacature SET na_eerste_vergadering=CASE WHEN datum>? THEN 1 ELSE 0 END WHERE periode_id=? AND status='open'", (ev, pid))
+            db.log(con, g["id"], pid, "eerste vergadering", ev)
+            return terug(f"/periode/{pid}", request, "Opgeslagen.")
+        if actie == "benoem_uitslag":
+            ids = register.benoem_na_uitslag(con, pid, datum_veld(f, "datum"), g["id"])
+            return terug(f"/periode/{pid}", request, f"{len(ids)} benoemingen vastgelegd. Maak nu de kennisgevingen.")
+        if actie == "archief":
+            vereis_orgaan(request, o["id"], "beheerder")
+            con.execute("UPDATE periode SET status=CASE status WHEN 'actief' THEN 'archief' ELSE 'actief' END WHERE id=?", (pid,))
+            db.log(con, g["id"], pid, "status periode gewijzigd")
+            return terug(f"/periode/{pid}", request, "Opgeslagen.")
+        raise HTTPException(400)
+    lijsten = con.execute("SELECT * FROM lijst WHERE periode_id=? ORDER BY nr", (pid,)).fetchall()
+    per_lijst = {l["id"]: con.execute("SELECT * FROM kandidaat WHERE lijst_id=? ORDER BY rang", (l["id"],)).fetchall() for l in lijsten}
+    benoemingen = con.execute(
+        "SELECT b.*, k.voorletters, k.tussenvoegsel, k.achternaam, k.id AS kid, l.nr FROM benoeming b JOIN kandidaat k ON k.id=b.kandidaat_id "
+        "JOIN lijst l ON l.id=k.lijst_id WHERE b.periode_id=? ORDER BY b.id DESC", (pid,)).fetchall()
+    vacatures = con.execute(
+        "SELECT v.*, k.voorletters, k.tussenvoegsel, k.achternaam, l.nr FROM vacature v JOIN kandidaat k ON k.id=v.kandidaat_id "
+        "JOIN lijst l ON l.id=v.lijst_id WHERE v.periode_id=? ORDER BY v.id DESC", (pid,)).fetchall()
+    bestanden = con.execute("SELECT id, soort, naam, sha256, op FROM bestand WHERE periode_id=?", (pid,)).fetchall()
+    adres_ids = {r[0] for r in con.execute("SELECT DISTINCT a.kandidaat_id FROM adres a JOIN kandidaat k ON k.id=a.kandidaat_id WHERE k.periode_id=?", (pid,))}
+    docs = con.execute("SELECT id, titel, op, pdf IS NOT NULL AS heeft_pdf FROM document WHERE periode_id=? ORDER BY id DESC", (pid,)).fetchall()
+    heeft_uitslag_benoemingen = con.execute("SELECT 1 FROM benoeming WHERE periode_id=? AND soort='uitslag'", (pid,)).fetchone() is not None
+    return render(request, "periode.html", con, p=p, o=o, rol=rol, lijsten=lijsten, per_lijst=per_lijst, benoemingen=benoemingen,
+                  vacatures=vacatures, bestanden=bestanden, adres_ids=adres_ids, documenten=docs, heeft_uitslag=heeft_uitslag_benoemingen,
+                  mag=lambda m: auth.mag(rol, m), hash_groepen=eml.hash_groepen)
+
+
+@met_login
+async def kandidaat(request: Request):
+    con, g = request.state.con, request.state.g
+    kid = int(request.path_params["id"])
+    k = con.execute("SELECT * FROM kandidaat WHERE id=?", (kid,)).fetchone()
+    if k is None:
+        raise HTTPException(404)
+    p, o, rol = periode_en_orgaan(request, k["periode_id"])
+    if request.method == "POST":
+        vereis_orgaan(request, o["id"], "medewerker")
+        f = await formulier(request)
+        actie = f.get("actie")
+        if actie == "adres":
+            soort = "gemachtigde" if f.get("soort") == "gemachtigde" else "correspondentie"
+            regels = [r.strip() for r in str(f.get("regels", "")).splitlines() if r.strip()]
+            land = str(f.get("land", "")).strip().upper()
+            adr = eml.Adres(regels=regels, postcode=eml.normaliseer_postcode(str(f.get("postcode", "")), land),
+                            plaats=str(f.get("plaats", "")).strip(), land=land)
+            if not regels or not adr.plaats:
+                raise register.RegisterFout("Vul ten minste een adresregel en de plaats in.")
+            bron = str(f.get("bron", "")).strip()
+            if not bron:
+                raise register.RegisterFout("Vul de bron van het adres in (bijvoorbeeld: brief van de kandidaat van 1 april).")
+            with db.transactie(con):
+                register._adres_toevoegen(con, kid, soort, str(f.get("t_a_v", "")).strip(), adr, datum_veld(f, "ingangsdatum"),
+                                          bron, g["id"])
+                db.log(con, g["id"], k["periode_id"], "adres vastgelegd", {"kandidaat": kandidaat_naam(k), "soort": soort, "bron": bron})
+            return terug(f"/kandidaat/{kid}", request, "Het adres is vastgelegd.")
+        if actie in ("wil_niet", "niet_benoembaar", "overleden"):
+            register.zet_vlag(con, kid, actie, f.get("waarde") == "1", g["id"], str(f.get("toelichting", "")))
+            return terug(f"/kandidaat/{kid}", request, "Opgeslagen.")
+        if actie == "vertrek":
+            vid = register.registreer_vertrek(con, kid, str(f.get("reden")), datum_veld(f, "datum"), g["id"], str(f.get("toelichting", "")))
+            return terug(f"/vacature/{vid}", request, "De vacature is vastgelegd. Hieronder staat wie in aanmerking komt.")
+        raise HTTPException(400)
+    l = con.execute("SELECT * FROM lijst WHERE id=?", (k["lijst_id"],)).fetchone()
+    adressen = con.execute("SELECT * FROM adres WHERE kandidaat_id=? ORDER BY ingangsdatum DESC, id DESC", (kid,)).fetchall()
+    benoemingen = con.execute("SELECT * FROM benoeming WHERE kandidaat_id=? ORDER BY id DESC", (kid,)).fetchall()
+    docs = con.execute("SELECT d.id, d.titel, d.op, d.pdf IS NOT NULL AS heeft_pdf, d.benoeming_id FROM document d "
+                       "JOIN benoeming b ON b.id=d.benoeming_id WHERE b.kandidaat_id=? ORDER BY d.id DESC", (kid,)).fetchall()
+    return render(request, "kandidaat.html", con, k=k, l=l, p=p, o=o, rol=rol, adressen=adressen, benoemingen=benoemingen,
+                  docs=docs, mag=lambda m: auth.mag(rol, m), regels=lambda a: register.adres_regels(a),
+                  besluit=lambda bid: brieven.besluitsjabloon(con, bid), LANDEN=register.LANDEN)
+
+
+@met_login
+async def benoeming(request: Request):
+    con, g = request.state.con, request.state.g
+    bid = int(request.path_params["id"])
+    b = con.execute("SELECT * FROM benoeming WHERE id=?", (bid,)).fetchone()
+    if b is None:
+        raise HTTPException(404)
+    p, o, rol = periode_en_orgaan(request, b["periode_id"], "medewerker")
+    f = await formulier(request)
+    actie = str(f.get("actie"))
+    if actie in ("aangenomen", "niet_aangenomen", "toegelaten", "niet_toegelaten"):
+        register.registreer_besluit_benoemde(con, bid, actie, datum_veld(f, "datum"), g["id"], str(f.get("toelichting", "")))
+        if actie in ("niet_aangenomen", "niet_toegelaten"):
+            v = con.execute("SELECT id FROM vacature WHERE kandidaat_id=? ORDER BY id DESC LIMIT 1", (b["kandidaat_id"],)).fetchone()
+            return terug(f"/vacature/{v['id']}", request, "Vastgelegd. Er is een plaats open; hieronder staat de opvolger.")
+        return terug(f"/kandidaat/{b['kandidaat_id']}", request, "Vastgelegd.")
+    if actie == "document":
+        sj = str(f.get("sjabloon"))
+        if sj not in documenten.SJABLONEN:
+            raise HTTPException(400)
+        did = brieven.maak(con, bid, sj, g["id"])
+        heeft_pdf = con.execute("SELECT pdf IS NOT NULL FROM document WHERE id=?", (did,)).fetchone()[0]
+        return terug(f"/kandidaat/{b['kandidaat_id']}", request,
+                     "Het document is gemaakt." + ("" if heeft_pdf else " (Alleen Word; LibreOffice voor PDF is niet beschikbaar.)"))
+    raise HTTPException(400)
+
+
+@met_login
+async def alle_kennisgevingen(request: Request):
+    """Maakt voor alle open benoemingen na de uitslag de kennisgeving aan de benoemde en aan het orgaan."""
+    con, g = request.state.con, request.state.g
+    pid = int(request.path_params["id"])
+    p, o, rol = periode_en_orgaan(request, pid, "medewerker")
+    await formulier(request)
+    gemaakt, overgeslagen = 0, []
+    for b in con.execute("SELECT b.* FROM benoeming b WHERE b.periode_id=? AND b.soort='uitslag'", (pid,)).fetchall():
+        for sj in ("kennisgeving_benoemde", "kennisgeving_orgaan"):
+            if con.execute("SELECT 1 FROM document WHERE benoeming_id=? AND sjabloon=?", (b["id"], sj)).fetchone():
+                continue
+            try:
+                brieven.maak(con, b["id"], sj, g["id"])
+                gemaakt += 1
+            except brieven.GeenAdres as e:
+                overgeslagen.append(str(e))
+    tekst = f"{gemaakt} documenten gemaakt."
+    if overgeslagen:
+        tekst += " Niet gemaakt: " + " ".join(sorted(set(overgeslagen)))
+    return terug(f"/periode/{pid}#documenten", request, tekst, "let_op" if overgeslagen else "ok")
+
+
+@met_login
+async def vacature(request: Request):
+    con, g = request.state.con, request.state.g
+    vid = int(request.path_params["id"])
+    v = con.execute("SELECT * FROM vacature WHERE id=?", (vid,)).fetchone()
+    if v is None:
+        raise HTTPException(404)
+    p, o, rol = periode_en_orgaan(request, v["periode_id"])
+    if request.method == "POST":
+        vereis_orgaan(request, o["id"], "medewerker")
+        f = await formulier(request)
+        bid = register.benoem_opvolger(con, vid, datum_veld(f, "datum"), g["id"])
+        b = con.execute("SELECT kandidaat_id FROM benoeming WHERE id=?", (bid,)).fetchone()
+        return terug(f"/kandidaat/{b['kandidaat_id']}", request, "De opvolger is benoemd. Maak nu het besluit en de kennisgevingen.")
+    weg = con.execute("SELECT * FROM kandidaat WHERE id=?", (v["kandidaat_id"],)).fetchone()
+    l = con.execute("SELECT * FROM lijst WHERE id=?", (v["lijst_id"],)).fetchone()
+    opv, uit, melding = register.zoek_opvolger(con, vid) if v["status"] == "open" else (None, [], None)
+    benoemd = con.execute("SELECT b.*, k.voorletters, k.tussenvoegsel, k.achternaam FROM benoeming b JOIN kandidaat k ON k.id=b.kandidaat_id "
+                          "WHERE b.vacature_id=?", (vid,)).fetchone()
+    termijn_csb = register.plus_dagen(v["datum"], register.TERMIJN_CSB_BENOEMEN)
+    return render(request, "vacature.html", con, v=v, p=p, o=o, rol=rol, weg=weg, l=l, opv=opv, uit=uit, melding=melding,
+                  benoemd=benoemd, termijn_csb=termijn_csb, termijn=register.termijn_voor(bool(v["na_eerste_vergadering"])),
+                  mag=lambda m: auth.mag(rol, m))
+
+
+@met_login
+async def document_download(request: Request):
+    con = request.state.con
+    did = int(request.path_params["id"])
+    fmt = request.path_params["fmt"]
+    d = con.execute("SELECT * FROM document WHERE id=?", (did,)).fetchone()
+    if d is None:
+        raise HTTPException(404)
+    periode_en_orgaan(request, d["periode_id"])
+    if fmt == "pdf" and d["pdf"] is None:
+        raise HTTPException(404, "Van dit document is geen PDF.")
+    data = d["pdf"] if fmt == "pdf" else d["docx"]
+    mime = "application/pdf" if fmt == "pdf" else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    naam = f"{d['bestandsnaam']}.{fmt}"
+    return Response(data, media_type=mime, headers={"Content-Disposition": f'attachment; filename="{naam}"'})
+
+
+@met_login
+async def bestand_download(request: Request):
+    con = request.state.con
+    b = con.execute("SELECT * FROM bestand WHERE id=?", (int(request.path_params["id"]),)).fetchone()
+    if b is None:
+        raise HTTPException(404)
+    periode_en_orgaan(request, b["periode_id"])
+    return Response(b["inhoud"], media_type="application/xml", headers={"Content-Disposition": f'attachment; filename="{b["naam"]}"'})
+
+
+@met_login
+async def sjabloon_download(request: Request):
+    naam = request.path_params["naam"]
+    if naam not in documenten.SJABLONEN:
+        raise HTTPException(404)
+    with open(documenten.sjabloon_pad(naam), "rb") as f:
+        data = f.read()
+    return Response(data, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    headers={"Content-Disposition": f'attachment; filename="{naam}.docx"'})
+
+
+@met_login
+async def sjablonen(request: Request):
+    return render(request, "sjablonen.html", request.state.con, velden=documenten.veldenlijst())
+
+
+@met_login
+async def logboek(request: Request):
+    con = request.state.con
+    pid = int(request.path_params["id"])
+    p, o, rol = periode_en_orgaan(request, pid)
+    regels = con.execute("SELECT l.*, g.gebruikersnaam FROM logboek l LEFT JOIN gebruiker g ON g.id=l.gebruiker_id "
+                         "WHERE l.periode_id=? ORDER BY l.id DESC", (pid,)).fetchall()
+    return render(request, "logboek.html", con, p=p, o=o, regels=regels)
+
+
+async def fout(request: Request, exc: HTTPException):
+    con = get_con()
+    try:
+        return templates.TemplateResponse(request, "fout.html", {"code": exc.status_code, "tekst": exc.detail, "gebruiker": huidige_gebruiker(request, con),
+                                          "csrf": csrf_token(request), "melding": None}, status_code=exc.status_code)
+    finally:
+        con.close()
+
+
+class Beveiligingskoppen:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        async def s(msg):
+            if msg["type"] == "http.response.start":
+                h = msg.setdefault("headers", [])
+                h += [(b"x-frame-options", b"DENY"), (b"x-content-type-options", b"nosniff"),
+                      (b"referrer-policy", b"same-origin"),
+                      (b"content-security-policy", b"default-src 'self'; style-src 'self'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'")]
+            await send(msg)
+        return await self.app(scope, receive, s)
+
+
+def ruim_uploads_op(max_uur=24):
+    map_ = os.path.join(db.DATA_DIR, "upload")
+    if not os.path.isdir(map_):
+        return
+    grens = time.time() - max_uur * 3600
+    for n in os.listdir(map_):
+        p = os.path.join(map_, n)
+        if os.path.getmtime(p) < grens:
+            shutil.rmtree(p, ignore_errors=True)
+
+
+def maak_app():
+    con = db.connect()
+    db.init(con)
+    con.close()
+    ruim_uploads_op()
+    routes = [
+        Route("/", dashboard),
+        Route("/installeren", installeren, methods=["GET", "POST"]),
+        Route("/inloggen", inloggen, methods=["GET", "POST"]),
+        Route("/uitloggen", uitloggen, methods=["POST"]),
+        Route("/wachtwoord", wachtwoord, methods=["GET", "POST"]),
+        Route("/beheer", beheer, methods=["GET", "POST"]),
+        Route("/csb/{id:int}", csb_instellingen, methods=["GET", "POST"]),
+        Route("/orgaan/{id:int}", orgaan, methods=["GET", "POST"]),
+        Route("/orgaan/{id:int}/inlezen", inlezen, methods=["GET", "POST"]),
+        Route("/periode/{id:int}", periode, methods=["GET", "POST"]),
+        Route("/periode/{id:int}/kennisgevingen", alle_kennisgevingen, methods=["POST"]),
+        Route("/periode/{id:int}/logboek", logboek),
+        Route("/kandidaat/{id:int}", kandidaat, methods=["GET", "POST"]),
+        Route("/benoeming/{id:int}", benoeming, methods=["POST"]),
+        Route("/vacature/{id:int}", vacature, methods=["GET", "POST"]),
+        Route("/document/{id:int}.{fmt:str}", document_download),
+        Route("/bestand/{id:int}", bestand_download),
+        Route("/sjablonen", sjablonen),
+        Route("/sjablonen/{naam:str}.docx", sjabloon_download),
+        Mount("/static", StaticFiles(directory=os.path.join(HIER, "static")), name="static"),
+    ]
+    secure = os.environ.get("BENOEMINGEN_HTTPS", "0") == "1"
+    return Starlette(routes=routes, exception_handlers={HTTPException: fout},
+                     middleware=[Middleware(Beveiligingskoppen),
+                                 Middleware(SessionMiddleware, secret_key=secret_key(), session_cookie="benoemingen",
+                                            max_age=8 * 3600, same_site="strict", https_only=secure)])
+
+
+app = maak_app()

@@ -1,0 +1,193 @@
+"""Doorloop de app via HTTP, zoals een gebruiker. Start eerst de app:
+
+    BENOEMINGEN_DATA=/tmp/bdata uvicorn app.main:app --port 8765
+    python3 tests/e2e.py http://127.0.0.1:8765
+"""
+import http.cookiejar
+import os
+import re
+import sys
+import urllib.parse
+import urllib.request
+import uuid
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8765"
+TD = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "testdata")
+
+
+class Browser:
+    def __init__(self):
+        self.jar = http.cookiejar.CookieJar()
+        self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
+        self.csrf = ""
+        self.url = ""
+
+    def _lees(self, r):
+        body = r.read()
+        self.url = r.geturl()
+        if r.headers.get_content_type() == "text/html":
+            t = body.decode()
+            m = re.search(r'name="csrf" value="([^"]+)"', t)
+            if m:
+                self.csrf = m.group(1)
+            return t
+        return body
+
+    def get(self, pad):
+        return self._lees(self.op.open(BASE + pad))
+
+    def post(self, pad, velden: dict):
+        data = urllib.parse.urlencode({"csrf": self.csrf, **velden}, doseq=True).encode()
+        return self._lees(self.op.open(urllib.request.Request(BASE + pad, data=data)))
+
+    def upload(self, pad, velden: dict, bestanden: list):
+        grens = uuid.uuid4().hex
+        delen = []
+        for k, v in {"csrf": self.csrf, **velden}.items():
+            delen.append(f'--{grens}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+        for naam, data in bestanden:
+            delen.append(f'--{grens}\r\nContent-Disposition: form-data; name="bestanden"; filename="{naam}"\r\n'
+                         f'Content-Type: text/xml\r\n\r\n'.encode() + data + b"\r\n")
+        body = b"".join(delen) + f"--{grens}--\r\n".encode()
+        req = urllib.request.Request(BASE + pad, data=body, headers={"Content-Type": f"multipart/form-data; boundary={grens}"})
+        return self._lees(self.op.open(req))
+
+
+def melding(html):
+    m = re.search(r'<div class="melding (\w+)"[^>]*>(.*?)</div>', html, re.S)
+    return (m.group(1), re.sub(r"\s+", " ", m.group(2)).strip()) if m else None
+
+
+def check(cond, tekst):
+    print(("OK   " if cond else "FOUT ") + tekst)
+    if not cond:
+        sys.exit(1)
+
+
+b = Browser()
+b.get("/installeren")
+h = b.post("/installeren", {"gebruikersnaam": "beheer", "naam": "Appbeheerder", "wachtwoord": "kort", "wachtwoord2": "kort"})
+check("minstens 12" in h, "te kort wachtwoord geweigerd")
+h = b.post("/installeren", {"gebruikersnaam": "beheer", "naam": "Appbeheerder", "wachtwoord": "geheim-wachtwoord-1", "wachtwoord2": "geheim-wachtwoord-1"})
+check("/beheer" in b.url, "applicatiebeheerder aangemaakt")
+
+# drie CSB's: gemeente Juinen (GR), provincie bij dezelfde gemeente (PS), Kiesraad
+for kn, nm in [("CSB Juinen", "Centraal stembureau voor de verkiezing van de gemeenteraad van Juinen"),
+               ("CSB Provincie", "Centraal stembureau voor de verkiezing van Provinciale Staten"),
+               ("Kiesraad", "De Kiesraad als centraal stembureau")]:
+    b.post("/beheer", {"actie": "csb", "naam": nm, "korte_naam": kn, "voorzitter": "J. Voorzitter", "adres": "Postbus 1\n9100 AA Juinen", "plaats": "Juinen"})
+b.post("/beheer", {"actie": "orgaan", "csb_id": "1", "naam": "de gemeenteraad van Juinen", "soort": "GR", "domein_id": "9999",
+                   "voorzitter_aanhef": "de voorzitter van de gemeenteraad van Juinen", "adres": "Griffie\nPostbus 2\n9100 AB Juinen"})
+b.post("/beheer", {"actie": "orgaan", "csb_id": "2", "naam": "Provinciale Staten van Fictiefland", "soort": "PS"})
+for nm, s in [("de Tweede Kamer der Staten-Generaal", "TK"), ("de Eerste Kamer der Staten-Generaal", "EK"), ("het Europees Parlement", "EP")]:
+    b.post("/beheer", {"actie": "orgaan", "csb_id": "3", "naam": nm, "soort": s})
+b.post("/beheer", {"actie": "gebruiker", "gebruikersnaam": "griffie", "naam": "Medewerker griffie", "wachtwoord": "griffie-wachtwoord"})
+h = b.post("/beheer", {"actie": "recht", "gebruiker_id": "2", "doel": "orgaan:1", "rol": "medewerker"})
+check("Medewerker" in h or "griffie" in h, "gebruiker en recht aangemaakt")
+h = b.get("/")
+check(h.count('class="paneel"') >= 5 and "Tweede Kamer" in h and "Provinciale Staten" in h, "appbeheerder ziet alle 5 organen")
+
+# medewerker ziet alleen de GR
+m = Browser()
+m.get("/inloggen")
+h = m.post("/inloggen", {"gebruikersnaam": "griffie", "wachtwoord": "fout-wachtwoord"})
+check("klopt niet" in h, "fout wachtwoord geweigerd")
+h = m.post("/inloggen", {"gebruikersnaam": "griffie", "wachtwoord": "griffie-wachtwoord"})
+check("gemeenteraad van Juinen" in h and "Tweede Kamer" not in h and "Provinciale" not in h, "medewerker ziet alleen de gemeenteraad")
+try:
+    m.get("/orgaan/2")
+    check(False, "medewerker geweigerd bij PS")
+except urllib.error.HTTPError as e:
+    check(e.code == 403, "medewerker geweigerd bij PS (403)")
+try:
+    m.get("/beheer")
+    check(False, "medewerker geweigerd bij beheer")
+except urllib.error.HTTPError as e:
+    check(e.code == 403, "medewerker geweigerd bij beheer (403)")
+
+# uitslag inlezen
+m.get("/orgaan/1/inlezen")
+namen = ["Verkiezingsdefinitie_GR2026_Juinen.eml.xml", "Totaallijsten_GR2026_Juinen.eml.xml", "Kandidatenlijsten_GR2026_Juinen.eml.xml",
+         "Totaaltelling_GR2026_Juinen.eml.xml", "Uitslag_GR2026_Juinen.eml.xml"]
+h = m.upload("/orgaan/1/inlezen", {}, [(n, open(os.path.join(TD, n), "rb").read()) for n in namen])
+check("230c" in h and "Inlezen en zittingsperiode maken" in h, "bestanden herkend, klaar om in te lezen")
+check("zonder correspondentieadres" in h, "melding: kandidaat zonder correspondentieadres")
+token = re.search(r'name="token" value="([^"]+)"', h).group(1)
+h = m.post("/orgaan/1/inlezen", {"stap": "bevestig", "token": token})
+check("/periode/1" in m.url and "ingelezen" in (melding(h) or ("", ""))[1], "zittingsperiode gemaakt")
+check(h.count('label gekozen') == 23, "23 gekozen kandidaten")
+
+# eerste vergadering en benoemingen na de uitslag
+m.post("/periode/1", {"actie": "data", "eerste_vergadering": "2026-03-26"})
+h = m.post("/periode/1", {"actie": "benoem_uitslag", "datum": "2026-03-23"})
+check("23 benoemingen" in melding(h)[1], "23 benoemingen vastgelegd")
+h = m.post("/periode/1/kennisgevingen", {})
+mm = melding(h)
+check(mm[0] == "let_op" and "geen correspondentieadres" in mm[1] and "45 documenten" in mm[1],
+      "45 documenten gemaakt (23 geloofsbrieven, 22 kennisgevingen), 1 benoemde zonder adres overgeslagen: " + mm[1][:80])
+
+# kandidaat zonder adres krijgt handmatig adres
+h = m.get("/periode/1")
+kid = re.search(r'href="/kandidaat/(\d+)">T\. Haverman', h).group(1)
+h = m.post(f"/kandidaat/{kid}", {"actie": "adres", "soort": "correspondentie", "regels": "Postbus 77", "postcode": "9199zz",
+                                 "plaats": "Juinen", "land": "", "ingangsdatum": "2026-03-23", "bron": "telefoon kandidaat 23-3"})
+check("9199 ZZ Juinen" in h and "Geen correspondentieadres" not in h, "adres met de hand vastgelegd, postcode genormaliseerd")
+bid = re.search(r'action="/benoeming/(\d+)"', h).group(1)
+h = m.post(f"/benoeming/{bid}", {"actie": "document", "sjabloon": "kennisgeving_benoemde"})
+check("document is gemaakt" in melding(h)[1], "kennisgeving voor deze kandidaat nu wel gemaakt")
+did = re.search(r'href="/document/(\d+)\.docx"', h).group(1)
+data = m.get(f"/document/{did}.docx")
+check(data[:2] == b"PK", "Word-document te downloaden")
+try:
+    pdf = m.get(f"/document/{did}.pdf")
+    check(pdf[:4] == b"%PDF", "PDF te downloaden")
+except urllib.error.HTTPError:
+    print("LET OP geen PDF (LibreOffice ontbreekt?)")
+
+# lijst 1 nr 3 neemt niet aan -> vacature -> opvolger
+h = m.get("/periode/1")
+kid3 = re.search(r'href="/kandidaat/(\d+)">S\. Teeuwsen', h).group(1)
+h = m.get(f"/kandidaat/{kid3}")
+bid3 = re.search(r'action="/benoeming/(\d+)"', h).group(1)
+h = m.post(f"/benoeming/{bid3}", {"actie": "niet_aangenomen", "datum": "2026-03-25"})
+check("/vacature/" in m.url and "Komt in aanmerking" in h and "rang 10" in h, "vacature: opvolger met rang 10 voorgesteld")
+check("binnen 14 dagen" in h and "<b>10 dagen</b>" in h, "termijnen 14 (CSB) en 10 dagen (vóór eerste vergadering)")
+h = m.post(m.url.replace(BASE, ""), {"datum": "2026-03-25"})
+check("opvolger is benoemd" in melding(h)[1] and "besluit_w1-1" in h, "opvolger benoemd; besluit W 1-1 voorgesteld")
+bid_o = re.search(r'action="/benoeming/(\d+)"', h).group(1)
+h = m.post(f"/benoeming/{bid_o}", {"actie": "document", "sjabloon": "besluit_w1-1"})
+check("document is gemaakt" in melding(h)[1], "besluit W 1-1 gemaakt")
+
+# iedereen aannemen en toelaten
+h = m.get("/periode/1")
+for kid_ in sorted(set(re.findall(r'href="/kandidaat/(\d+)">[^<]+</a>(?: <span class="waarschuwing">geen adres</span>)?</td><td>\d+</td>\s*<td>', h))):
+    pass
+import sqlite3  # noqa: E402
+con = sqlite3.connect(os.path.join(os.environ.get("BENOEMINGEN_DATA", "/tmp/bdata"), "benoemingen.sqlite"))
+open_ids = [r[0] for r in con.execute("SELECT id FROM benoeming WHERE status='open'")]
+for x in open_ids:
+    m.post(f"/benoeming/{x}", {"actie": "aangenomen", "datum": "2026-03-26"})
+    m.post(f"/benoeming/{x}", {"actie": "toegelaten", "datum": "2026-03-26"})
+h = m.get("/")
+check(">23 / 23<" in h, "23 van 23 leden op het dashboard")
+
+# ontslag na de eerste vergadering -> 28 dagen, W 1-3
+kid1 = con.execute("SELECT k.id FROM kandidaat k JOIN lijst l ON l.id=k.lijst_id WHERE l.nr=2 AND k.positie=1").fetchone()[0]
+h = m.post(f"/kandidaat/{kid1}", {"actie": "vertrek", "reden": "ontslag", "datum": "2026-06-01", "toelichting": "benoemd tot wethouder"})
+check("<b>28 dagen</b>" in h, "na de eerste vergadering: 28 dagen")
+h = m.post(m.url.replace(BASE, ""), {"datum": "2026-06-04"})
+check("besluit_w1-3" in h, "besluit W 1-3 voorgesteld")
+bid_o = re.search(r'action="/benoeming/(\d+)"', h).group(1)
+h = m.post(f"/benoeming/{bid_o}", {"actie": "document", "sjabloon": "besluit_w1-3"})
+check("document is gemaakt" in melding(h)[1], "besluit W 1-3 gemaakt")
+
+# CSRF
+try:
+    urllib.request.build_opener(urllib.request.HTTPCookieProcessor(m.jar)).open(
+        urllib.request.Request(BASE + "/periode/1", data=b"actie=data&eerste_vergadering=2026-01-01&csrf=fout"))
+    check(False, "CSRF geweigerd")
+except urllib.error.HTTPError as e:
+    check(e.code == 400, "formulier zonder geldig CSRF-token geweigerd")
+h = m.get("/periode/1/logboek")
+check("opvolger benoemd" in h and "adres vastgelegd" in h, "logboek bijgehouden")
+print("Alles goed.")

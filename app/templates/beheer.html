@@ -1,0 +1,86 @@
+{% extends "base.html" %}{% block titel %}Beheer{% endblock %}
+{% block inhoud %}
+<h1>Beheer</h1>
+<div class="twee">
+<div>
+  <h2>Centrale stembureaus en organen</h2>
+  {% for c in csbs %}
+  <div class="paneel">
+    <h3><a href="/csb/{{ c.id }}">{{ c.korte_naam }}</a></h3>
+    <div class="hint">{{ c.naam }}</div>
+    <ul>{% for o in organen if o.csb_id == c.id %}<li><a href="/orgaan/{{ o.id }}">{{ o.naam }}</a> <span class="label">{{ o.soort }}</span></li>{% else %}<li class="dim">Nog geen orgaan.</li>{% endfor %}</ul>
+    <details><summary>Orgaan toevoegen</summary>
+      <form method="post" class="stack">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="orgaan"><input type="hidden" name="csb_id" value="{{ c.id }}">
+        <label>Naam van het orgaan <input type="text" name="naam" placeholder="de gemeenteraad van Juinen" required></label>
+        <label>Soort <select name="soort">
+          <option value="GR">Gemeenteraad (GR)</option><option value="PS">Provinciale Staten (PS)</option><option value="AB">Algemeen bestuur waterschap (AB)</option>
+          <option value="TK">Tweede Kamer (TK)</option><option value="EK">Eerste Kamer (EK)</option><option value="EP">Europees Parlement (EP)</option>
+          <option value="ER">Eilandsraad (ER)</option><option value="KC">Kiescollege (KC)</option></select></label>
+        <label>Gemeentecode of ander domein-Id (uit de 110a) <input type="text" name="domein_id"></label>
+        <label>Aanhef voorzitter van het orgaan <input type="text" name="voorzitter_aanhef" placeholder="de voorzitter van de gemeenteraad van Juinen"></label>
+        <label>Postadres van het orgaan (griffie), voor de geloofsbrief <textarea name="adres"></textarea></label>
+        <p class="hint">Deze versie ondersteunt alleen de gemeenteraad. Andere soorten kunt u al aanmaken, maar het inlezen van de uitslag volgt in fase 3.</p>
+        <button class="primair" type="submit">Orgaan toevoegen</button>
+      </form>
+    </details>
+  </div>
+  {% endfor %}
+  <details class="paneel" {% if not csbs %}open{% endif %}><summary>Centraal stembureau toevoegen</summary>
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="csb">
+      <label>Volledige naam <input type="text" name="naam" required placeholder="Centraal stembureau voor de verkiezing van de gemeenteraad van Juinen"></label>
+      <label>Korte naam <input type="text" name="korte_naam" required placeholder="CSB Juinen"></label>
+      <label>Voorzitter <input type="text" name="voorzitter"></label>
+      <label>Plaatsvervangend voorzitter <input type="text" name="plaatsvervanger"></label>
+      <label>Adres (briefhoofd) <textarea name="adres"></textarea></label>
+      <label>Plaats (voor de datering) <input type="text" name="plaats"></label>
+      <p class="hint">Een gemeente die CSB is voor de gemeenteraad én voor Provinciale Staten, maakt twee CSB's aan. De Kiesraad maakt één CSB met drie organen (TK, EK, EP).</p>
+      <button class="primair" type="submit">CSB toevoegen</button>
+    </form>
+  </details>
+</div>
+<div>
+  <h2>Gebruikers</h2>
+  <div class="paneel tabel">
+  <table><tr><th>Gebruiker</th><th>Naam</th><th></th></tr>
+  {% for u in gebruikers %}
+    <tr><td>{{ u.gebruikersnaam }}{% if u.is_appbeheerder %} <span class="label">appbeheerder</span>{% endif %}{% if not u.actief %} <span class="label vertrokken">uit</span>{% endif %}</td>
+    <td>{{ u.naam }}</td>
+    <td><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="actief"><input type="hidden" name="gebruiker_id" value="{{ u.id }}"><button class="klein" type="submit">{{ 'Uitzetten' if u.actief else 'Aanzetten' }}</button></form>
+    <details><summary class="hint">Nieuw wachtwoord</summary><form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="reset"><input type="hidden" name="gebruiker_id" value="{{ u.id }}"><input type="password" name="wachtwoord" autocomplete="new-password" placeholder="minstens 12 tekens"><button class="klein" type="submit">Instellen</button></form></details></td></tr>
+  {% endfor %}
+  </table>
+  <details><summary>Gebruiker toevoegen</summary>
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="gebruiker">
+      <label>Gebruikersnaam <input type="text" name="gebruikersnaam" required></label>
+      <label>Naam <input type="text" name="naam"></label>
+      <label>Wachtwoord (minstens 12 tekens) <input type="password" name="wachtwoord" required autocomplete="new-password"></label>
+      <label class="vink"><input type="checkbox" name="is_appbeheerder" value="1"> Applicatiebeheerder (mag alles)</label>
+      <button class="primair" type="submit">Gebruiker toevoegen</button>
+    </form>
+  </details>
+  </div>
+  <h2>Rechten</h2>
+  <div class="paneel tabel">
+    <p class="hint">Een recht op een CSB geldt voor alle organen van dat CSB. Beheerder: instellingen en alles van een medewerker. Medewerker: inlezen, benoemingen, adressen en documenten. Lezer: alleen bekijken.</p>
+    <table><tr><th>Gebruiker</th><th>Voor</th><th>Rol</th><th></th></tr>
+    {% for r in rechten %}<tr><td>{{ r.gebruikersnaam }}</td><td>{% if r.csb %}{{ r.csb }} (alle organen){% else %}{{ r.orgaan }} <span class="dim">({{ r.orgaan_csb }})</span>{% endif %}</td><td>{{ r.rol }}</td>
+      <td><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="recht_weg"><input type="hidden" name="recht_id" value="{{ r.id }}"><button class="klein" type="submit">Intrekken</button></form></td></tr>
+    {% else %}<tr><td colspan="4" class="dim">Nog geen rechten.</td></tr>{% endfor %}
+    </table>
+    <form method="post" class="regel">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="recht">
+      <label>Gebruiker <select name="gebruiker_id">{% for u in gebruikers if not u.is_appbeheerder %}<option value="{{ u.id }}">{{ u.gebruikersnaam }}</option>{% endfor %}</select></label>
+      <label>Voor <select name="doel">
+        {% for c in csbs %}<option value="csb:{{ c.id }}">{{ c.korte_naam }} – alle organen</option>
+          {% for o in organen if o.csb_id == c.id %}<option value="orgaan:{{ o.id }}">&nbsp;&nbsp;{{ o.naam }}</option>{% endfor %}{% endfor %}
+      </select></label>
+      <label>Rol <select name="rol"><option value="medewerker">medewerker</option><option value="lezer">lezer</option><option value="beheerder">beheerder</option></select></label>
+      <button type="submit">Toekennen</button>
+    </form>
+  </div>
+</div>
+</div>
+{% endblock %}

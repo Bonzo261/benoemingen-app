@@ -1,0 +1,95 @@
+{% extends "base.html" %}{% block titel %}{{ knaam(k) }}{% endblock %}
+{% block inhoud %}
+<div class="kruimel"><a href="/">Overzicht</a> › <a href="/orgaan/{{ o.id }}">{{ o.naam }}</a> › <a href="/periode/{{ p.id }}">{{ p.verkiezing_id }}</a></div>
+<h1>{{ knaam(k) }} <span class="label {{ k.status }}">{{ STATUS[k.status] }}</span></h1>
+<div class="feiten">
+  <div><small>Lijst</small><strong>{{ l.nr }} · {{ l.naam or 'blanco' }}</strong></div>
+  <div><small>Nummer op de lijst</small><strong>{{ k.positie }}</strong></div>
+  <div><small>Rang</small><strong>{{ k.rang }}</strong></div>
+  <div><small>Stemmen</small><strong>{{ k.stemmen }}</strong></div>
+  <div><small>Woonplaats (kandidatenlijst)</small><strong>{{ k.woonplaats_kandidatenlijst }}{% if k.woonland %} ({{ k.woonland }}){% endif %}</strong></div>
+  <div><small>Geboortedatum</small><strong>{{ k.geboortedatum|kort or '–' }}</strong></div>
+</div>
+<div class="twee">
+<div>
+  <h2>Benoemingen</h2>
+  {% for b in benoemingen %}
+  <div class="paneel">
+    <p><b>{{ 'Benoemd na de uitslag' if b.soort == 'uitslag' else 'Benoemd in een opengevallen plaats' }}</b> op {{ b.datum|kort }}
+      · <span class="label {{ b.status }}">{{ STATUS[b.status] }}</span>{% if b.status_datum %} <span class="dim">op {{ b.status_datum|kort }}</span>{% endif %}</p>
+    <p>Aannemen uiterlijk <b>{{ b.uiterste_datum|datum }}</b> ({{ b.termijn_dagen }} dagen).
+      {% if weekend(b.uiterste_datum) %}<span class="waarschuwing">Deze dag valt in het weekend; ga na of de termijn wordt verlengd (Algemene termijnenwet).</span>{% endif %}
+      {% if b.status == 'open' and b.uiterste_datum < vandaag() %}<span class="fout-tekst">De termijn is verstreken. Zonder bericht geldt de benoeming als niet aangenomen (V 2, tweede lid).</span>{% endif %}</p>
+    {% if mag('medewerker') %}
+      {% if b.status == 'open' %}
+      <form method="post" action="/benoeming/{{ b.id }}" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Datum <input type="date" name="datum" value="{{ vandaag() }}" required></label>
+        <button type="submit" name="actie" value="aangenomen">Benoeming aangenomen</button>
+        <button type="submit" name="actie" value="niet_aangenomen">Niet aangenomen / geen bericht</button></form>
+      {% elif b.status == 'aangenomen' %}
+      <form method="post" action="/benoeming/{{ b.id }}" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Datum besluit orgaan <input type="date" name="datum" value="{{ vandaag() }}" required></label>
+        <button type="submit" name="actie" value="toegelaten">Toegelaten als lid</button>
+        <button type="submit" name="actie" value="niet_toegelaten">Niet toegelaten</button>
+        <button type="submit" name="actie" value="niet_aangenomen">Toch niet aangenomen (V 2, vijfde lid)</button></form>
+      {% endif %}
+      <form method="post" action="/benoeming/{{ b.id }}" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="document">
+        <label>Document maken <select name="sjabloon">
+          <option value="kennisgeving_benoemde">{{ SJABLONEN['kennisgeving_benoemde'] }}</option>
+          <option value="kennisgeving_orgaan">{{ SJABLONEN['kennisgeving_orgaan'] }}</option>
+          {% set bs = besluit(b.id) %}{% if bs %}<option value="{{ bs }}" selected>{{ SJABLONEN[bs] }}</option>{% endif %}
+        </select></label><button type="submit">Maken</button></form>
+    {% endif %}
+  </div>
+  {% else %}<p class="dim">Niet benoemd.</p>{% endfor %}
+
+  {% if docs %}<h3>Documenten</h3><ul>{% for d in docs %}<li>{{ d.titel }} <span class="dim">{{ d.op }}</span> – <a href="/document/{{ d.id }}.docx">Word</a>{% if d.heeft_pdf %} · <a href="/document/{{ d.id }}.pdf">PDF</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+
+  {% if k.status == 'lid' and mag('medewerker') %}
+  <h2>Plaats valt open</h2>
+  <form method="post" class="paneel regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="vertrek">
+    <label>Reden <select name="reden"><option value="ontslag">Ontslag</option><option value="overlijden">Overlijden</option><option value="einde_lidmaatschap">Einde lidmaatschap (X 1)</option></select></label>
+    <label>Met ingang van <input type="date" name="datum" value="{{ vandaag() }}" required></label>
+    <label>Toelichting <input type="text" name="toelichting"></label>
+    <button class="primair" type="submit">Vacature vastleggen</button>
+    <p class="hint">Tijdelijke vervanging (zwangerschap, ziekte) volgt in fase 2.</p></form>
+  {% endif %}
+</div>
+<div>
+  <h2>Postadres</h2>
+  <p class="hint">Brieven gaan naar het correspondentieadres, of naar de gemachtigde. Nooit naar de woonplaats van de kandidatenlijst.</p>
+  {% for a in adressen %}
+  <div class="paneel">
+    <p><b>{{ 'Gemachtigde: ' ~ a.t_a_v if a.soort == 'gemachtigde' else 'Correspondentieadres' }}</b>{% if loop.first %} <span class="label lid">geldt nu</span>{% endif %}</p>
+    <p class="adres">{{ regels(a)|join('\n') }}</p>
+    <p class="hint">Vanaf {{ a.ingangsdatum|kort }} · bron: {{ a.bron }}</p>
+  </div>
+  {% else %}
+  <div class="melding fout">Geen correspondentieadres en geen gemachtigde. De app maakt geen brief aan deze kandidaat tot er een adres is.</div>
+  {% endfor %}
+  {% if mag('medewerker') %}
+  <details class="paneel"><summary>Nieuw adres vastleggen</summary>
+    <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="adres">
+      <label>Soort <select name="soort"><option value="correspondentie">Correspondentieadres van de kandidaat</option><option value="gemachtigde">Gemachtigde (V 1, tweede lid)</option></select></label>
+      <label>Naam gemachtigde (alleen bij gemachtigde) <input type="text" name="t_a_v"></label>
+      <label>Adresregels (straat en huisnummer, één per regel) <textarea name="regels" required></textarea></label>
+      <label>Postcode <input type="text" name="postcode"></label>
+      <label>Plaats <input type="text" name="plaats" required></label>
+      <label>Land (leeg = Nederland, anders landcode zoals BE) <input type="text" name="land" maxlength="3"></label>
+      <label>Geldt vanaf <input type="date" name="ingangsdatum" value="{{ vandaag() }}" required></label>
+      <label>Bron <input type="text" name="bron" required placeholder="bijv. e-mail van de kandidaat van 2 april"></label>
+      <button class="primair" type="submit">Adres vastleggen</button></form>
+  </details>
+  <h2>Voor opvolging</h2>
+  <div class="paneel">
+  {% for vlag, tekst in [('wil_niet', 'Heeft verklaard niet in aanmerking te willen komen (W 2, eerste lid, onder f)'), ('niet_benoembaar', 'Is niet benoembaar (W 2, eerste lid, onder h)'), ('overleden', 'Is overleden')] %}
+    <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="{{ vlag }}"><input type="hidden" name="waarde" value="{{ '0' if k[vlag] else '1' }}">
+      <span>{{ tekst }}: <b>{{ 'ja' if k[vlag] else 'nee' }}</b></span>
+      {% if not k[vlag] %}<input type="text" name="toelichting" placeholder="toelichting">{% endif %}
+      <button class="klein" type="submit">{{ 'Intrekken' if k[vlag] else 'Vastleggen' }}</button></form>
+  {% endfor %}
+  </div>
+  {% endif %}
+</div>
+</div>
+{% endblock %}

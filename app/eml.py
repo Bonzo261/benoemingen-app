@@ -1,0 +1,383 @@
+"""Inlezen van EML_NL-bestanden: 110a, 230b, 230c, 510d en 520.
+
+De parsers zijn ruim: ze lezen zowel de bestanden van OSV2020 als die van e-KS,
+Abacus en de testapps in dit project. Onbekende elementen worden genegeerd.
+
+Belangrijk bij de 230c:
+- het correspondentieadres staat in Candidate/Contact/MailingAddress;
+- QualifyingAddress is de woonplaats van de kandidatenlijst en is GEEN postadres;
+- een kandidaat in het buitenland heeft (bij e-KS) geen eigen Contact, maar een
+  gemachtigde: Agent Role="H10" met naam en Contact/MailingAddress;
+- staat dezelfde persoon in een volgende kieskring, dan staat hij er alleen met
+  zijn korte code (ShortCode) in.
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+from dataclasses import dataclass, field
+from lxml import etree
+
+NS = {
+    "eml": "urn:oasis:names:tc:evs:schema:eml",
+    "kr": "http://www.kiesraad.nl/extensions",
+    "xal": "urn:oasis:names:tc:ciq:xsdschema:xAL:2.0",
+    "xnl": "urn:oasis:names:tc:ciq:xsdschema:xNL:2.0",
+}
+E = "{%s}" % NS["eml"]
+KR = "{%s}" % NS["kr"]
+XAL = "{%s}" % NS["xal"]
+XNL = "{%s}" % NS["xnl"]
+
+
+class EMLFout(ValueError):
+    """Het bestand kan niet worden ingelezen."""
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def hash_groepen(h: str) -> str:
+    return " ".join(h.upper()[i:i + 4] for i in range(0, len(h), 4))
+
+
+def _parse(data: bytes):
+    try:
+        parser = etree.XMLParser(resolve_entities=False, no_network=True, huge_tree=False)
+        root = etree.fromstring(data, parser)
+    except etree.XMLSyntaxError as e:
+        raise EMLFout(f"Het bestand is geen geldige XML ({e}).") from None
+    if root.tag != E + "EML":
+        raise EMLFout("Dit is geen EML-bestand (het hoofdelement is geen <EML>).")
+    return root
+
+
+def soort(data: bytes) -> str:
+    """Geeft het EML-Id terug, bijvoorbeeld '230c'."""
+    return _parse(data).get("Id", "")
+
+
+def _t(el) -> str:
+    return (el.text or "").strip() if el is not None else ""
+
+
+def _first(el, path):
+    r = el.find(path, NS)
+    return r
+
+
+# ---------------------------------------------------------------- verkiezing
+
+@dataclass
+class Verkiezing:
+    id: str = ""
+    naam: str = ""
+    categorie: str = ""
+    subcategorie: str = ""
+    domein_id: str = ""
+    domein_naam: str = ""
+    datum: str = ""
+    kandidaatstelling: str = ""
+
+
+def _verkiezing(root) -> Verkiezing:
+    ei = root.find(".//eml:ElectionIdentifier", NS)
+    if ei is None:
+        raise EMLFout("Geen ElectionIdentifier gevonden.")
+    dom = ei.find("kr:ElectionDomain", NS)
+    return Verkiezing(
+        id=ei.get("Id", ""),
+        naam=_t(ei.find("eml:ElectionName", NS)),
+        categorie=_t(ei.find("eml:ElectionCategory", NS)),
+        subcategorie=_t(ei.find("kr:ElectionSubcategory", NS)),
+        domein_id=(dom.get("Id") or "") if dom is not None else "",
+        domein_naam=_t(dom),
+        datum=_t(ei.find("kr:ElectionDate", NS)),
+        kandidaatstelling=_t(ei.find("kr:NominationDate", NS)),
+    )
+
+
+def _autoriteit(root):
+    ai = root.find("eml:ManagingAuthority/eml:AuthorityIdentifier", NS)
+    if ai is None:
+        return "", ""
+    return ai.get("Id", ""), _t(ai)
+
+
+# ---------------------------------------------------------------- 110a
+
+@dataclass
+class Definitie:
+    verkiezing: Verkiezing
+    zetels: int
+    voorkeurdrempel: int | None
+    kieskringen: list
+    autoriteit: tuple
+    partijen: list
+
+
+def lees_110a(data: bytes) -> Definitie:
+    root = _parse(data)
+    if root.get("Id") != "110a":
+        raise EMLFout(f"Dit is geen 110a (Id={root.get('Id')!r}).")
+    v = _verkiezing(root)
+    zetels = _t(root.find(".//kr:NumberOfSeats", NS))
+    drempel = _t(root.find(".//kr:PreferenceThreshold", NS))
+    kks = []
+    for r in root.iter(KR + "Region"):
+        if r.get("RegionCategory") == "KIESKRING":
+            kks.append((r.get("RegionNumber", ""), _t(r.find("kr:RegionName", NS))))
+    partijen = [_t(x) for x in root.iter(KR + "RegisteredAppellation") if _t(x)]
+    return Definitie(v, int(zetels) if zetels.isdigit() else 0,
+                     int(drempel) if drempel.isdigit() else None, kks, _autoriteit(root), partijen)
+
+
+# ---------------------------------------------------------------- 230b / 230c
+
+@dataclass
+class Adres:
+    regels: list = field(default_factory=list)
+    postcode: str = ""
+    plaats: str = ""
+    land: str = ""
+
+    @property
+    def leeg(self) -> bool:
+        return not (self.regels or self.postcode or self.plaats)
+
+
+@dataclass
+class Kandidaat:
+    kieskring: str
+    lijst: int
+    positie: int
+    voorletters: str = ""
+    voornaam: str = ""
+    tussenvoegsel: str = ""
+    achternaam: str = ""
+    geboortedatum: str = ""
+    geslacht: str = ""
+    woonplaats: str = ""          # QualifyingAddress: alleen voor "te <woonplaats>"
+    woonland: str = ""            # CountryNameCode bij buitenland
+    korte_code: str = ""
+    correspondentieadres: Adres | None = None   # Contact/MailingAddress
+    gemachtigde_naam: str = ""    # Agent Role="H10"
+    gemachtigde_adres: Adres | None = None
+    verwijzing: bool = False      # alleen ShortCode: persoon staat eerder volledig in het bestand
+
+    @property
+    def naam(self) -> str:
+        return " ".join(x for x in (self.voorletters, self.tussenvoegsel, self.achternaam) if x)
+
+
+@dataclass
+class Lijst:
+    kieskring: str
+    nr: int
+    naam: str
+    type: str
+    stel: str = ""
+    kandidaten: list = field(default_factory=list)
+
+
+@dataclass
+class Kandidatenlijsten:
+    soort: str
+    verkiezing: Verkiezing
+    autoriteit: tuple
+    lijsten: list
+    meldingen: list
+
+
+def _naam(pn):
+    out = {"voorletters": "", "voornaam": "", "tussenvoegsel": "", "achternaam": ""}
+    if pn is None:
+        return out
+    for nl in pn.findall("xnl:NameLine", NS):
+        if nl.get("NameType") == "Initials":
+            out["voorletters"] = _t(nl)
+    out["voornaam"] = _t(pn.find("xnl:FirstName", NS))
+    out["tussenvoegsel"] = _t(pn.find("xnl:NamePrefix", NS))
+    out["achternaam"] = _t(pn.find("xnl:LastName", NS))
+    return out
+
+
+def _postadres(contact) -> Adres | None:
+    """Leest Contact/MailingAddress. Geeft None als er geen postadres is."""
+    if contact is None:
+        return None
+    ma = contact.find("eml:MailingAddress", NS)
+    if ma is None:
+        return None
+    a = Adres()
+    land = ma.find("xal:Country", NS)
+    base = ma
+    if land is not None:
+        a.land = _t(land.find("xal:CountryNameCode", NS)) or _t(land.find("xal:CountryName", NS))
+        base = land
+    loc = base.find("xal:Locality", NS)
+    if loc is None:
+        loc = base
+    a.regels = [_t(x) for x in loc.findall("xal:AddressLine", NS) if _t(x)]
+    if not a.regels:  # ook AddressLine direct onder MailingAddress of Country toestaan
+        a.regels = [_t(x) for x in base.findall("xal:AddressLine", NS) if _t(x)]
+    a.plaats = _t(loc.find("xal:LocalityName", NS))
+    pc = loc.find("xal:PostalCode/xal:PostalCodeNumber", NS)
+    a.postcode = normaliseer_postcode(_t(pc), a.land)
+    return None if a.leeg else a
+
+
+def normaliseer_postcode(pc: str, land: str = "") -> str:
+    """Nederlandse postcode als '1234 AB'. Buitenlandse postcodes blijven zoals ze zijn."""
+    pc = (pc or "").strip()
+    if land and land.upper() not in ("NL", "NLD"):
+        return pc
+    m = re.fullmatch(r"(\d{4})\s*([A-Za-z]{2})", pc)
+    return f"{m.group(1)} {m.group(2).upper()}" if m else pc
+
+
+def lees_230(data: bytes) -> Kandidatenlijsten:
+    root = _parse(data)
+    s = root.get("Id", "")
+    if s not in ("230b", "230c"):
+        raise EMLFout(f"Dit is geen kandidatenlijst 230b of 230c (Id={s!r}).")
+    v = _verkiezing(root)
+    meldingen = []
+    lijsten = []
+    personen = {}  # korte code -> Kandidaat (eerste volledige vermelding)
+    for contest in root.iter(E + "Contest"):
+        ci = contest.find("eml:ContestIdentifier", NS)
+        kk = ci.get("Id", "") if ci is not None else ""
+        for aff in contest.findall("eml:Affiliation", NS):
+            ai = aff.find("eml:AffiliationIdentifier", NS)
+            nr = int(ai.get("Id")) if ai is not None and (ai.get("Id") or "").isdigit() else 0
+            ld = aff.find("kr:ListData", NS)
+            lijst = Lijst(kk, nr, _t(ai.find("eml:RegisteredName", NS)) if ai is not None else "",
+                          _t(aff.find("eml:Type", NS)), (ld.get("BelongsToSet") or "") if ld is not None else "")
+            for c in aff.findall("eml:Candidate", NS):
+                cid = c.find("eml:CandidateIdentifier", NS)
+                pos = int(cid.get("Id")) if cid is not None and (cid.get("Id") or "").isdigit() else 0
+                code = (cid.get("ShortCode") or _t(cid.find("eml:ShortCode", NS))) if cid is not None else ""
+                pn = c.find("eml:CandidateFullName/xnl:PersonName", NS)
+                if pn is None and code:
+                    ref = personen.get(code)
+                    if ref is None:
+                        meldingen.append(("fout", f"Lijst {nr}, kandidaat {pos} (kieskring {kk}): korte code {code} "
+                                                  "verwijst naar een persoon die niet eerder in het bestand staat."))
+                        continue
+                    k = Kandidaat(**{**ref.__dict__, "kieskring": kk, "lijst": nr, "positie": pos, "verwijzing": True})
+                    lijst.kandidaten.append(k)
+                    continue
+                k = Kandidaat(kk, nr, pos, **_naam(pn), korte_code=code)
+                k.geboortedatum = _t(c.find("eml:DateOfBirth", NS))
+                k.geslacht = _t(c.find("eml:Gender", NS))
+                qa = c.find("eml:QualifyingAddress", NS)
+                if qa is not None:
+                    land = qa.find("xal:Country", NS)
+                    if land is not None:
+                        k.woonland = _t(land.find("xal:CountryNameCode", NS))
+                        k.woonplaats = _t(land.find("xal:Locality/xal:LocalityName", NS))
+                    else:
+                        k.woonplaats = _t(qa.find("xal:Locality/xal:LocalityName", NS))
+                k.correspondentieadres = _postadres(c.find("eml:Contact", NS))
+                agent = c.find("eml:Agent", NS)
+                if agent is not None:
+                    an = _naam(agent.find("eml:AgentIdentifier/eml:AgentName/xnl:PersonName", NS))
+                    k.gemachtigde_naam = " ".join(x for x in (an["voorletters"], an["tussenvoegsel"], an["achternaam"]) if x)
+                    k.gemachtigde_adres = _postadres(agent.find("eml:Contact", NS))
+                if code:
+                    personen.setdefault(code, k)
+                lijst.kandidaten.append(k)
+            lijsten.append(lijst)
+    if s == "230c":
+        zonder = [k for l in lijsten for k in l.kandidaten
+                  if not k.verwijzing and k.correspondentieadres is None and k.gemachtigde_adres is None]
+        if zonder:
+            meldingen.append(("let_op", f"{len(zonder)} kandidaat/kandidaten zonder correspondentieadres of gemachtigde."))
+    return Kandidatenlijsten(s, v, _autoriteit(root), lijsten, meldingen)
+
+
+# ---------------------------------------------------------------- 510d
+
+@dataclass
+class Telling:
+    verkiezing: Verkiezing
+    lijststemmen: dict          # lijstnr -> stemmen
+    kandidaatstemmen: dict      # (lijstnr, positie) -> stemmen
+    lijstnamen: dict
+
+
+def lees_510(data: bytes) -> Telling:
+    root = _parse(data)
+    if not (root.get("Id") or "").startswith("510"):
+        raise EMLFout(f"Dit is geen telling 510 (Id={root.get('Id')!r}).")
+    v = _verkiezing(root)
+    lijst, kand, namen = {}, {}, {}
+    for tv in root.iter(E + "TotalVotes"):
+        huidig = None
+        for sel in tv.findall("eml:Selection", NS):
+            ai = sel.find("eml:AffiliationIdentifier", NS)
+            votes = int(_t(sel.find("eml:ValidVotes", NS)) or 0)
+            if ai is not None:
+                huidig = int(ai.get("Id"))
+                lijst[huidig] = lijst.get(huidig, 0) + votes
+                namen[huidig] = _t(ai.find("eml:RegisteredName", NS))
+                continue
+            cid = sel.find("eml:Candidate/eml:CandidateIdentifier", NS)
+            if cid is not None and huidig is not None:
+                key = (huidig, int(cid.get("Id")))
+                kand[key] = kand.get(key, 0) + votes
+    if not lijst:
+        raise EMLFout("Geen stemmen per lijst gevonden (TotalVotes).")
+    return Telling(v, lijst, kand, namen)
+
+
+# ---------------------------------------------------------------- 520
+
+@dataclass
+class Uitslag:
+    verkiezing: Verkiezing
+    gekozen: list               # [(lijstnr, positie)]
+    rangschikking: dict         # (lijstnr, positie) -> rang
+    zetels: dict                # lijstnr -> aantal gekozen
+
+
+def lees_520(data: bytes) -> Uitslag:
+    """Leest de gekozen kandidaten uit een 520.
+
+    Aangenomen structuur (nog niet getoetst aan een echte 520): per Contest een reeks
+    Selection-elementen; een Selection met AffiliationIdentifier opent een lijst, de
+    Selections met Candidate die volgen horen bij die lijst. Elected = yes / true.
+    Ranking wordt gelezen als die er is.
+    """
+    root = _parse(data)
+    if root.get("Id") != "520":
+        raise EMLFout(f"Dit is geen uitslag 520 (Id={root.get('Id')!r}).")
+    v = _verkiezing(root)
+    gekozen, rang, zetels = [], {}, {}
+    for contest in root.iter(E + "Contest"):
+        huidig = None
+        for sel in contest.iter(E + "Selection"):
+            ai = sel.find("eml:AffiliationIdentifier", NS)
+            cand = sel.find("eml:Candidate", NS)
+            if ai is not None and cand is None:
+                huidig = int(ai.get("Id"))
+                continue
+            if cand is None:
+                continue
+            ai2 = cand.find("eml:AffiliationIdentifier", NS)
+            lijst = int(ai2.get("Id")) if ai2 is not None else huidig
+            cid = cand.find("eml:CandidateIdentifier", NS)
+            if cid is None or lijst is None:
+                continue
+            key = (lijst, int(cid.get("Id")))
+            el = _t(sel.find("eml:Elected", NS)).lower()
+            if el in ("yes", "true", "ja"):
+                if key not in gekozen:
+                    gekozen.append(key)
+                    zetels[lijst] = zetels.get(lijst, 0) + 1
+            r = _t(sel.find("eml:Ranking", NS))
+            if r.isdigit():
+                rang[key] = int(r)
+    return Uitslag(v, gekozen, rang, zetels)

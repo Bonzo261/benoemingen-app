@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block titel %}Wachtwoord{% endblock %}
+{% block inhoud %}
+<h1>Wachtwoord wijzigen</h1>
+{% if fout %}<div class="melding fout">{{ fout }}</div>{% endif %}
+<form method="post" class="stack paneel">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Huidig wachtwoord <input type="password" name="huidig" required autocomplete="current-password"></label>
+  <label>Nieuw wachtwoord (minstens 12 tekens) <input type="password" name="nieuw" required autocomplete="new-password"></label>
+  <label>Nieuw wachtwoord nogmaals <input type="password" name="nieuw2" required autocomplete="new-password"></label>
+  <button class="primair" type="submit">Opslaan</button>
+</form>
+{% endblock %}

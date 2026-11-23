@@ -1,0 +1,14 @@
+services:
+  benoemingen:
+    build: .
+    image: benoemingen-csb:fase1
+    container_name: benoemingen
+    restart: unless-stopped
+    ports:
+      # Alleen op deze machine bereikbaar. Zet er een reverse proxy met HTTPS voor
+      # (en zet dan BENOEMINGEN_HTTPS op 1), of pas dit aan voor uw netwerk.
+      - "127.0.0.1:8000:8000"
+    environment:
+      BENOEMINGEN_HTTPS: "0"
+    volumes:
+      - ./data:/data

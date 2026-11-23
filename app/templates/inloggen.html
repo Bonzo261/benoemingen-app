@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block titel %}Inloggen{% endblock %}
+{% block inhoud %}
+<div class="inlog paneel">
+<h1>Inloggen</h1>
+{% if fout %}<div class="melding fout">{{ fout }}</div>{% endif %}
+<form method="post" class="stack">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="naar" value="{{ naar }}">
+  <label>Gebruikersnaam <input type="text" name="gebruikersnaam" required autofocus autocomplete="username"></label>
+  <label>Wachtwoord <input type="password" name="wachtwoord" required autocomplete="current-password"></label>
+  <button class="primair" type="submit">Inloggen</button>
+</form>
+</div>
+{% endblock %}

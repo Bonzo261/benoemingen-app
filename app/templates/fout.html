@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block titel %}Fout{% endblock %}
+{% block inhoud %}
+<h1>{% if code == 403 %}Geen toegang{% elif code == 404 %}Niet gevonden{% else %}Er ging iets mis{% endif %}</h1>
+<div class="paneel"><p>{{ tekst }}</p><p><a href="/">Naar het overzicht</a></p></div>
+{% endblock %}

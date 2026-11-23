@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block titel %}Installeren{% endblock %}
+{% block inhoud %}
+<div class="inlog paneel">
+<h1>Eerste gebruik</h1>
+<p class="hint">Maak het account van de applicatiebeheerder. Daarmee maakt u daarna centrale stembureaus, organen en andere gebruikers aan.</p>
+{% if fout %}<div class="melding fout">{{ fout }}</div>{% endif %}
+<form method="post" class="stack">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Gebruikersnaam <input type="text" name="gebruikersnaam" required autocomplete="username"></label>
+  <label>Naam <input type="text" name="naam"></label>
+  <label>Wachtwoord (minstens 12 tekens) <input type="password" name="wachtwoord" required autocomplete="new-password"></label>
+  <label>Wachtwoord nogmaals <input type="password" name="wachtwoord2" required autocomplete="new-password"></label>
+  <button class="primair" type="submit">Account maken</button>
+</form>
+</div>
+{% endblock %}
