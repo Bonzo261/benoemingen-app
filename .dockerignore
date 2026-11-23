@@ -1,0 +1,5 @@
+data
+tests
+testdata
+**/__pycache__
+.pytest_cache

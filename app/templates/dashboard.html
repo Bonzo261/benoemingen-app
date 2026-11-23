@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% block titel %}Overzicht{% endblock %}
+{% block inhoud %}
+<h1>Overzicht</h1>
+{% if not kaarten %}
+<div class="paneel">
+  <p>U hebt nog geen toegang tot een orgaan.</p>
+  {% if gebruiker.is_appbeheerder %}<p><a class="knop primair" href="/beheer">CSB en orgaan aanmaken</a></p>
+  {% else %}<p class="hint">Vraag de applicatiebeheerder om u rechten te geven.</p>{% endif %}
+</div>
+{% endif %}
+<div class="raster">
+{% for k in kaarten %}
+<section class="paneel">
+  <div class="kruimel">{{ k.o.csb_naam }}</div>
+  <h2><a href="/orgaan/{{ k.o.id }}">{{ k.o.naam[:1]|upper }}{{ k.o.naam[1:] }}</a></h2>
+  {% if not k.p %}
+    <p class="hint">Nog geen uitslag ingelezen.</p>
+    <a class="knop" href="/orgaan/{{ k.o.id }}">Naar het orgaan</a>
+  {% else %}
+    <div class="feiten">
+      <div><small>Verkiezing</small><strong><a href="/periode/{{ k.p.id }}">{{ k.p.verkiezing_id }}</a></strong></div>
+      <div><small>Leden</small><strong>{{ k.leden }} / {{ k.p.zetels }}</strong></div>
+      <div><small>Open benoemingen</small><strong>{{ k.benoemingen|length }}</strong></div>
+      <div><small>Open plaatsen</small><strong>{{ k.vacatures|length }}</strong></div>
+    </div>
+    {% if k.vacatures %}
+      <h3>Open plaatsen</h3>
+      <ul>{% for v in k.vacatures %}
+        <li><a href="/vacature/{{ v.id }}">Lijst {{ v.nr }}: plaats van {{ knaam(v) }}</a>
+          <span class="dim">– sinds {{ v.datum|kort }}, benoemen uiterlijk {{ plus(v.datum, termijn_csb)|kort }}</span></li>
+      {% endfor %}</ul>
+    {% endif %}
+    {% if k.benoemingen %}
+      <h3>Benoemingen die nog lopen</h3>
+      <ul>{% for b in k.benoemingen %}
+        <li><a href="/kandidaat/{{ b.kandidaat_id }}">{{ knaam(b) }}</a>
+          <span class="label {{ b.status }}">{{ STATUS[b.status] }}</span>
+          {% if b.status == 'open' %}<span class="{% if b.uiterste_datum < vandaag() %}fout-tekst{% else %}dim{% endif %}">aannemen uiterlijk {{ b.uiterste_datum|kort }}</span>{% endif %}</li>
+      {% endfor %}</ul>
+    {% endif %}
+    {% if k.zonder_adres %}
+      <h3 class="waarschuwing">Zonder correspondentieadres</h3>
+      <ul>{% for z in k.zonder_adres %}<li><a href="/kandidaat/{{ z.id }}">{{ knaam(z) }}</a></li>{% endfor %}</ul>
+    {% endif %}
+  {% endif %}
+</section>
+{% endfor %}
+</div>
+{% endblock %}

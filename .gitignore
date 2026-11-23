@@ -1,0 +1,9 @@
+# Gegevens (database, sessiesleutel, uploads, eigen sjablonen)
+data/
+*.sqlite
+*.sqlite-*
+__pycache__/
+.pytest_cache/
+*.pyc
+.venv/
+venv/

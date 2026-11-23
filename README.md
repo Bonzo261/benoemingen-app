@@ -1,0 +1,94 @@
+# Benoemingen CSB – fase 1
+
+Een webapp die een centraal stembureau (CSB) helpt bij de benoeming van leden na de verkiezing en bij opvolging tijdens de zittingsperiode. De app leest de EML-bestanden van de verkiezing, houdt het register bij, zoekt de opvolger en maakt de brieven en besluiten.
+
+De app is een hulpmiddel. Het CSB blijft verantwoordelijk: controleer elke benoeming tegen de Kieswet (hoofdstukken V, W en X) en de modellen van de Kiesraad.
+
+## Wat zit er in fase 1
+
+- **Accounts en rechten.** Er is een applicatiebeheerder. Daarnaast heeft elke gebruiker per CSB of per orgaan een rol: beheerder, medewerker of lezer.
+- **Meerdere CSB's en organen.** Eén installatie kan bijvoorbeeld het CSB van een gemeente voor de gemeenteraad bevatten, het CSB voor Provinciale Staten, en de Kiesraad met TK, EK en EP. Een medewerker ziet alleen de organen waarop hij rechten heeft.
+- **Inlezen** van 110a, 230c, 230b, 510d en 520. Het soort bestand wordt vanzelf herkend en per bestand wordt de SHA-256 getoond. Zonder 520 vult u de zetels per lijst zelf in.
+- **Adressen** komen uit de 230c (`Contact/MailingAddress`), of van de gemachtigde (`Agent Role="H10"`). De woonplaats van de kandidatenlijst (`QualifyingAddress`) wordt nooit als postadres gebruikt. Zonder adres maakt de app geen brief. Een adres kunt u met de hand vastleggen, met bron en ingangsdatum.
+- **Rangschikking** per lijst (P 15, P 19), vergeleken met de 520.
+- **Benoemingen na de uitslag**, met een termijn van 10 dagen.
+- **Registreren** of de benoeming is aangenomen, niet aangenomen, toegelaten of niet toegelaten.
+- **Vacatures** door niet aannemen, niet toelaten, ontslag, overlijden of einde lidmaatschap.
+- **Opvolger zoeken** (W 1). De app toont welke kandidaten buiten beschouwing blijven en waarom (W 2).
+- **Termijnen:** 10 dagen, of 28 dagen als de plaats na de eerste vergadering openvalt. Het CSB moet binnen 14 dagen benoemen.
+- **Documenten** in Word, en als PDF als LibreOffice aanwezig is:
+  - kennisgeving aan de benoemde, met antwoordformulier;
+  - geloofsbrief aan het orgaan;
+  - besluiten W 1-1, W 1-2 en W 1-3.
+- **Logboek** per zittingsperiode.
+
+**Nog niet in fase 1:**
+- Alleen de gemeenteraad. PS, AB, TK, EK, EP en kiescolleges volgen in fase 3.
+- Geen tijdelijke vervanging.
+- Bij lijstuitputting (W 3, W 4) is er geen opvolger: dat volgt in fase 2.
+- Geen loting.
+- Sjablonen uploaden kan niet in de app; dat gaat via de datamap.
+
+## Starten met Docker
+
+```bash
+docker compose up -d --build
+```
+
+Ga daarna naar http://127.0.0.1:8000. Bij het eerste bezoek maakt u het account van de applicatiebeheerder. Vervolgens maakt u bij **Beheer** een CSB, een orgaan, gebruikers en rechten aan.
+
+Alle gegevens staan in `./data`: de database, de sessiesleutel en eventuele eigen sjablonen. Maak van die map een back-up.
+
+**HTTPS:** zet de app achter een reverse proxy met HTTPS, zoals Caddy, nginx of Traefik, en zet in `docker-compose.yml` `BENOEMINGEN_HTTPS: "1"`. De app bevat persoonsgegevens: maak haar niet zonder HTTPS bereikbaar buiten de eigen machine.
+
+## Starten in een LXC-container (zonder Docker)
+
+In een Debian-container:
+
+```bash
+apt install python3-venv libreoffice-writer-nogui fonts-liberation
+useradd --system --home /var/lib/benoemingen --create-home benoemingen
+mkdir -p /opt/benoemingen && cp -r app requirements.txt /opt/benoemingen/
+python3 -m venv /opt/benoemingen/venv
+/opt/benoemingen/venv/bin/pip install -r /opt/benoemingen/requirements.txt
+cp deploy/benoemingen.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now benoemingen
+```
+
+De gegevens staan dan in `/var/lib/benoemingen`.
+
+## Eigen sjablonen
+
+Download bij **Sjablonen** een standaardsjabloon, pas het aan in Word en zet het in de datamap:
+
+- `data/sjablonen/<naam>.docx` geldt voor de hele installatie;
+- `data/sjablonen/csb_<id>/<naam>.docx` geldt voor één CSB;
+- `data/sjablonen/orgaan_<id>/<naam>.docx` geldt voor één orgaan.
+
+Het meest specifieke sjabloon wint. Op de pagina Sjablonen staan alle velden. Een alinea die alleen uit een leeg veld bestaat, valt weg.
+
+## Testen
+
+```bash
+python3 testdata/maak_testdata.py      # fictieve testset GR Juinen (23 zetels)
+python3 -m pytest tests                # kerntests
+BENOEMINGEN_DATA=/tmp/bdata uvicorn app.main:app --port 8765 &
+BENOEMINGEN_DATA=/tmp/bdata python3 tests/e2e.py http://127.0.0.1:8765
+```
+
+De testset volgt de opbouw van de Kandidatenlijsten-maker (230c met ShortCode en gemachtigde) en van de Uitslagen-generator (510d). In de testset zitten deze gevallen:
+
+- een kandidaat in België met een gemachtigde;
+- een gekozen kandidaat zonder correspondentieadres;
+- een correspondentieadres in een andere plaats, met twee adresregels;
+- een kandidaat die met voorkeurstemmen is gekozen;
+- een kleine lijst voor lijstuitputting.
+
+Alle personen en adressen zijn verzonnen.
+
+## Bekende aannames
+
+- **520:** de opbouw is aangenomen, omdat er nog geen echte 520 is getoetst. Per lijst staat er een Selection met AffiliationIdentifier, daarna per kandidaat Ranking en Elected. Zonder Ranking rekent de app de rangschikking zelf uit.
+- **Gelijke stemmen boven de voorkeurdrempel:** de app gebruikt dan de lijstvolgorde en meldt het. Controleer of er geloot moet worden.
+- **W 2 onder g:** een oud-lid van wie de plaats al is opgevuld, komt weer in aanmerking, bijvoorbeeld een wethouder die terugkeert. Alleen de vertrekker van een openstaande plaats blijft buiten beschouwing.
+- **Termijnen:** de app telt kalenderdagen. Valt de laatste dag in het weekend, dan geeft ze een melding. Feestdagen en de Algemene termijnenwet zijn nog niet verwerkt.

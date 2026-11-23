@@ -1,0 +1,59 @@
+{% extends "base.html" %}{% block titel %}Uitslag inlezen{% endblock %}
+{% block inhoud %}
+<div class="kruimel"><a href="/">Overzicht</a> › <a href="/orgaan/{{ o.id }}">{{ o.naam }}</a></div>
+<h1>Uitslag inlezen</h1>
+{% if stap == 1 %}
+<form method="post" enctype="multipart/form-data" class="paneel stack">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <p>Kies de EML-bestanden van de verkiezing. De app herkent zelf welk bestand wat is.</p>
+  <ul class="hint">
+    <li><b>110a</b> verkiezingsdefinitie (verplicht)</li>
+    <li><b>230c</b> totaallijsten met correspondentieadressen (“Kandidaten totaal” van OSV2020-KS, of e-KS)</li>
+    <li><b>230b</b> kandidatenlijsten (zonder adressen; als controle, of als er geen 230c is)</li>
+    <li><b>510d</b> totaaltelling van het CSB (verplicht: stemmen per kandidaat)</li>
+    <li><b>520</b> uitslag met gekozen kandidaten (anders vult u de zetels per lijst zelf in)</li>
+  </ul>
+  <input type="file" name="bestanden" multiple accept=".xml,.eml,text/xml" required>
+  <button class="primair" type="submit">Bestanden controleren</button>
+</form>
+{% else %}
+<div class="paneel">
+  <h2>Bestanden</h2>
+  <table><tr><th>Soort</th><th>Bestand</th><th>SHA-256</th></tr>
+  {% for b in overzicht %}<tr><td><span class="label">{{ b.soort }}</span></td><td>{{ b.naam }}</td><td class="mono">{{ b.hash }}</td></tr>{% endfor %}</table>
+  <p class="hint">Vergelijk de hashcodes met die op de processen-verbaal of de hashcode-bestanden.</p>
+  {% if meldingen %}<ul class="meldingen">{% for m in meldingen %}<li class="{{ m[0] }}">{{ m[1] }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% if inv.def110a %}
+<div class="paneel">
+  <h2>{{ inv.def110a.verkiezing.naam }}</h2>
+  <div class="feiten">
+    <div><small>Verkiezing</small><strong>{{ inv.def110a.verkiezing.id }}</strong></div>
+    <div><small>Stemming</small><strong>{{ inv.def110a.verkiezing.datum|kort }}</strong></div>
+    <div><small>Zetels</small><strong>{{ inv.def110a.zetels }}</strong></div>
+    <div><small>Kandidaten</small><strong>{{ kandidaten }}</strong></div>
+    <div><small>Met correspondentieadres</small><strong>{{ met_adres }}</strong></div>
+    <div><small>Met gemachtigde</small><strong>{{ met_gem }}</strong></div>
+  </div>
+</div>
+{% endif %}
+{% if kan %}
+<form method="post" class="paneel stack">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="stap" value="bevestig"><input type="hidden" name="token" value="{{ token }}">
+  {% if inv.u520 %}
+    <p>Zetels per lijst volgens de 520:
+    {% for nr, z in inv.u520.zetels|dictsort %}lijst {{ nr }}: {{ z }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+  {% else %}
+    <p><b>Er is geen 520.</b> Vul het aantal zetels per lijst in, zoals vastgesteld in het proces-verbaal (P 22).</p>
+    <table><tr><th>Lijst</th><th>Naam</th><th class="num">Stemmen</th><th>Zetels</th></tr>
+    {% for l in inv.k230.lijsten %}<tr><td>{{ l.nr }}</td><td>{{ l.naam }}</td><td class="num">{{ inv.t510.lijststemmen.get(l.nr, 0) }}</td>
+      <td><input class="smal" type="number" min="0" name="zetels{{ l.nr }}" value="0"></td></tr>{% endfor %}</table>
+  {% endif %}
+  <button class="primair" type="submit">Inlezen en zittingsperiode maken</button>
+</form>
+{% else %}
+<div class="melding fout">Los eerst de fouten op en upload de bestanden opnieuw.</div>
+<a class="knop" href="/orgaan/{{ o.id }}/inlezen">Opnieuw kiezen</a>
+{% endif %}
+{% endif %}
+{% endblock %}

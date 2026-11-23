@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% block titel %}Opengevallen plaats{% endblock %}
+{% block inhoud %}
+<div class="kruimel"><a href="/">Overzicht</a> › <a href="/orgaan/{{ o.id }}">{{ o.naam }}</a> › <a href="/periode/{{ p.id }}">{{ p.verkiezing_id }}</a></div>
+<h1>Opengevallen plaats – lijst {{ l.nr }} ({{ l.naam or 'blanco' }}) <span class="label {{ v.status }}">{{ STATUS[v.status] }}</span></h1>
+<div class="paneel">
+  <p><a href="/kandidaat/{{ weg.id }}">{{ knaam(weg) }}</a> {{ REDENEN[v.reden] }} (per {{ v.datum|kort }}).</p>
+  <p>Het CSB benoemt de opvolger binnen 14 dagen: uiterlijk <b>{{ termijn_csb|datum }}</b> (artikel W 1, eerste lid).
+  De opvolger heeft <b>{{ termijn }} dagen</b> om de benoeming aan te nemen{% if v.na_eerste_vergadering %}, omdat de plaats na de eerste vergadering openviel{% endif %}.
+  {% if not p.eerste_vergadering %}<span class="waarschuwing">De datum van de eerste vergadering is niet ingevuld; de app gaat uit van 10 dagen.</span>{% endif %}</p>
+</div>
+{% if benoemd %}
+<div class="paneel"><p>Benoemd: <a href="/kandidaat/{{ benoemd.kandidaat_id }}">{{ knaam(benoemd) }}</a> op {{ benoemd.datum|kort }}.</p></div>
+{% elif v.status == 'open' %}
+  {% if uit %}
+  <h2>Buiten beschouwing (artikel W 2)</h2>
+  <div class="paneel tabel"><table><tr><th class="num">Rang</th><th>Kandidaat</th><th>Reden</th></tr>
+  {% for x, r in uit %}<tr><td class="num">{{ x.rang }}</td><td><a href="/kandidaat/{{ x.id }}">{{ knaam(x) }}</a></td><td>{{ r }}</td></tr>{% endfor %}</table></div>
+  {% endif %}
+  {% if opv %}
+  <h2>Komt in aanmerking</h2>
+  <div class="paneel">
+    <p><b><a href="/kandidaat/{{ opv.id }}">{{ knaam(opv) }}</a></b> te {{ opv.woonplaats_kandidatenlijst }} · rang {{ opv.rang }}, nummer {{ opv.positie }} op de lijst, {{ opv.stemmen }} stemmen.</p>
+    <p class="hint">Controleer of iemand anders buiten beschouwing moet blijven (bijvoorbeeld een schriftelijke verklaring, een overlijden of niet benoembaar). Leg dat eerst vast bij die kandidaat.</p>
+    {% if mag('medewerker') %}
+    <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Datum besluit <input type="date" name="datum" value="{{ vandaag() }}" required></label>
+      <button class="primair" type="submit">Benoemen</button></form>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="melding fout">{{ melding }}</div>
+  {% endif %}
+{% endif %}
+{% endblock %}

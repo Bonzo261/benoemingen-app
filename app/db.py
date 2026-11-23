@@ -1,0 +1,223 @@
+"""SQLite-database. Eén bestand in de datamap (standaard /data/benoemingen.sqlite)."""
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime
+
+DATA_DIR = os.environ.get("BENOEMINGEN_DATA", os.path.join(os.path.dirname(os.path.dirname(__file__)), "data"))
+DB_PATH = os.path.join(DATA_DIR, "benoemingen.sqlite")
+
+SCHEMA = """
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS gebruiker (
+  id INTEGER PRIMARY KEY,
+  gebruikersnaam TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  naam TEXT NOT NULL,
+  wachtwoord TEXT NOT NULL,
+  is_appbeheerder INTEGER NOT NULL DEFAULT 0,
+  actief INTEGER NOT NULL DEFAULT 1,
+  aangemaakt TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS csb (
+  id INTEGER PRIMARY KEY,
+  naam TEXT NOT NULL,                 -- bijv. Centraal stembureau voor de verkiezing van de gemeenteraad van Juinen
+  korte_naam TEXT NOT NULL,           -- bijv. CSB Juinen
+  voorzitter TEXT NOT NULL DEFAULT '',
+  plaatsvervanger TEXT NOT NULL DEFAULT '',
+  adres TEXT NOT NULL DEFAULT '',     -- meerdere regels
+  plaats TEXT NOT NULL DEFAULT '',    -- plaats in de datering van brieven
+  aangemaakt TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS orgaan (
+  id INTEGER PRIMARY KEY,
+  csb_id INTEGER NOT NULL REFERENCES csb(id),
+  naam TEXT NOT NULL,                 -- bijv. de gemeenteraad van Juinen
+  soort TEXT NOT NULL,                -- GR, PS, AB, TK, EK, EP, ER, KC
+  domein_id TEXT NOT NULL DEFAULT '',
+  voorzitter_aanhef TEXT NOT NULL DEFAULT '',  -- bijv. De voorzitter van de gemeenteraad van Juinen
+  adres TEXT NOT NULL DEFAULT '',     -- postadres van het orgaan (griffie), voor de geloofsbrief
+  aangemaakt TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS recht (
+  id INTEGER PRIMARY KEY,
+  gebruiker_id INTEGER NOT NULL REFERENCES gebruiker(id) ON DELETE CASCADE,
+  csb_id INTEGER REFERENCES csb(id) ON DELETE CASCADE,
+  orgaan_id INTEGER REFERENCES orgaan(id) ON DELETE CASCADE,
+  rol TEXT NOT NULL CHECK (rol IN ('beheerder','medewerker','lezer')),
+  CHECK ((csb_id IS NULL) <> (orgaan_id IS NULL))
+);
+
+CREATE TABLE IF NOT EXISTS periode (
+  id INTEGER PRIMARY KEY,
+  orgaan_id INTEGER NOT NULL REFERENCES orgaan(id),
+  verkiezing_id TEXT NOT NULL,
+  verkiezing_naam TEXT NOT NULL,
+  categorie TEXT NOT NULL,
+  verkiezingsdatum TEXT NOT NULL DEFAULT '',
+  zetels INTEGER NOT NULL DEFAULT 0,
+  drempel_pct INTEGER NOT NULL DEFAULT 25,
+  uitslag_datum TEXT NOT NULL DEFAULT '',
+  eerste_vergadering TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'actief',
+  aangemaakt TEXT NOT NULL,
+  UNIQUE (orgaan_id, verkiezing_id)
+);
+
+CREATE TABLE IF NOT EXISTS bestand (
+  id INTEGER PRIMARY KEY,
+  periode_id INTEGER NOT NULL REFERENCES periode(id) ON DELETE CASCADE,
+  soort TEXT NOT NULL,
+  naam TEXT NOT NULL,
+  sha256 TEXT NOT NULL,
+  inhoud BLOB NOT NULL,
+  door INTEGER REFERENCES gebruiker(id),
+  op TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS lijst (
+  id INTEGER PRIMARY KEY,
+  periode_id INTEGER NOT NULL REFERENCES periode(id) ON DELETE CASCADE,
+  nr INTEGER NOT NULL,
+  naam TEXT NOT NULL,
+  type TEXT NOT NULL DEFAULT '',
+  stemmen INTEGER,
+  zetels INTEGER,
+  UNIQUE (periode_id, nr)
+);
+
+CREATE TABLE IF NOT EXISTS kandidaat (
+  id INTEGER PRIMARY KEY,
+  periode_id INTEGER NOT NULL REFERENCES periode(id) ON DELETE CASCADE,
+  lijst_id INTEGER NOT NULL REFERENCES lijst(id) ON DELETE CASCADE,
+  positie INTEGER NOT NULL,
+  voorletters TEXT NOT NULL DEFAULT '',
+  voornaam TEXT NOT NULL DEFAULT '',
+  tussenvoegsel TEXT NOT NULL DEFAULT '',
+  achternaam TEXT NOT NULL DEFAULT '',
+  geboortedatum TEXT NOT NULL DEFAULT '',
+  geslacht TEXT NOT NULL DEFAULT '',
+  woonplaats_kandidatenlijst TEXT NOT NULL DEFAULT '',
+  woonland TEXT NOT NULL DEFAULT '',
+  korte_code TEXT NOT NULL DEFAULT '',
+  stemmen INTEGER,
+  rang INTEGER,
+  gekozen INTEGER NOT NULL DEFAULT 0,       -- gekozen bij de uitslag
+  status TEXT NOT NULL DEFAULT 'kandidaat', -- kandidaat, benoemd, lid, niet_aangenomen, niet_toegelaten, vertrokken
+  overleden INTEGER NOT NULL DEFAULT 0,
+  wil_niet INTEGER NOT NULL DEFAULT 0,      -- W 2 lid 1 f
+  niet_benoembaar INTEGER NOT NULL DEFAULT 0, -- W 2 lid 1 h
+  UNIQUE (lijst_id, positie)
+);
+
+-- Correspondentieadres of gemachtigde, met ingangsdatum. Het meest recente geldt.
+CREATE TABLE IF NOT EXISTS adres (
+  id INTEGER PRIMARY KEY,
+  kandidaat_id INTEGER NOT NULL REFERENCES kandidaat(id) ON DELETE CASCADE,
+  soort TEXT NOT NULL CHECK (soort IN ('correspondentie','gemachtigde')),
+  t_a_v TEXT NOT NULL DEFAULT '',     -- naam van de gemachtigde
+  regels TEXT NOT NULL DEFAULT '[]',  -- JSON-lijst
+  postcode TEXT NOT NULL DEFAULT '',
+  plaats TEXT NOT NULL DEFAULT '',
+  land TEXT NOT NULL DEFAULT '',
+  ingangsdatum TEXT NOT NULL,
+  bron TEXT NOT NULL,
+  door INTEGER REFERENCES gebruiker(id),
+  op TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS vacature (
+  id INTEGER PRIMARY KEY,
+  periode_id INTEGER NOT NULL REFERENCES periode(id) ON DELETE CASCADE,
+  lijst_id INTEGER NOT NULL REFERENCES lijst(id),
+  kandidaat_id INTEGER NOT NULL REFERENCES kandidaat(id),  -- wie vertrekt / niet aanneemt
+  reden TEXT NOT NULL,     -- niet_aangenomen, niet_toegelaten, ontslag, overlijden, einde_lidmaatschap
+  datum TEXT NOT NULL,     -- datum waarop de plaats openvalt
+  na_eerste_vergadering INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'open',  -- open, vervuld, geen_opvolger
+  toelichting TEXT NOT NULL DEFAULT '',
+  door INTEGER REFERENCES gebruiker(id),
+  op TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS benoeming (
+  id INTEGER PRIMARY KEY,
+  periode_id INTEGER NOT NULL REFERENCES periode(id) ON DELETE CASCADE,
+  kandidaat_id INTEGER NOT NULL REFERENCES kandidaat(id),
+  soort TEXT NOT NULL CHECK (soort IN ('uitslag','vacature')),
+  vacature_id INTEGER REFERENCES vacature(id),
+  datum TEXT NOT NULL,            -- datum van het besluit / de kennisgeving
+  termijn_dagen INTEGER NOT NULL,
+  uiterste_datum TEXT NOT NULL,
+  uitgesloten TEXT NOT NULL DEFAULT '[]', -- JSON: kandidaten die volgens W 2 buiten beschouwing bleven
+  status TEXT NOT NULL DEFAULT 'open',    -- open, aangenomen, niet_aangenomen, toegelaten, niet_toegelaten
+  status_datum TEXT NOT NULL DEFAULT '',
+  door INTEGER REFERENCES gebruiker(id),
+  op TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS document (
+  id INTEGER PRIMARY KEY,
+  periode_id INTEGER NOT NULL REFERENCES periode(id) ON DELETE CASCADE,
+  benoeming_id INTEGER REFERENCES benoeming(id),
+  sjabloon TEXT NOT NULL,
+  titel TEXT NOT NULL,
+  bestandsnaam TEXT NOT NULL,
+  docx BLOB NOT NULL,
+  pdf BLOB,
+  ontvanger_adres TEXT NOT NULL DEFAULT '',
+  door INTEGER REFERENCES gebruiker(id),
+  op TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS logboek (
+  id INTEGER PRIMARY KEY,
+  gebruiker_id INTEGER REFERENCES gebruiker(id),
+  periode_id INTEGER,
+  actie TEXT NOT NULL,
+  details TEXT NOT NULL DEFAULT '',
+  op TEXT NOT NULL
+);
+"""
+
+
+def nu() -> str:
+    return datetime.now().replace(microsecond=0).isoformat(sep=" ")
+
+
+def connect(path: str | None = None) -> sqlite3.Connection:
+    path = path or DB_PATH
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    con = sqlite3.connect(path, detect_types=0, isolation_level=None)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA foreign_keys = ON")
+    con.execute("PRAGMA journal_mode = WAL")
+    return con
+
+
+def init(con: sqlite3.Connection):
+    con.executescript(SCHEMA)
+
+
+@contextmanager
+def transactie(con: sqlite3.Connection):
+    con.execute("BEGIN")
+    try:
+        yield con
+        con.execute("COMMIT")
+    except Exception:
+        con.execute("ROLLBACK")
+        raise
+
+
+def log(con, gebruiker_id, periode_id, actie, details=""):
+    if not isinstance(details, str):
+        details = json.dumps(details, ensure_ascii=False)
+    con.execute("INSERT INTO logboek (gebruiker_id, periode_id, actie, details, op) VALUES (?,?,?,?,?)",
+                (gebruiker_id, periode_id, actie, details, nu()))

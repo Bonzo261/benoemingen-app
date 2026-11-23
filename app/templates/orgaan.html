@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block titel %}{{ o.naam }}{% endblock %}
+{% block inhoud %}
+<div class="kruimel"><a href="/">Overzicht</a> › {{ o.csb_naam }}</div>
+<h1>{{ o.naam[:1]|upper }}{{ o.naam[1:] }} <span class="label">{{ o.soort }}</span></h1>
+<div class="twee">
+<div>
+  <h2>Zittingsperiodes</h2>
+  <div class="paneel">
+  {% for p in periodes %}
+    <p><a href="/periode/{{ p.id }}">{{ p.verkiezing_naam }}</a> <span class="label {{ 'lid' if p.status == 'actief' else '' }}">{{ p.status }}</span><br>
+    <span class="dim">{{ p.verkiezing_id }} · stemming {{ p.verkiezingsdatum|kort }} · {{ p.zetels }} zetels</span></p>
+  {% else %}<p class="dim">Nog geen uitslag ingelezen.</p>{% endfor %}
+  {% if rol in ('medewerker','beheerder') %}<a class="knop primair" href="/orgaan/{{ o.id }}/inlezen">Uitslag inlezen</a>{% endif %}
+  </div>
+</div>
+<div>
+  <h2>Instellingen</h2>
+  {% if rol == 'beheerder' %}
+  <form method="post" class="stack paneel">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Naam van het orgaan <input type="text" name="naam" value="{{ o.naam }}" required></label>
+    <label>Aanhef voorzitter van het orgaan <input type="text" name="voorzitter_aanhef" value="{{ o.voorzitter_aanhef }}" placeholder="de voorzitter van {{ o.naam }}"></label>
+    <label>Postadres van het orgaan (griffie) <textarea name="adres">{{ o.adres }}</textarea></label>
+    <label>Gemeentecode / domein-Id <input type="text" name="domein_id" value="{{ o.domein_id }}"></label>
+    <button class="primair" type="submit">Opslaan</button>
+  </form>
+  {% else %}
+  <div class="paneel"><p>Voorzitter: {{ o.voorzitter_aanhef or ('de voorzitter van ' ~ o.naam) }}</p><p class="adres">{{ o.adres }}</p></div>
+  {% endif %}
+</div>
+</div>
+{% endblock %}
