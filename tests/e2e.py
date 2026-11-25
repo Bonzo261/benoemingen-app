@@ -348,6 +348,25 @@ check(b.get(f"/verklaring/{rid}")[:4] == b"%PDF", "geüploade verklaring te down
 h = b.post(f"/kandidaat/{kw2}", {"actie": "w2_intrekken", "verklaring_id": rid, "datum": "2026-06-05"})
 check("ingetrokken" in melding(h)[1] and "voor alle plaatsen (W 2, eerste lid, onder f): <b>nee</b>" in h, "verklaring ingetrokken")
 
+# lijstuitputting (23 zetels: W 4, tweede lid)
+l5 = con.execute("SELECT id FROM lijst WHERE periode_id=1 AND nr=5").fetchone()[0]
+con.execute("UPDATE kandidaat SET wil_niet=1 WHERE lijst_id=? AND status IN ('kandidaat', 'vertrokken')", (l5,))
+con.commit()
+lid5 = con.execute("SELECT id FROM kandidaat WHERE lijst_id=? AND status='lid' ORDER BY rang DESC LIMIT 1", (l5,)).fetchone()
+if lid5 is None:
+    check(False, "lid op lijst 5 gevonden")
+h = b.post(f"/kandidaat/{lid5[0]}", {"actie": "vertrek", "reden": "ontslag", "datum": "2026-07-01", "toelichting": "verhuisd"})
+vid5 = con.execute("SELECT id FROM vacature WHERE kandidaat_id=? ORDER BY id DESC", (lid5[0],)).fetchone()[0]
+h = b.get(f"/vacature/{vid5}")
+check("Lijstuitputting" in h and "W 4, tweede lid" in h, "vacaturepagina toont lijstuitputting en W 4, tweede lid")
+h = b.post(f"/vacature/{vid5}", {"actie": "geen_opvolger", "datum": "2026-07-03", "toelichting": ""})
+check("geen opvolger" in melding(h)[1], "besluit geen opvolger vastgelegd")
+h = b.post(f"/vacature/{vid5}", {"actie": "document", "sjabloon": "besluit_w4"})
+check("document is gemaakt" in melding(h)[1] and "Besluit geen opvolger (W 4)" in h, "besluit W 4 gemaakt")
+did = re.search(r'href="/document/(\d+)\.pdf"', h).group(1)
+check(b.get(f"/document/{did}.pdf")[:4] == b"%PDF", "besluit W 4 als PDF")
+check("Versie " in h, "versienummer onderaan de pagina")
+
 # register van aanduidingen
 from PIL import Image as _Img  # noqa: E402
 _buf = _io2.BytesIO()

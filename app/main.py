@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import secrets
 import shutil
 import time
@@ -53,7 +54,17 @@ def http_terwijl_https(request: Request) -> bool:
 
 
 templates = Jinja2Templates(directory=os.path.join(HIER, "templates"))
+def _versie() -> str:
+    v = os.environ.get("BENOEMINGEN_VERSIE", "") or "ontwikkel"
+    if re.fullmatch(r"[0-9a-f]{40}", v):
+        v = v[:7]
+    datum = os.environ.get("BENOEMINGEN_BOUWDATUM", "")[:10]
+    return v + (f" ({datum[8:10]}-{datum[5:7]}-{datum[:4]})" if len(datum) == 10 else "")
+
+
+VERSIE = _versie()
 templates.env.globals["P"] = PREFIX
+templates.env.globals["VERSIE"] = VERSIE
 templates.env.globals["http_terwijl_https"] = http_terwijl_https
 templates.env.globals["HTTPS_UITLEG"] = HTTPS_UITLEG
 templates.env.filters["datum"] = documenten.lange_datum
@@ -857,12 +868,33 @@ async def vacature(request: Request):
         vereis_orgaan(request, o["id"], "medewerker")
         vereis_wijzigbaar(p)
         f = await formulier(request)
-        bid = register.benoem_opvolger(con, vid, datum_veld(f, "datum"), g["id"])
+        actie = f.get("actie", "benoemen")
+        if actie == "loting":
+            register.leg_loting_vast(con, vid, int(f.get("naar_lijst_id", 0) or 0), datum_veld(f, "datum"),
+                                     str(f.get("tijd", "")).strip(), str(f.get("aanwezig", "")).strip(),
+                                     str(f.get("toelichting", "")).strip(), g["id"])
+            return terug(f"/vacature/{vid}", request, "De uitkomst van de loting is vastgelegd. Maak het proces-verbaal en benoem "
+                         "daarna de opvolger.")
+        if actie == "geen_opvolger":
+            register.geen_opvolger(con, vid, datum_veld(f, "datum"), g["id"], str(f.get("toelichting", "")).strip())
+            return terug(f"/vacature/{vid}", request, "Het besluit dat geen opvolger kan worden benoemd, is vastgelegd. "
+                         "Maak het besluit (model W 4).")
+        if actie == "document":
+            brieven.maak_voor_vacature(con, vid, str(f.get("sjabloon", "")), g["id"])
+            return terug(f"/vacature/{vid}", request, "Het document is gemaakt.")
+        lijst_keuze = str(f.get("lijst_id", "")).strip()
+        bid = register.benoem_opvolger(con, vid, datum_veld(f, "datum"), g["id"],
+                                       int(lijst_keuze) if lijst_keuze.isdigit() else None,
+                                       str(f.get("toelichting_keuze", "")).strip())
         b = con.execute("SELECT kandidaat_id FROM benoeming WHERE id=?", (bid,)).fetchone()
         return terug(f"/kandidaat/{b['kandidaat_id']}", request, "De opvolger is benoemd. Maak nu het besluit en de kennisgevingen.")
     weg = con.execute("SELECT * FROM kandidaat WHERE id=?", (v["kandidaat_id"],)).fetchone()
     l = con.execute("SELECT * FROM lijst WHERE id=?", (v["lijst_id"],)).fetchone()
     opv, uit, melding = register.zoek_opvolger(con, vid) if v["status"] == "open" else (None, [], None)
+    lu = register.lijstuitputting(con, vid) if (v["status"] == "open" and opv is None) or \
+        con.execute("SELECT 1 FROM zetel_overgang WHERE vacature_id=?", (vid,)).fetchone() else None
+    vdocs = con.execute("SELECT id, titel, op, pdf IS NOT NULL AS heeft_pdf FROM document WHERE vacature_id=? ORDER BY id DESC",
+                        (vid,)).fetchall()
     benoemd = con.execute("SELECT b.*, k.voorletters, k.tussenvoegsel, k.achternaam FROM benoeming b JOIN kandidaat k ON k.id=b.kandidaat_id "
                           "WHERE b.vacature_id=?", (vid,)).fetchone()
     termijn_csb = register.plus_dagen(v["datum"], register.TERMIJN_CSB_BENOEMEN)
@@ -871,10 +903,10 @@ async def vacature(request: Request):
         t = con.execute("SELECT * FROM tijdelijk_ontslag WHERE id=?", (v["tijdelijk_id"],)).fetchone()
         tijdelijk_info = {"t": t, "lid": con.execute("SELECT * FROM kandidaat WHERE id=?", (t["kandidaat_id"],)).fetchone(),
                           "reden": register.REDENEN_TIJDELIJK.get(t["reden"], (t["reden"],))[0]}
-    return render(request, "vacature.html", con, v=v, p=p, o=o, rol=rol, weg=weg, l=l, opv=opv, uit=uit, melding=melding,
+    return render(request, "vacature.html", con, v=v, p=p, o=o, rol=rol, weg=weg, l=l, opv=opv, uit=uit,
                   benoemd=benoemd, termijn_csb=termijn_csb,
                   termijn=register.termijn_voor(bool(v["na_eerste_vergadering"]), v["soort"] == "tijdelijk"),
-                  tijdelijk=tijdelijk_info,
+                  tijdelijk=tijdelijk_info, lu=lu, vdocs=vdocs, W4_GRENS=register.W4_GRENS,
                   mag=mag_fn(rol, p))
 
 

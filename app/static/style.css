@@ -116,3 +116,9 @@ label.breed input{width:100%}
 table.toewijzing th{vertical-align:bottom;min-width:140px}
 table.toewijzing select{font-size:12.5px;width:100%;margin-top:4px}
 .stack.vol{max-width:none}
+table.berekening td, table.berekening th{font-size:13px}
+table.berekening td.num{white-space:nowrap}
+table.berekening tr.gekozen td{background:#e6f4ea;font-weight:600}
+table.berekening tr.gelijk td{background:#fff4d6}
+table.berekening tr.dim td{color:var(--muted)}
+footer .versie{display:block;margin-top:4px;opacity:.75}

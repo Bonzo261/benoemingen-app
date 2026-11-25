@@ -71,6 +71,19 @@ def context(con, benoeming_id: int) -> dict:
     else:
         aanleiding = f"In {o['naam']} is een plaats open, omdat {_naam(weg)} {register.REDENEN_VACATURE[v['reden']]}."
         reden = aanleiding + " Volgens artikel W 1 van de Kieswet komt u als opvolger in aanmerking."
+    vl = con.execute("SELECT * FROM lijst WHERE id=?", (v["lijst_id"],)).fetchone() if v else l
+    ov = con.execute("SELECT * FROM zetel_overgang WHERE vacature_id=?", (v["id"],)).fetchone() if v else None
+    lu_zin = ""
+    if ov is not None and ov["naar_lijst_id"] and ov["naar_lijst_id"] != vl["id"]:
+        lu_zin = (f"Op lijst {vl['nr']} ({vl['naam'] or 'blanco'}) komt geen kandidaat meer voor benoeming in aanmerking "
+                  "(lijstuitputting). Volgens artikel W 4, eerste lid, en artikel P 10 van de Kieswet gaat de plaats over op "
+                  f"lijst {l['nr']} ({l['naam'] or 'blanco'})"
+                  + (f", na loting in de openbare zitting van het centraal stembureau van "
+                     f"{documenten.lange_datum(ov['loting_datum'])} (artikel W 5)" if ov["loting"] else "") + ".")
+    if lu_zin and not tijdelijk and b["soort"] != "uitslag":
+        reden = (aanleiding + f" Op lijst {vl['nr']} komt niemand meer voor benoeming in aanmerking; volgens de artikelen W 1 en "
+                 f"W 4 van de Kieswet gaat de plaats over op lijst {l['nr']} ({l['naam'] or 'blanco'}) en komt u als opvolger in "
+                 "aanmerking.")
     uit = json.loads(b["uitgesloten"] or "[]")
     blok = ""
     if uit:
@@ -89,6 +102,8 @@ def context(con, benoeming_id: int) -> dict:
         "csb_adres_regel": _op_een_regel(c["adres"]),
         "voormalig_lid": _naam(weg) if weg else STIPPEL,
         "lijst_nr": l["nr"], "lijst_naam": l["naam"] or "blanco",
+        "vertrokken_lijst_nr": vl["nr"], "vertrokken_lijst_naam": vl["naam"] or "blanco",
+        "lijstuitputting_zin": lu_zin, "artikel_opvolging": "de artikelen W 1 en W 4" if lu_zin else "artikel W 1",
         "reden_benoeming": reden, "aanleiding": aanleiding,
         "vervangen_naam": _naam(vervangen) if vervangen else "",
         "vervangen_woonplaats": vervangen["woonplaats_kandidatenlijst"] if vervangen else "",
@@ -200,6 +215,73 @@ def maak_voor_kandidaat(con, kandidaat_id: int, sjabloon: str, gebruiker_id: int
              gebruiker_id, db.nu())).lastrowid
         db.log(con, gebruiker_id, p["id"], "document gemaakt",
                {"titel": titel, "sjabloon": sjabloon, "bron": e["niveau"] + (f" v{e['versie']}" if e.get("versie") else "")})
+    return did
+
+
+VACATURE_SJABLONEN = {"besluit_w4": "Besluit geen opvolger (W 4)", "pv_loting_w5": "Proces-verbaal loting (W 5)"}
+
+
+def context_vacature(con, vacature_id: int) -> dict:
+    v = con.execute("SELECT * FROM vacature WHERE id=?", (vacature_id,)).fetchone()
+    weg = con.execute("SELECT * FROM kandidaat WHERE id=?", (v["kandidaat_id"],)).fetchone()
+    ctx = context_kandidaat(con, weg["id"], vacature_id)
+    vl = con.execute("SELECT * FROM lijst WHERE id=?", (v["lijst_id"],)).fetchone()
+    p = ctx["_periode"]
+    ov = con.execute("SELECT * FROM zetel_overgang WHERE vacature_id=?", (vacature_id,)).fetchone()
+    naar = con.execute("SELECT * FROM lijst WHERE id=?", (ov["naar_lijst_id"],)).fetchone() if ov and ov["naar_lijst_id"] else None
+    ld = documenten.lange_datum
+    gelijk = []
+    if ov and ov["loting"]:
+        for lid in json.loads(ov["loting_lijsten"] or "[]"):
+            x = con.execute("SELECT nr, naam FROM lijst WHERE id=?", (lid,)).fetchone()
+            if x:
+                gelijk.append(f"lijst {x['nr']} ({x['naam'] or 'blanco'})")
+    if p["zetels"] >= register.W4_GRENS:
+        w4 = (f"{ctx['orgaan_naam'][:1].upper() + ctx['orgaan_naam'][1:]} telt {p['zetels']} leden. Artikel W 4, eerste lid, van de "
+              "Kieswet geldt alleen voor een orgaan met minder dan negentien leden; de plaats gaat daarom niet over op een "
+              "andere lijst.")
+    else:
+        w4 = "Ook op de andere lijsten komt geen kandidaat meer voor benoeming in aanmerking (artikel W 4, eerste lid)."
+    ctx.update({
+        "datum": ld(ov["besluit_datum"]) if ov and ov["besluit_datum"] else ctx["datum"],
+        "kenmerk": f"{'VOORBEELD-' if p['voorbeeld'] else ''}{p['verkiezing_id']}-V{vacature_id:04d}",
+        "vertrokken_lijst_nr": vl["nr"], "vertrokken_lijst_naam": vl["naam"] or "blanco",
+        "naar_lijst_nr": naar["nr"] if naar else "", "naar_lijst_naam": (naar["naam"] or "blanco") if naar else "",
+        "w4_overweging": w4,
+        "loting_datum": ld(ov["loting_datum"]) if ov and ov["loting_datum"] else "",
+        "loting_tijd": f" om {ov['loting_tijd'].replace(':', '.')} uur" if ov and ov["loting_tijd"] else "",
+        "loting_lijsten": " en ".join([", ".join(gelijk[:-1]), gelijk[-1]] if len(gelijk) > 1 else gelijk),
+        "loting_maatstaf": ("gelijk overschot" if ov and ov["stap"] == "overschot" else "gelijk gemiddelde aantal stemmen per zetel"),
+        "loting_toelichting": ov["toelichting"] if ov and ov["loting"] else "",
+        "loting_aanwezig": ov["loting_aanwezig"] if ov else "",
+        "onderwerp": f"Opengevallen plaats van {ctx['vertrokken_naam']}",
+    })
+    return ctx
+
+
+def maak_voor_vacature(con, vacature_id: int, sjabloon: str, gebruiker_id: int, pdf: bool = True) -> int:
+    if sjabloon not in VACATURE_SJABLONEN:
+        raise ValueError("Kies welk document u wilt maken.")
+    ov = con.execute("SELECT * FROM zetel_overgang WHERE vacature_id=?", (vacature_id,)).fetchone()
+    if sjabloon == "besluit_w4" and (ov is None or ov["naar_lijst_id"]):
+        raise register.RegisterFout("Leg eerst het besluit vast dat geen opvolger kan worden benoemd.")
+    if sjabloon == "pv_loting_w5" and (ov is None or not ov["loting"]):
+        raise register.RegisterFout("Voor deze plaats is geen loting vastgelegd.")
+    ctx = context_vacature(con, vacature_id)
+    o, c, p = ctx["_orgaan"], ctx["_csb"], ctx["_periode"]
+    e = sjablonen.effectief(con, sjabloon, c["id"], o["id"])
+    ctx["adresblok"] = ctx["gemachtigde_zin"] = ctx["aanhef"] = ""
+    velden = {x: y for x, y in ctx.items() if not x.startswith("_")}
+    docx, _ = documenten.vul(e["docx"], velden)
+    pdfdata = documenten.naar_pdf(docx) if pdf else None
+    titel = f"{VACATURE_SJABLONEN[sjabloon]} – plaats van {ctx['vertrokken_naam']}"
+    with db.transactie(con):
+        did = con.execute(
+            "INSERT INTO document (periode_id, benoeming_id, vacature_id, sjabloon, titel, bestandsnaam, docx, pdf, ontvanger_adres,"
+            " door, op) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (p["id"], None, vacature_id, sjabloon, titel, f"{ctx['kenmerk']}_{sjabloon}", docx, pdfdata, "", gebruiker_id,
+             db.nu())).lastrowid
+        db.log(con, gebruiker_id, p["id"], "document gemaakt", {"titel": titel, "sjabloon": sjabloon})
     return did
 
 

@@ -85,7 +85,8 @@ De voorzitter van het centraal stembureau voor de verkiezing van de leden van {{
 ## {{kop_uitgesloten}}
 {{tekstblok_uitgesloten}}
 ## Opvolger
-Volgens artikel W 1 van de Kieswet komt {{kandidaat_naam}} te {{kandidaat_woonplaats}} thans in aanmerking voor benoeming.
+{{lijstuitputting_zin}}
+Volgens {{artikel_opvolging}} van de Kieswet komt {{kandidaat_naam}} te {{kandidaat_woonplaats}} thans in aanmerking voor benoeming.
 ## Besluit
 **De voorzitter van het centraal stembureau verklaart {{kandidaat_naam}} te {{kandidaat_woonplaats}} benoemd tot lid van {{orgaan_naam}}.**
 {{bekendmaking}}
@@ -96,16 +97,16 @@ Volgens artikel W 1 van de Kieswet komt {{kandidaat_naam}} te {{kandidaat_woonpl
 for _code, _titel, _sjt, _aanl in [
     ("besluit_w1-1", "Benoemingsbesluit na niet aannemen benoeming (model W 1-1)",
      "Benoemingsbesluit in verband met het niet aannemen van een benoeming",
-     "{{vertrokken_naam}} te {{vertrokken_woonplaats}}, kandidaat op lijst {{lijst_nr}} ({{lijst_naam}}), heeft de benoeming "
+     "{{vertrokken_naam}} te {{vertrokken_woonplaats}}, kandidaat op lijst {{vertrokken_lijst_nr}} ({{vertrokken_lijst_naam}}), heeft de benoeming "
      "tot lid van {{orgaan_naam}} niet aangenomen. Daardoor is een plaats open."),
     ("besluit_w1-2", "Benoemingsbesluit na niet toelaten als lid (model W 1-2)",
      "Benoemingsbesluit in verband met het niet toelaten van een benoemde als lid",
-     "{{vertrokken_naam}} te {{vertrokken_woonplaats}}, kandidaat op lijst {{lijst_nr}} ({{lijst_naam}}), is niet als lid "
+     "{{vertrokken_naam}} te {{vertrokken_woonplaats}}, kandidaat op lijst {{vertrokken_lijst_nr}} ({{vertrokken_lijst_naam}}), is niet als lid "
      "van {{orgaan_naam}} toegelaten. Daardoor is een plaats open."),
     ("besluit_w1-3", "Benoemingsbesluit na openvallen plaats (model W 1-3)",
      "Benoemingsbesluit in verband met het openvallen van een plaats",
      "In {{orgaan_naam}} is met ingang van {{vacature_datum}} een plaats opengevallen, omdat {{vertrokken_naam}} te "
-     "{{vertrokken_woonplaats}}, gekozen op lijst {{lijst_nr}} ({{lijst_naam}}), {{vacature_reden}}."),
+     "{{vertrokken_woonplaats}}, gekozen op lijst {{vertrokken_lijst_nr}} ({{vertrokken_lijst_naam}}), {{vacature_reden}}."),
 ]:
     STANDAARD[_code] = {"titel": _titel, "ontvanger": "geen",
                         "tekst": _BESLUIT.replace("<<titel>>", _sjt).replace("<<aanleiding>>", _aanl)}
@@ -209,6 +210,44 @@ Dit besluit wordt bekendgemaakt in {{publicatieblad}}.
 [ondertekening]""",
 }
 
+STANDAARD["besluit_w4"] = {
+    "titel": "Besluit dat geen opvolger kan worden benoemd (model W 4)",
+    "ontvanger": "geen",
+    "tekst": """**{{csb_naam}}**
+# Besluit dat geen opvolger in een opengevallen plaats wordt benoemd
+Het centraal stembureau voor de verkiezing van de leden van {{orgaan_naam}};
+## Aanleiding
+In {{orgaan_naam}} is met ingang van {{vacature_datum}} een plaats opengevallen, omdat {{vertrokken_naam}} te {{vertrokken_woonplaats}}, gekozen op lijst {{vertrokken_lijst_nr}} ({{vertrokken_lijst_naam}}), {{vacature_reden}}.
+## Overwegingen
+Op lijst {{vertrokken_lijst_nr}} ({{vertrokken_lijst_naam}}) komt geen kandidaat meer voor benoeming in aanmerking.
+{{w4_overweging}}
+## Besluit
+**Het centraal stembureau stelt op grond van hoofdstuk W van de Kieswet vast dat er geen kandidaat beschikbaar is die in aanmerking komt voor benoeming in de opengevallen plaats van {{vertrokken_naam}} te {{vertrokken_woonplaats}}, en beslist dat geen opvolger kan worden benoemd (artikel W 4, tweede lid, van de Kieswet).**
+Een afschrift van dit besluit gaat naar {{orgaan_naam}}.
+
+{{csb_plaats}}, {{datum}}
+[ondertekening]""",
+}
+
+STANDAARD["pv_loting_w5"] = {
+    "titel": "Proces-verbaal loting bij lijstuitputting (W 5)",
+    "ontvanger": "geen",
+    "tekst": """**{{csb_naam}}**
+# Proces-verbaal van de loting bij lijstuitputting
+Het centraal stembureau voor de verkiezing van de leden van {{orgaan_naam}} heeft op {{loting_datum}}{{loting_tijd}} in een openbare zitting een loting gehouden (artikel W 5 van de Kieswet, in samenhang met de artikelen P 20 en P 22).
+## Aanleiding
+In {{orgaan_naam}} is met ingang van {{vacature_datum}} een plaats opengevallen, omdat {{vertrokken_naam}} te {{vertrokken_woonplaats}}, gekozen op lijst {{vertrokken_lijst_nr}} ({{vertrokken_lijst_naam}}), {{vacature_reden}}. Op die lijst komt geen kandidaat meer voor benoeming in aanmerking. Volgens artikel W 4, eerste lid, en artikel P 10 van de Kieswet gaat de plaats over op een andere lijst.
+De volgende lijsten staan gelijk ({{loting_maatstaf}}): {{loting_lijsten}}.
+## Uitkomst
+Het lot is gevallen op **lijst {{naar_lijst_nr}} ({{naar_lijst_naam}})**. De opengevallen plaats wordt aan deze lijst toegekend.
+{{loting_toelichting}}
+## Aanwezig
+{{loting_aanwezig}}
+
+{{csb_plaats}}, {{loting_datum}}
+[ondertekening]""",
+}
+
 VOORBEELDWAARDEN = {
     "csb_naam": "Centraal stembureau voor de verkiezing van de gemeenteraad van Juinen",
     "csb_adres": "Postbus 1\n9100 AA Juinen", "csb_plaats": "Juinen", "voorzitter": "J.A. Voorbeeld",
@@ -231,6 +270,12 @@ VOORBEELDWAARDEN = {
     "benoeming_datum": "12 juni 2026",
     "kandidaat_voorletters": "A.", "kandidaat_achternaam": "Brinkhorst", "voormalig_lid": "S. Teeuwsen",
     "csb_adres_regel": "Postbus 1, 9100 AA Juinen",
+    "vertrokken_lijst_nr": "4", "vertrokken_lijst_naam": "Samen Sterk", "naar_lijst_nr": "2", "naar_lijst_naam": "Groen Dichtbij",
+    "lijstuitputting_zin": "", "artikel_opvolging": "artikel W 1",
+    "w4_overweging": "De gemeenteraad telt 23 leden. Artikel W 4, eerste lid, van de Kieswet geldt alleen voor een orgaan met "
+                     "minder dan negentien leden; de plaats gaat daarom niet over op een andere lijst.",
+    "loting_datum": "2 juni 2026", "loting_tijd": " om 10.00 uur", "loting_lijsten": "lijst 2 (Groen Dichtbij) en lijst 3 (Burgerbelang)",
+    "loting_maatstaf": "gelijk overschot", "loting_toelichting": "", "loting_aanwezig": "J.A. Voorbeeld, voorzitter; P. Plaatsvervanger, lid",
     "aanduiding": "Lokaal Vooruit", "aanduiding_nr": "4", "statutaire_naam": "Vereniging Lokaal Vooruit Juinen",
     "groepering": "Vereniging Lokaal Vooruit Juinen, gevestigd te Juinen",
     "vestigingsplaats": "Juinen", "gemachtigde": "A. de Vries", "pv_gemachtigde_zin": ", met als plaatsvervangend gemachtigde B. Jansen",

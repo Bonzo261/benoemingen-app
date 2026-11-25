@@ -33,7 +33,6 @@ De app is een hulpmiddel. Het CSB blijft verantwoordelijk: controleer elke benoe
 
 **Nog niet:**
 - Alleen de gemeenteraad. PS, AB, TK, EK, EP en kiescolleges volgen in fase 3.
-- Bij lijstuitputting (W 3, W 4) is er geen opvolger: dat volgt in fase 2.
 - Geen loting.
 
 ## Starten met Docker
@@ -121,6 +120,21 @@ Op de pagina van een kandidaat staat onder **Voor opvolging** het blok *Verklari
    - *uitsluitend de plaats van* een voormalig lid: alleen bij die opengevallen plaats.
 
 Het bestand blijft bewaard en is te downloaden. De kandidaat kan de verklaring altijd intrekken; leg dat vast met *Intrekken*, dan komt de kandidaat weer in aanmerking. Alles staat in het logboek. Bij vernietigen van de zittingsperiode worden ook de verklaringen verwijderd.
+
+## Lijstuitputting en loting (W 4, W 5)
+
+Komt op de lijst van wie vertrekt niemand meer in aanmerking, dan toont de pagina van de opengevallen plaats het blok **Lijstuitputting**:
+
+- **Orgaan met minder dan 19 leden** (W 4, eerste lid): de plaats gaat door voortgezette toepassing van de restzetelverdeling (P 10, P 8) naar een andere lijst. Eerst de lijsten met ten minste 75% van de kiesdeler die nog geen restzetel op overschot kregen, op volgorde van het grootste overschot; daarna het grootste gemiddelde (P 7). Eerdere overgangen in de periode tellen mee. De app toont de hele berekening; het is een voorstel. Een andere lijst kiezen kan, met toelichting.
+- **Gelijke stand:** het lot beslist in een openbare zitting van het CSB (W 5). Leg de uitkomst vast en maak het proces-verbaal; daarna benoemt u de opvolger.
+- **19 of meer leden, of geen lijst met een kandidaat** (W 4, tweede lid): het CSB beslist dat geen opvolger kan worden benoemd. De app maakt het besluit (naar model W 4); de plaats blijft onbezet.
+- Het benoemingsbesluit (W 1-1, W 1-2, W 1-3) en de kennisgeving vermelden de overgang naar de andere lijst en, als dat zo is, de loting.
+
+Lijstengroepen (W 3) spelen bij een gemeenteraad met één kieskring niet; die komen met andere verkiezingen.
+
+## Versie
+
+Onderaan elke pagina staat de versie: de korte commit-hash (gelijk aan de tag op Docker Hub) en de bouwdatum. Zo ziet u na het bijwerken in Plesk of de nieuwe versie draait.
 
 ## Register van aanduidingen en logo's
 

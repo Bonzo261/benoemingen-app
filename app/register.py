@@ -11,6 +11,7 @@ Wettelijke basis (samengevat, Kieswet stand 01-10-2026):
 from __future__ import annotations
 
 import hashlib
+from fractions import Fraction
 import json
 import os
 from dataclasses import dataclass
@@ -438,25 +439,179 @@ def uitsluitingsreden(con, k, vacature=None) -> str | None:
     return None
 
 
-def zoek_opvolger(con, vacature_id: int):
-    """Geeft (kandidaat of None, [(kandidaat, reden)] van hoger geplaatste uitgesloten kandidaten, melding)."""
-    v = con.execute("SELECT * FROM vacature WHERE id=?", (vacature_id,)).fetchone()
-    if v is None:
-        raise RegisterFout("Vacature niet gevonden.")
+def _eerste_beschikbare(con, lijst_id: int, v):
+    """(eerste kandidaat op de lijst die in aanmerking komt of None, [(kandidaat, reden)] van hoger geplaatsten)."""
     uitgesloten = []
-    for k in con.execute("SELECT * FROM kandidaat WHERE lijst_id=? ORDER BY rang", (v["lijst_id"],)):
+    for k in con.execute("SELECT * FROM kandidaat WHERE lijst_id=? ORDER BY rang", (lijst_id,)):
         if k["gekozen"] and k["status"] == "kandidaat":
             uitgesloten.append((k, "is gekozen en wordt na de uitslag benoemd"))
             continue
         r = uitsluitingsreden(con, k, v)
         if r is None:
-            return k, uitgesloten, None
+            return k, uitgesloten
         uitgesloten.append((k, r))
-    return None, uitgesloten, ("Op deze lijst komt niemand meer in aanmerking (lijstuitputting). Toewijzing aan een andere "
-                               "lijst (W 3, W 4) zit nog niet in deze versie. Handel dit zo nodig met de hand af.")
+    return None, uitgesloten
 
 
-def benoem_opvolger(con, vacature_id: int, datum: str, gebruiker_id: int) -> int:
+def zoek_opvolger(con, vacature_id: int):
+    """Geeft (kandidaat of None, [(kandidaat, reden)] van hoger geplaatste uitgesloten kandidaten, melding).
+
+    Alleen de eigen lijst (W 1). Bij lijstuitputting: zie lijstuitputting().
+    """
+    v = con.execute("SELECT * FROM vacature WHERE id=?", (vacature_id,)).fetchone()
+    if v is None:
+        raise RegisterFout("Vacature niet gevonden.")
+    k, uitgesloten = _eerste_beschikbare(con, v["lijst_id"], v)
+    if k is not None:
+        return k, uitgesloten, None
+    return None, uitgesloten, "Op deze lijst komt niemand meer voor benoeming in aanmerking (lijstuitputting)."
+
+
+# ------------------------------------------------------------------ lijstuitputting (W 3, W 4, W 5)
+
+W4_GRENS = 19  # W 4, eerste lid: alleen bij een orgaan met minder dan negentien leden gaat de plaats naar een andere lijst
+
+
+def _telt_mee(con, o) -> bool:
+    """Telt een eerdere zetelovergang mee? Vast: altijd; tijdelijk: zolang de vervanging loopt."""
+    v = con.execute("SELECT soort, einddatum FROM vacature WHERE id=?", (o["vacature_id"],)).fetchone()
+    return v is None or v["soort"] != "tijdelijk" or (v["einddatum"] or "9999") > date.today().isoformat()
+
+
+def lijstuitputting(con, vacature_id: int) -> dict:
+    """Analyse bij lijstuitputting volgens W 4 (gemeenteraad met één kieskring, dus geen lijstengroep: W 3 speelt niet).
+
+    Bij minder dan 19 zetels gaat de plaats door voortgezette toepassing van de restzetelverdeling (P 10, P 8) naar een
+    andere lijst: eerst de grootste overschotten (lijsten met ten minste 75% van de kiesdeler die nog geen restzetel op
+    overschot kregen), daarna de grootste gemiddelden (P 7). Bij een gelijke stand beslist het lot (W 5).
+    Bij 19 of meer zetels, of als geen lijst meer een kandidaat heeft: geen opvolger (W 4, tweede lid).
+    De uitkomst is een voorstel; het centraal stembureau beslist.
+    """
+    v = con.execute("SELECT * FROM vacature WHERE id=?", (vacature_id,)).fetchone()
+    p = con.execute("SELECT * FROM periode WHERE id=?", (v["periode_id"],)).fetchone()
+    lijsten = con.execute("SELECT * FROM lijst WHERE periode_id=? ORDER BY nr", (p["id"],)).fetchall()
+    besluit = con.execute("SELECT * FROM zetel_overgang WHERE vacature_id=?", (vacature_id,)).fetchone()
+    uit = {"vacature": v, "periode": p, "zetels": p["zetels"], "besluit": besluit, "rijen": [], "stap": "",
+           "winnaar": None, "gelijk": [], "methode": "", "toelichting": "", "kiesdeler": None}
+    eigen, _ = _eerste_beschikbare(con, v["lijst_id"], v)
+    if eigen is not None:
+        uit["methode"] = "eigen_lijst"
+        return uit
+    overgangen = [o for o in con.execute("SELECT * FROM zetel_overgang WHERE periode_id=? AND naar_lijst_id IS NOT NULL "
+                                         "AND vacature_id<>?", (p["id"], vacature_id)) if _telt_mee(con, o)]
+    if p["zetels"] >= W4_GRENS:
+        uit["methode"] = "w4_lid2"
+        uit["toelichting"] = (f"{p['zetels']} zetels: artikel W 4, eerste lid, geldt alleen voor een orgaan met minder dan "
+                              "negentien leden. De plaats gaat niet over op een andere lijst; het centraal stembureau beslist "
+                              "dat geen opvolger kan worden benoemd (artikel W 4, tweede lid).")
+        return uit
+    totaal = sum(l["stemmen"] or 0 for l in lijsten)
+    if not totaal or any(l["stemmen"] is None for l in lijsten) or not p["zetels"]:
+        uit["methode"] = "handmatig"
+        uit["toelichting"] = "De stemcijfers ontbreken, zodat de app de lijst niet kan berekenen. Kies de lijst zelf."
+    kd = Fraction(totaal, p["zetels"]) if totaal and p["zetels"] else None
+    uit["kiesdeler"] = kd
+    for l in lijsten:
+        st = l["stemmen"] or 0
+        nu = (l["zetels"] or 0) + sum(1 for o in overgangen if o["naar_lijst_id"] == l["id"]) \
+            - sum(1 for o in overgangen if o["van_lijst_id"] == l["id"])
+        volle = int(st // kd) if kd else 0
+        overschot = Fraction(st) - volle * kd if kd else Fraction(0)
+        drempel = bool(kd) and st >= Fraction(3, 4) * kd
+        rest_overschot = ((l["zetels"] or 0) > volle and drempel) or any(
+            o["naar_lijst_id"] == l["id"] and o["stap"] == "overschot" for o in overgangen)
+        k, _ = _eerste_beschikbare(con, l["id"], v) if l["id"] != v["lijst_id"] else (None, [])
+        uit["rijen"].append({"lijst": l, "stemmen": st, "zetels_nu": nu, "volle": volle, "overschot": overschot,
+                             "drempel": drempel, "rest_overschot": rest_overschot,
+                             "gemiddelde": Fraction(st, nu + 1) if st else Fraction(0), "kandidaat": k,
+                             "uitgeput": l["id"] == v["lijst_id"]})
+    if uit["methode"] == "handmatig":
+        return uit
+    kandidaten = [r for r in uit["rijen"] if not r["uitgeput"] and r["kandidaat"] is not None]
+    if not kandidaten:
+        uit["methode"] = "w4_lid2"
+        uit["toelichting"] = ("Op geen van de lijsten komt nog een kandidaat voor benoeming in aanmerking. Het centraal "
+                              "stembureau beslist dat geen opvolger kan worden benoemd (artikel W 4, tweede lid).")
+        return uit
+    uit["methode"] = "w4_lid1"
+    ronde1 = [r for r in kandidaten if r["drempel"] and not r["rest_overschot"]]
+    if ronde1:
+        uit["stap"], sleutel = "overschot", "overschot"
+        pool = ronde1
+    else:
+        uit["stap"], sleutel = "gemiddelde", "gemiddelde"
+        pool = kandidaten
+    pool = sorted(pool, key=lambda r: r[sleutel], reverse=True)
+    for i, r in enumerate(sorted(kandidaten, key=lambda r: r[sleutel], reverse=True)):
+        r["volgorde"] = i + 1
+    hoogste = pool[0][sleutel]
+    gelijk = [r for r in pool if r[sleutel] == hoogste]
+    if len(gelijk) > 1:
+        uit["gelijk"] = gelijk
+    else:
+        uit["winnaar"] = pool[0]
+    for r in uit["rijen"]:
+        r["in_aanmerking"] = r in pool
+    uit["toelichting"] = (
+        f"{p['zetels']} zetels: de plaats gaat volgens artikel W 4, eerste lid, en artikel P 10 van de Kieswet over op een "
+        "andere lijst, door voortgezette toepassing van de restzetelverdeling. "
+        + ("Eerst komen de lijsten in aanmerking met een stemcijfer van ten minste 75% van de kiesdeler die nog geen restzetel "
+           "op grond van het grootste overschot kregen (artikel P 8); het grootste overschot geeft de doorslag."
+           if uit["stap"] == "overschot" else
+           "Alle lijsten met een overschot-restzetel zijn al aan de beurt geweest; nu geeft het grootste gemiddelde aantal "
+           "stemmen per zetel de doorslag (artikel P 8, derde lid, en P 7).")
+        + (" Er is een gelijke stand: het lot beslist in een openbare zitting van het centraal stembureau (artikel W 5)."
+           if uit["gelijk"] else ""))
+    return uit
+
+
+def _lijst_naam(l) -> str:
+    return f"lijst {l['nr']} ({l['naam'] or 'blanco'})"
+
+
+def leg_loting_vast(con, vacature_id: int, naar_lijst_id: int, datum: str, tijd: str, aanwezig: str, toelichting: str,
+                    gebruiker_id: int):
+    a = lijstuitputting(con, vacature_id)
+    if not a["gelijk"]:
+        raise RegisterFout("Bij deze vacature is geen loting nodig.")
+    if a["besluit"] is not None:
+        raise RegisterFout("Voor deze vacature is de lijst al bepaald.")
+    if naar_lijst_id not in [r["lijst"]["id"] for r in a["gelijk"]]:
+        raise RegisterFout("Kies een van de lijsten die gelijk stonden.")
+    if not datum:
+        raise RegisterFout("Vul de datum van de zitting in.")
+    v = a["vacature"]
+    naar = next(r for r in a["gelijk"] if r["lijst"]["id"] == naar_lijst_id)
+    with db.transactie(con):
+        con.execute("INSERT INTO zetel_overgang (periode_id, vacature_id, van_lijst_id, naar_lijst_id, stap, loting, loting_datum, "
+                    "loting_tijd, loting_lijsten, loting_aanwezig, toelichting, door, op) VALUES (?,?,?,?,?,1,?,?,?,?,?,?,?)",
+                    (v["periode_id"], vacature_id, v["lijst_id"], naar_lijst_id, a["stap"], datum, tijd,
+                     json.dumps([r["lijst"]["id"] for r in a["gelijk"]]), aanwezig, toelichting, gebruiker_id, db.nu()))
+        db.log(con, gebruiker_id, v["periode_id"], "loting gehouden (W 5)",
+               {"lijsten": [_lijst_naam(r["lijst"]) for r in a["gelijk"]], "uitkomst": _lijst_naam(naar["lijst"]),
+                "datum": datum, "tijd": tijd})
+
+
+def geen_opvolger(con, vacature_id: int, datum: str, gebruiker_id: int, toelichting: str = ""):
+    """Besluit W 4, tweede lid: geen opvolger. De plaats blijft onbezet."""
+    a = lijstuitputting(con, vacature_id)
+    v = a["vacature"]
+    if v["status"] != "open":
+        raise RegisterFout("Deze vacature is niet (meer) open.")
+    if a["methode"] == "eigen_lijst":
+        raise RegisterFout("Op de eigen lijst komt nog een kandidaat in aanmerking; benoem die.")
+    if a["methode"] == "w4_lid1":
+        raise RegisterFout("Er is nog een lijst met een kandidaat die in aanmerking komt (artikel W 4, eerste lid).")
+    with db.transactie(con):
+        con.execute("INSERT INTO zetel_overgang (periode_id, vacature_id, van_lijst_id, naar_lijst_id, stap, toelichting, "
+                    "besluit_datum, door, op) VALUES (?,?,?,NULL,'geen',?,?,?,?)",
+                    (v["periode_id"], vacature_id, v["lijst_id"], toelichting or a["toelichting"], datum, gebruiker_id, db.nu()))
+        con.execute("UPDATE vacature SET status='geen_opvolger' WHERE id=?", (vacature_id,))
+        db.log(con, gebruiker_id, v["periode_id"], "besluit geen opvolger (W 4, tweede lid)", {"datum": datum})
+
+
+def benoem_opvolger(con, vacature_id: int, datum: str, gebruiker_id: int, handmatig_lijst_id: int | None = None,
+                    toelichting_keuze: str = "") -> int:
     v = con.execute("SELECT * FROM vacature WHERE id=?", (vacature_id,)).fetchone()
     if v is None or v["status"] != "open":
         raise RegisterFout("Deze vacature is niet (meer) open.")
@@ -464,8 +619,40 @@ def benoem_opvolger(con, vacature_id: int, datum: str, gebruiker_id: int) -> int
     if tijdelijk and v["einddatum"] <= datum:
         raise RegisterFout("De tijdelijke vervanging is op deze datum al afgelopen; er valt niemand meer te benoemen.")
     k, uitgesloten, melding = zoek_opvolger(con, vacature_id)
+    overgang = None
     if k is None:
-        raise RegisterFout(melding)
+        # lijstuitputting: plaats naar een andere lijst (W 4, eerste lid)
+        a = lijstuitputting(con, vacature_id)
+        if a["methode"] == "w4_lid2":
+            raise RegisterFout("Op geen lijst komt nog een kandidaat in aanmerking voor deze plaats. Leg het besluit vast dat "
+                               "geen opvolger kan worden benoemd (artikel W 4, tweede lid).")
+        if a["besluit"] is not None and a["besluit"]["naar_lijst_id"]:
+            naar_id = a["besluit"]["naar_lijst_id"]
+        elif handmatig_lijst_id:
+            naar_id = handmatig_lijst_id
+        elif a["winnaar"] is not None:
+            naar_id = a["winnaar"]["lijst"]["id"]
+        elif a["gelijk"]:
+            raise RegisterFout("De lijsten " + ", ".join(_lijst_naam(r["lijst"]) for r in a["gelijk"]) + " staan gelijk. "
+                               "Leg eerst de uitkomst van de loting vast (artikel W 5).")
+        else:
+            raise RegisterFout(a["toelichting"] or "Kies de lijst waaraan de plaats wordt toegekend.")
+        if a["methode"] == "handmatig" and not handmatig_lijst_id and a["besluit"] is None:
+            raise RegisterFout("Kies de lijst waaraan de plaats wordt toegekend.")
+        rij = next((r for r in a["rijen"] if r["lijst"]["id"] == naar_id), None)
+        if rij is None or rij["uitgeput"]:
+            raise RegisterFout("Deze lijst kan de plaats niet krijgen.")
+        k, uitgesloten = _eerste_beschikbare(con, naar_id, v)
+        if k is None:
+            raise RegisterFout("Op die lijst komt ook geen kandidaat meer in aanmerking.")
+        if handmatig_lijst_id and a["winnaar"] is not None and a["winnaar"]["lijst"]["id"] != handmatig_lijst_id \
+                and not toelichting_keuze:
+            raise RegisterFout("U kiest een andere lijst dan de berekening aangeeft. Geef een toelichting.")
+        overgang = {"naar": naar_id, "stap": a["stap"] or "handmatig", "bestaand": a["besluit"],
+                    "toelichting": toelichting_keuze or "", "berekening": {
+                        "kiesdeler": str(a["kiesdeler"]) if a["kiesdeler"] else "",
+                        "lijsten": [{"nr": r["lijst"]["nr"], "overschot": str(r["overschot"]), "gemiddelde": str(r["gemiddelde"]),
+                                     "zetels": r["zetels_nu"]} for r in a["rijen"]]}}
     # In het besluit staan de hoger geplaatste kandidaten die buiten beschouwing blijven,
     # behalve de zittende (of benoemde) leden zelf en wie de plaats openliet.
     lijst_uit = [{"naam": _naam(x), "woonplaats": x["woonplaats_kandidatenlijst"], "reden": r}
@@ -475,6 +662,18 @@ def benoem_opvolger(con, vacature_id: int, datum: str, gebruiker_id: int) -> int
         bid = _nieuwe_benoeming(con, v["periode_id"], k["id"], "vacature", vacature_id, datum,
                                 termijn_voor(bool(v["na_eerste_vergadering"]), tijdelijk), lijst_uit, gebruiker_id)
         con.execute("UPDATE vacature SET status='vervuld' WHERE id=?", (vacature_id,))
+        if overgang is not None:
+            if overgang["bestaand"] is None:
+                con.execute("INSERT INTO zetel_overgang (periode_id, vacature_id, van_lijst_id, naar_lijst_id, stap, berekening, "
+                            "toelichting, besluit_datum, door, op) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                            (v["periode_id"], vacature_id, v["lijst_id"], overgang["naar"], overgang["stap"],
+                             json.dumps(overgang["berekening"]), overgang["toelichting"], datum, gebruiker_id, db.nu()))
+            else:
+                con.execute("UPDATE zetel_overgang SET besluit_datum=?, berekening=? WHERE id=?",
+                            (datum, json.dumps(overgang["berekening"]), overgang["bestaand"]["id"]))
+            naar = con.execute("SELECT * FROM lijst WHERE id=?", (overgang["naar"],)).fetchone()
+            db.log(con, gebruiker_id, v["periode_id"], "plaats overgegaan naar andere lijst (W 4)",
+                   {"naar": _lijst_naam(naar), "stap": overgang["stap"], "toelichting": overgang["toelichting"]})
         db.log(con, gebruiker_id, v["periode_id"], "vervanger benoemd" if tijdelijk else "opvolger benoemd",
                {"kandidaat": _naam(k), "datum": datum})
     return bid
@@ -680,6 +879,7 @@ def vernietig_periode(con, pid: int, bevestiging: str, gebruiker_id: int) -> dic
         for tabel, waar in [
             ("document", "periode_id=?"),
             ("verklaring", "periode_id=?"),
+            ("zetel_overgang", "periode_id=?"),
             ("benoeming", "periode_id=?"),
             ("vacature", "periode_id=?"),
             ("adres", "kandidaat_id IN (SELECT id FROM kandidaat WHERE periode_id=?)"),
