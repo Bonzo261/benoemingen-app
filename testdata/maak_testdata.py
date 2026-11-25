@@ -2,7 +2,7 @@
 
 De opbouw volgt de apps in het project:
 - 110a zoals de Verkiezingsdefinitie-maker;
-- 230c en 230b zoals de Kandidatenlijsten-maker (e-KS-opbouw: ShortCode, Contact/MailingAddress,
+- 230c en 230b zoals de Kandidatenlijsten-maker (opbouw met ShortCode, Contact/MailingAddress,
   Agent Role="H10" bij een kandidaat in het buitenland);
 - 510d zoals de Uitslagen-generator (Abacus-opbouw);
 - 520 in de aangenomen opbouw (Selection per lijst, dan per kandidaat met Ranking en Elected).
