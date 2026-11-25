@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.7.1 – 25-11-2026
+- Twee back-ups in dezelfde seconde overschrijven elkaar niet meer.
+- Test voor de automatische back-up hangt niet meer af van de tijd.
+
 ## 1.7.0 – 25-11-2026
 - Back-up en herstel: back-up maken en downloaden, eventueel versleuteld met een wachtwoord.
 - Automatische dagelijkse back-up op een in te stellen tijd, met een maximaal aantal te bewaren back-ups.
