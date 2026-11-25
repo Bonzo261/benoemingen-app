@@ -1,8 +1,9 @@
 FROM python:3.13-slim
 
-# LibreOffice (alleen Writer) voor PDF; Liberation-fonts als vervanging van Arial.
+# LibreOffice (alleen Writer) voor PDF; Liberation-fonts als vervanging van Arial;
+# rclone (uit de ondertekende Debian-pakketbron) voor back-ups naar externe opslag.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libreoffice-writer-nogui fonts-liberation \
+ && apt-get install -y --no-install-recommends libreoffice-writer-nogui fonts-liberation rclone ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

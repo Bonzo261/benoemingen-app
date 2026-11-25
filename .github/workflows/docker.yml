@@ -21,6 +21,30 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q tests
 
+  image-proef:
+    # Bij een pull request: het image bouwen (zonder publiceren) en kort starten, zodat een fout in de
+    # Dockerfile al vóór het mergen opvalt.
+    needs: testen
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: benoemingen-proef
+          cache-from: type=gha
+      - name: Starten en controleren
+        run: |
+          docker run --rm --entrypoint rclone benoemingen-proef version
+          docker run -d --name proef -p 8000:8000 benoemingen-proef
+          for i in $(seq 1 30); do curl -fsL http://127.0.0.1:8000/inloggen >/dev/null && break; sleep 2; done
+          curl -fsL http://127.0.0.1:8000/inloggen | grep -q "Benoemingen"
+          docker exec proef python -m app.backup maak
+          docker logs proef | tail -20
+
   publiceren:
     needs: testen
     # Bij een pull request wordt alleen getest, niet gepubliceerd.
