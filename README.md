@@ -58,7 +58,7 @@ Alle gegevens staan in `./data`: de database, de sessiesleutel en eventuele eige
 
 **HTTPS:** zet de app achter een reverse proxy met HTTPS, zoals Caddy, nginx of Traefik, en zet in `docker-compose.yml` `BENOEMINGEN_HTTPS: "1"`. De app bevat persoonsgegevens: maak haar niet zonder HTTPS bereikbaar buiten de eigen machine.
 
-## In een submap draaien (bijvoorbeeld e-ks.nl/benoemingen)
+## In een submap draaien (bijvoorbeeld www.voorbeeld.nl/benoemingen)
 
 Zet de omgevingsvariabele `BENOEMINGEN_PREFIX` op de submap, bijvoorbeeld `/benoemingen`. Alle links, doorverwijzingen en het sessiecookie gebruiken dan die submap. Het maakt niet uit of de proxy de submap meestuurt (`/benoemingen/inloggen`) of er eerst afhaalt (`/inloggen`).
 
@@ -69,8 +69,8 @@ Zet de omgevingsvariabele `BENOEMINGEN_PREFIX` op de submap, bijvoorbeeld `/beno
    - **Omgevingsvariabelen:** `BENOEMINGEN_PREFIX=/benoemingen` en `BENOEMINGEN_HTTPS=1`.
    - **Poort:** schakel automatische poorttoewijzing uit en koppel containerpoort `8000` aan een vrije poort op de host, bijvoorbeeld `8000`. Vink "alleen lokale verbindingen" aan als die optie er is.
    - **Volume:** koppel een map op de server (bijvoorbeeld `/var/lib/benoemingen`) aan `/data` in de container. De container zet de rechten van die map zelf goed.
-3. Ga bij het domein (e-ks.nl) naar **Docker Proxy Rules → Add rule**. Vul als URL `/benoemingen` in, kies de container en poort `8000`.
-4. Open https://e-ks.nl/benoemingen/. Bij het eerste bezoek maakt u het account van de applicatiebeheerder.
+3. Ga bij het domein (bijvoorbeeld www.voorbeeld.nl) naar **Docker Proxy Rules → Add rule**. Vul als URL `/benoemingen` in, kies de container en poort `8000`.
+4. Open https://www.voorbeeld.nl/benoemingen/. Bij het eerste bezoek maakt u het account van de applicatiebeheerder.
 
 Bijwerken: haal in Plesk de nieuwe image op en maak de container opnieuw aan, met dezelfde instellingen en hetzelfde volume.
 
