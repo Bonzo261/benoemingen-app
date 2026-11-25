@@ -12,5 +12,7 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       BENOEMINGEN_HTTPS: "0"
+      # Draait de app in een submap, bijvoorbeeld https://e-ks.nl/benoemingen? Zet die hier:
+      BENOEMINGEN_PREFIX: ""
     volumes:
       - ./data:/data
