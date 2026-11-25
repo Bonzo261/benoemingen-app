@@ -1,0 +1,739 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<EML xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:kr="http://www.kiesraad.nl/extensions" xmlns:xal="urn:oasis:names:tc:ciq:xsdschema:xAL:2.0" xmlns:xnl="urn:oasis:names:tc:ciq:xsdschema:xNL:2.0" Id="230b" SchemaVersion="5">
+    <TransactionId>1</TransactionId>
+    <ManagingAuthority>
+        <AuthorityIdentifier Id="9999">Juinen</AuthorityIdentifier>
+        <AuthorityAddress/>
+    </ManagingAuthority>
+    <IssueDate>2026-02-11</IssueDate>
+    <kr:Schema Version="1.3.1"/>
+    <kr:CreationDateTime>2026-02-11T11:26:29.207+01:00</kr:CreationDateTime>
+    <CandidateList>
+        <Election>
+            <ElectionIdentifier Id="GR2026_Juinen">
+                <ElectionName>Gemeenteraad Juinen 2026</ElectionName>
+                <ElectionCategory>GR</ElectionCategory>
+                <kr:ElectionSubcategory>GR2</kr:ElectionSubcategory>
+                <kr:ElectionDomain Id="9999">Juinen</kr:ElectionDomain>
+                <kr:ElectionDate>2026-03-18</kr:ElectionDate>
+                <kr:NominationDate>2026-02-02</kr:NominationDate>
+            </ElectionIdentifier>
+            <Contest>
+                <ContestIdentifier Id="geen"/>
+                <Affiliation>
+                    <AffiliationIdentifier Id="1">
+                        <RegisteredName>Lokaal Vooruit</RegisteredName>
+                    </AffiliationIdentifier>
+                    <Type>op zichzelf staande lijst</Type>
+                    <kr:ListData PublishGender="true" PublicationLanguage="nl"/>
+                    <Candidate>
+                        <CandidateIdentifier Id="1"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">A.</xnl:NameLine>
+                                <xnl:FirstName>Anna</xnl:FirstName>
+                                <xnl:LastName>Brinkhorst</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1957-02-04</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="2"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">P.</xnl:NameLine>
+                                <xnl:FirstName>Pieter</xnl:FirstName>
+                                <xnl:NamePrefix>van der</xnl:NamePrefix>
+                                <xnl:LastName>Molenwaard</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1964-03-07</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">S.</xnl:NameLine>
+                                <xnl:FirstName>Sanne</xnl:FirstName>
+                                <xnl:LastName>Teeuwsen</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1971-04-10</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="4"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">W.</xnl:NameLine>
+                                <xnl:FirstName>Willem</xnl:FirstName>
+                                <xnl:NamePrefix>de</xnl:NamePrefix>
+                                <xnl:LastName>Vlaskamp</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1978-05-13</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="5"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">F.</xnl:NameLine>
+                                <xnl:FirstName>Fleur</xnl:FirstName>
+                                <xnl:LastName>Oudenrijn</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1985-06-16</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="6"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">D.</xnl:NameLine>
+                                <xnl:FirstName>Daan</xnl:FirstName>
+                                <xnl:LastName>Hazelbeek</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1992-07-19</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="7"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">I.</xnl:NameLine>
+                                <xnl:FirstName>Iris</xnl:FirstName>
+                                <xnl:NamePrefix>van</xnl:NamePrefix>
+                                <xnl:LastName>Ommering</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1999-08-22</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="8"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">J.</xnl:NameLine>
+                                <xnl:FirstName>Joost</xnl:FirstName>
+                                <xnl:LastName>Rietkamp</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1956-09-25</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="9"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">N.</xnl:NameLine>
+                                <xnl:FirstName>Noor</xnl:FirstName>
+                                <xnl:NamePrefix>ter</xnl:NamePrefix>
+                                <xnl:LastName>Weide</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1963-10-28</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="10"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">B.</xnl:NameLine>
+                                <xnl:FirstName>Bram</xnl:FirstName>
+                                <xnl:LastName>Zandbelt</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1970-11-03</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="11"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">E.</xnl:NameLine>
+                                <xnl:FirstName>Esther</xnl:FirstName>
+                                <xnl:LastName>Klinkhamer</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1977-12-06</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="12"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">K.</xnl:NameLine>
+                                <xnl:FirstName>Koen</xnl:FirstName>
+                                <xnl:NamePrefix>van den</xnl:NamePrefix>
+                                <xnl:LastName>Esker</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1984-01-09</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                </Affiliation>
+                <Affiliation>
+                    <AffiliationIdentifier Id="2">
+                        <RegisteredName>Groen Dichtbij</RegisteredName>
+                    </AffiliationIdentifier>
+                    <Type>op zichzelf staande lijst</Type>
+                    <kr:ListData PublishGender="true" PublicationLanguage="nl"/>
+                    <Candidate>
+                        <CandidateIdentifier Id="1"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">L.</xnl:NameLine>
+                                <xnl:FirstName>Lotte</xnl:FirstName>
+                                <xnl:LastName>Wolthuis</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1991-02-12</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="2"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">R.</xnl:NameLine>
+                                <xnl:FirstName>Ruben</xnl:FirstName>
+                                <xnl:LastName>Dijkhof</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1998-03-15</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">M.</xnl:NameLine>
+                                <xnl:FirstName>Merel</xnl:FirstName>
+                                <xnl:NamePrefix>de</xnl:NamePrefix>
+                                <xnl:LastName>Kroon</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1955-04-18</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="4"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">T.</xnl:NameLine>
+                                <xnl:FirstName>Thijs</xnl:FirstName>
+                                <xnl:LastName>Spanjaard</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1962-05-21</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Country>
+                                <xal:CountryNameCode>BE</xal:CountryNameCode>
+                                <xal:Locality>
+                                    <xal:LocalityName>Antwerpen</xal:LocalityName>
+                                </xal:Locality>
+                            </xal:Country>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="5"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">F.</xnl:NameLine>
+                                <xnl:FirstName>Femke</xnl:FirstName>
+                                <xnl:LastName>Lindeboom</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1969-06-24</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="6"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">S.</xnl:NameLine>
+                                <xnl:FirstName>Sander</xnl:FirstName>
+                                <xnl:NamePrefix>van</xnl:NamePrefix>
+                                <xnl:LastName>Heerde</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1976-07-27</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="7"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">R.</xnl:NameLine>
+                                <xnl:FirstName>Roos</xnl:FirstName>
+                                <xnl:LastName>Mostert</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1983-08-02</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="8"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">G.</xnl:NameLine>
+                                <xnl:FirstName>Gijs</xnl:FirstName>
+                                <xnl:LastName>Gaasbeek</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1990-09-05</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="9"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">I.</xnl:NameLine>
+                                <xnl:FirstName>Ilse</xnl:FirstName>
+                                <xnl:LastName>Plantinga</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1997-10-08</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="10"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">H.</xnl:NameLine>
+                                <xnl:FirstName>Hugo</xnl:FirstName>
+                                <xnl:NamePrefix>de</xnl:NamePrefix>
+                                <xnl:LastName>Ridder</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1954-11-11</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                </Affiliation>
+                <Affiliation>
+                    <AffiliationIdentifier Id="3">
+                        <RegisteredName>Burgerbelang</RegisteredName>
+                    </AffiliationIdentifier>
+                    <Type>op zichzelf staande lijst</Type>
+                    <kr:ListData PublishGender="true" PublicationLanguage="nl"/>
+                    <Candidate>
+                        <CandidateIdentifier Id="1"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">M.</xnl:NameLine>
+                                <xnl:FirstName>Marit</xnl:FirstName>
+                                <xnl:LastName>Veltkamp</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1961-12-14</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="2"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">T.</xnl:NameLine>
+                                <xnl:FirstName>Teun</xnl:FirstName>
+                                <xnl:LastName>Haverman</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1968-01-17</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">V.</xnl:NameLine>
+                                <xnl:FirstName>Vera</xnl:FirstName>
+                                <xnl:NamePrefix>van</xnl:NamePrefix>
+                                <xnl:LastName>Loenen</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1975-02-20</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="4"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">L.</xnl:NameLine>
+                                <xnl:FirstName>Lars</xnl:FirstName>
+                                <xnl:LastName>Bosschaart</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1982-03-23</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="5"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">J.</xnl:NameLine>
+                                <xnl:FirstName>Judith</xnl:FirstName>
+                                <xnl:LastName>Kempers</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1989-04-26</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="6"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">W.</xnl:NameLine>
+                                <xnl:FirstName>Wessel</xnl:FirstName>
+                                <xnl:LastName>Nijboer</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1996-05-01</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="7"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">T.</xnl:NameLine>
+                                <xnl:FirstName>Tessa</xnl:FirstName>
+                                <xnl:LastName>Overdijk</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1953-06-04</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="8"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">S.</xnl:NameLine>
+                                <xnl:FirstName>Stijn</xnl:FirstName>
+                                <xnl:NamePrefix>van der</xnl:NamePrefix>
+                                <xnl:LastName>Sluis</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1960-07-07</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                </Affiliation>
+                <Affiliation>
+                    <AffiliationIdentifier Id="4">
+                        <RegisteredName>Samen Sterk</RegisteredName>
+                    </AffiliationIdentifier>
+                    <Type>op zichzelf staande lijst</Type>
+                    <kr:ListData PublishGender="true" PublicationLanguage="nl"/>
+                    <Candidate>
+                        <CandidateIdentifier Id="1"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">E.</xnl:NameLine>
+                                <xnl:FirstName>Ellen</xnl:FirstName>
+                                <xnl:LastName>Terpstra</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1967-08-10</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="2"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">J.</xnl:NameLine>
+                                <xnl:FirstName>Jesse</xnl:FirstName>
+                                <xnl:LastName>Wesseling</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1974-09-13</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">K.</xnl:NameLine>
+                                <xnl:FirstName>Kim</xnl:FirstName>
+                                <xnl:LastName>Boekhout</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1981-10-16</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="4"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">F.</xnl:NameLine>
+                                <xnl:FirstName>Floris</xnl:FirstName>
+                                <xnl:NamePrefix>de</xnl:NamePrefix>
+                                <xnl:LastName>Hoop</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1988-11-19</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="5"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">N.</xnl:NameLine>
+                                <xnl:FirstName>Nienke</xnl:FirstName>
+                                <xnl:LastName>IJzerman</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1995-12-22</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="6"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">O.</xnl:NameLine>
+                                <xnl:FirstName>Olaf</xnl:FirstName>
+                                <xnl:LastName>Jongeling</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1952-01-25</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                </Affiliation>
+                <Affiliation>
+                    <AffiliationIdentifier Id="5">
+                        <RegisteredName>Nieuwe Koers</RegisteredName>
+                    </AffiliationIdentifier>
+                    <Type>op zichzelf staande lijst</Type>
+                    <kr:ListData PublishGender="true" PublicationLanguage="nl"/>
+                    <Candidate>
+                        <CandidateIdentifier Id="1"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">H.</xnl:NameLine>
+                                <xnl:FirstName>Hanneke</xnl:FirstName>
+                                <xnl:LastName>Kuperus</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1959-02-28</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="2"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">R.</xnl:NameLine>
+                                <xnl:FirstName>Rik</xnl:FirstName>
+                                <xnl:LastName>Lammerts</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1966-03-03</DateOfBirth>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">S.</xnl:NameLine>
+                                <xnl:FirstName>Sara</xnl:FirstName>
+                                <xnl:NamePrefix>van</xnl:NamePrefix>
+                                <xnl:LastName>Rossum</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <DateOfBirth>1973-04-06</DateOfBirth>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                </Affiliation>
+            </Contest>
+        </Election>
+    </CandidateList>
+</EML>

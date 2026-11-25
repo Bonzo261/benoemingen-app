@@ -21,6 +21,7 @@
 </header>
 <main>
 {% if http_terwijl_https(request) and tekst != HTTPS_UITLEG %}<div class="melding fout" role="alert"><b>Geen HTTPS.</b> {{ HTTPS_UITLEG }}</div>{% endif %}
+{% if p is defined and p and p['voorbeeld'] %}<div class="melding info"><b>Voorbeeld.</b> Dit is de fictieve verkiezing Juinen. Alle personen en adressen zijn verzonnen.</div>{% endif %}
 {% if melding %}<div class="melding {{ melding[0] }}" role="status">{{ melding[1] }}</div>{% endif %}
 {% block inhoud %}{% endblock %}
 </main>
