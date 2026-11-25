@@ -118,8 +118,12 @@ def maak(con, soort: str = "handmatig", wachtwoord: str = "", doelmap: str | Non
     data = buf.getvalue()
     if wachtwoord:
         data = versleutel(data, wachtwoord)
-    naam = f"{VOORVOEGSEL}{nu:%Y%m%d-%H%M%S}-{soort}.{'bcsb' if wachtwoord else 'zip'}"
-    pad = os.path.join(doelmap, naam)
+    while True:  # twee back-ups in dezelfde seconde mogen elkaar niet overschrijven
+        naam = f"{VOORVOEGSEL}{nu:%Y%m%d-%H%M%S}-{soort}.{'bcsb' if wachtwoord else 'zip'}"
+        pad = os.path.join(doelmap, naam)
+        if not os.path.exists(pad):
+            break
+        nu += timedelta(seconds=1)
     tijdelijk = pad + ".deel"
     with open(tijdelijk, "wb") as f:
         f.write(data)

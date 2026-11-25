@@ -78,20 +78,19 @@ def test_weigert_vreemd_beschadigd_nieuwer_en_zonder_beheerder(con, map_):  # no
 
 
 def test_automatisch_en_opruimen(con, map_):  # noqa: F811
-    backup.bewaar_instellingen(con, True, "02:30", "2", 1)
+    backup.bewaar_instellingen(con, True, "02:30", "10", 1)
     nu = datetime(2026, 11, 25, 2, 0)
     assert backup.is_aan_de_beurt(con, nu)  # nog nooit gemaakt
     backup.maak(con, "handmatig")
     for dag in (25, 26, 27, 28):
         moment = datetime(2026, 11, dag, 3, 0)
-        assert backup.automatisch(con, moment) is not None
+        pad = backup.automatisch(con, moment)
+        assert pad is not None
         assert backup.automatisch(con, moment.replace(hour=4)) is None  # dezelfde dag niet nog eens
-        os.utime(backup.lijst()[0]["pad"])
-        # bestandsnamen bevatten de echte tijd; maak ze uniek voor de test
-        nieuwste = backup.lijst()[0]
-        os.rename(nieuwste["pad"], os.path.join(map_, f"benoemingen-backup-202611{dag}-030000-automatisch.zip"))
+        # bestandsnamen bevatten de echte tijd; geef deze automatische back-up de testdatum
+        os.rename(pad, os.path.join(map_, f"benoemingen-backup-202611{dag}-030000-automatisch.zip"))
     soorten = [b["soort"] for b in backup.lijst()]
-    assert soorten.count("automatisch") <= 3 and "handmatig" in soorten
+    assert soorten.count("automatisch") == 4 and "handmatig" in soorten
     backup.ruim_op(2)
     assert [b["soort"] for b in backup.lijst()].count("automatisch") == 2
     with pytest.raises(backup.BackupFout):
@@ -138,3 +137,8 @@ def test_planner_draait_in_eigen_thread(con, map_, monkeypatch):  # noqa: F811
 
     asyncio.run(een_ronde())
     assert [b["soort"] for b in backup.lijst()] == ["automatisch"]
+
+
+def test_twee_backups_in_dezelfde_seconde(con, map_):  # noqa: F811
+    a, b = backup.maak(con), backup.maak(con)
+    assert a != b and os.path.isfile(a) and os.path.isfile(b)
