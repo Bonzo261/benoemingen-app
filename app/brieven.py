@@ -7,6 +7,7 @@ Zonder adres maakt de app geen brief aan de benoemde.
 from __future__ import annotations
 
 import json
+from datetime import date
 
 from . import db, documenten, register
 
@@ -38,13 +39,27 @@ def context(con, benoeming_id: int) -> dict:
     c = con.execute("SELECT * FROM csb WHERE id=?", (o["csb_id"],)).fetchone()
     v = con.execute("SELECT * FROM vacature WHERE id=?", (b["vacature_id"],)).fetchone() if b["vacature_id"] else None
     weg = con.execute("SELECT * FROM kandidaat WHERE id=?", (v["kandidaat_id"],)).fetchone() if v else None
+    tijdelijk = v is not None and v["soort"] == "tijdelijk"
+    t = con.execute("SELECT * FROM tijdelijk_ontslag WHERE id=?", (v["tijdelijk_id"],)).fetchone() if tijdelijk else None
+    vervangen = con.execute("SELECT * FROM kandidaat WHERE id=?", (t["kandidaat_id"],)).fetchone() if t else None
+    t_reden = register.REDENEN_TIJDELIJK.get(t["reden"], (t["reden"],))[0] if t else ""
+    einde = documenten.lange_datum(t["einddatum"]) if t else ""
+    # aanleiding: neutraal (derde persoon), ook bruikbaar in de geloofsbrief aan het orgaan
     if b["soort"] == "uitslag":
-        reden = (f"Het centraal stembureau heeft op {documenten.lange_datum(p['uitslag_datum'] or b['datum'])} de uitslag "
-                 f"vastgesteld van de verkiezing van de leden van {o['naam']}, gehouden op "
-                 f"{documenten.lange_datum(p['verkiezingsdatum'])}.")
+        aanleiding = (f"Het centraal stembureau heeft op {documenten.lange_datum(p['uitslag_datum'] or b['datum'])} de uitslag "
+                      f"vastgesteld van de verkiezing van de leden van {o['naam']}, gehouden op "
+                      f"{documenten.lange_datum(p['verkiezingsdatum'])}.")
+        reden = aanleiding
+    elif tijdelijk:
+        aanleiding = (f"{_naam(vervangen)} heeft met ingang van {documenten.lange_datum(t['ingangsdatum'])} tijdelijk ontslag "
+                      f"als lid van {o['naam']} wegens {t_reden} (artikel X 10 van de Kieswet).")
+        if v["reden"] != "tijdelijk_ontslag":
+            aanleiding += f" De eerder benoemde vervanger, {_naam(weg)}, {register.REDENEN_VACATURE[v['reden']]}."
+        reden = (aanleiding + " Volgens artikel X 12 van de Kieswet komt u in aanmerking voor benoeming als vervanger. "
+                 f"Uw lidmaatschap eindigt van rechtswege met ingang van {einde}.")
     else:
-        reden = (f"In {o['naam']} is een plaats open, omdat {_naam(weg)} {register.REDENEN_VACATURE[v['reden']]}. "
-                 f"Volgens artikel W 1 van de Kieswet komt u als opvolger in aanmerking.")
+        aanleiding = f"In {o['naam']} is een plaats open, omdat {_naam(weg)} {register.REDENEN_VACATURE[v['reden']]}."
+        reden = aanleiding + " Volgens artikel W 1 van de Kieswet komt u als opvolger in aanmerking."
     uit = json.loads(b["uitgesloten"] or "[]")
     blok = ""
     if uit:
@@ -60,7 +75,14 @@ def context(con, benoeming_id: int) -> dict:
         "termijn_dagen": b["termijn_dagen"], "kenmerk": f"{'VOORBEELD-' if p['voorbeeld'] else ''}{p['verkiezing_id']}-B{b['id']:04d}",
         "kandidaat_naam": _naam(k), "kandidaat_woonplaats": k["woonplaats_kandidatenlijst"],
         "lijst_nr": l["nr"], "lijst_naam": l["naam"] or "blanco",
-        "reden_benoeming": reden,
+        "reden_benoeming": reden, "aanleiding": aanleiding,
+        "vervangen_naam": _naam(vervangen) if vervangen else "",
+        "vervangen_woonplaats": vervangen["woonplaats_kandidatenlijst"] if vervangen else "",
+        "tijdelijk_reden": t_reden, "tijdelijk_ingang": documenten.lange_datum(t["ingangsdatum"]) if t else "",
+        "vervanging_einde": einde,
+        "tijdelijk_zin_orgaan": (f"Het gaat om een tijdelijke vervanging van {_naam(vervangen)}. Het lidmaatschap van de "
+                                 f"benoemde eindigt van rechtswege met ingang van {einde} (artikel X 12, tweede lid, van de "
+                                 "Kieswet).") if tijdelijk else "",
         "vertrokken_naam": _naam(weg) if weg else "", "vertrokken_woonplaats": weg["woonplaats_kandidatenlijst"] if weg else "",
         "vacature_reden": register.REDENEN_VACATURE[v["reden"]] if v else "",
         "vacature_datum": documenten.lange_datum(v["datum"]) if v else "",
@@ -69,7 +91,8 @@ def context(con, benoeming_id: int) -> dict:
         "bekendmaking": (f"Dit besluit wordt bekendgemaakt in het gemeenteblad (artikel W 7 van de Kieswet). Een afschrift "
                          f"gaat naar {o['naam']}." if p["categorie"] == "GR" else
                          "Dit besluit wordt bekendgemaakt volgens artikel W 7 van de Kieswet."),
-        "onderwerp": f"Benoeming tot lid van {o['naam']}",
+        "onderwerp": (f"Benoeming tot lid van {o['naam']} ter tijdelijke vervanging" if tijdelijk
+                      else f"Benoeming tot lid van {o['naam']}"),
         "_kandidaat": k, "_orgaan": o, "_csb": c, "_periode": p, "_benoeming": b, "_vacature": v,
     }
 
@@ -104,6 +127,16 @@ def maak(con, benoeming_id: int, sjabloon: str, gebruiker_id: int, pdf: bool = T
         ctx["onderwerp"] = f"Geloofsbrief {ctx['kandidaat_naam']}"
         ctx["gemachtigde_zin"], ctx["aanhef"] = "", "Geachte voorzitter"
         titel = f"Geloofsbrief – {ctx['kandidaat_naam']}"
+    elif sjabloon == "einde_vervanging":
+        if not ctx["vervanging_einde"]:
+            raise ValueError("Deze brief hoort bij een benoeming als tijdelijk vervanger.")
+        blok, zin, gem = adresblok_benoemde(con, k, b["datum"])
+        ctx["adresblok"], ctx["gemachtigde_zin"] = blok, zin
+        ctx["aanhef"] = "Geachte heer, mevrouw" if gem else aanhef(k)
+        ctx["onderwerp"] = "Einde tijdelijke vervanging"
+        ctx["datum"] = documenten.lange_datum(date.today().isoformat())
+        ctx["benoeming_datum"] = documenten.lange_datum(b["datum"])
+        titel = f"Einde vervanging – {ctx['kandidaat_naam']}"
     elif sjabloon.startswith("besluit_"):
         if b["soort"] != "vacature":
             raise ValueError("Een benoemingsbesluit hoort bij een benoeming in een opengevallen plaats.")
@@ -131,5 +164,7 @@ def besluitsjabloon(con, benoeming_id: int) -> str | None:
     b = con.execute("SELECT * FROM benoeming WHERE id=?", (benoeming_id,)).fetchone()
     if b["soort"] != "vacature":
         return None
-    v = con.execute("SELECT reden FROM vacature WHERE id=?", (b["vacature_id"],)).fetchone()
+    v = con.execute("SELECT reden, soort FROM vacature WHERE id=?", (b["vacature_id"],)).fetchone()
+    if v["soort"] == "tijdelijk":
+        return "besluit_x12"
     return {"niet_aangenomen": "besluit_w1-1", "niet_toegelaten": "besluit_w1-2"}.get(v["reden"], "besluit_w1-3")

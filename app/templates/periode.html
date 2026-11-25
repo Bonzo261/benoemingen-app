@@ -36,11 +36,20 @@
 </div>
 {% endif %}
 
+{% if van_rechtswege %}<div class="melding info">{% for m in van_rechtswege %}{{ m }} {% endfor %}</div>{% endif %}
+{% if vervangingen %}
+<h2>Tijdelijke vervangingen</h2>
+<div class="paneel tabel"><table><tr><th>Lid met tijdelijk ontslag</th><th>Reden</th><th>Vanaf</th><th>Herleeft op</th><th>Vervanger</th></tr>
+{% for x in vervangingen %}<tr><td><a href="{{ P }}/kandidaat/{{ x.lid.id }}">{{ knaam(x.lid) }}</a></td><td>{{ x.reden }}</td>
+  <td>{{ x.t.ingangsdatum|kort }}</td><td><b>{{ x.t.einddatum|kort }}</b></td>
+  <td>{% if x.vervanger %}<a href="{{ P }}/kandidaat/{{ x.vervanger.id }}">{{ knaam(x.vervanger) }}</a>{% elif x.benoemd %}{{ knaam(x.benoemd) }} <span class="label {{ x.benoemd.status }}">{{ STATUS[x.benoemd.status] }}</span>{% elif x.vacature %}<a class="knop klein primair" href="{{ P }}/vacature/{{ x.vacature.id }}">Vervanger zoeken</a>{% else %}–{% endif %}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
 {% set open_v = vacatures|selectattr('status', 'equalto', 'open')|list %}
 {% if open_v %}
 <h2>Open plaatsen</h2>
 <div class="paneel tabel"><table><tr><th>Lijst</th><th>Plaats van</th><th>Reden</th><th>Sinds</th><th></th></tr>
-{% for v in open_v %}<tr><td>{{ v.nr }}</td><td>{{ knaam(v) }}</td><td>{{ REDENEN[v.reden] }}</td><td>{{ v.datum|kort }}</td><td><a class="knop klein primair" href="{{ P }}/vacature/{{ v.id }}">Opvolger</a></td></tr>{% endfor %}
+{% for v in open_v %}<tr><td>{{ v.nr }}</td><td>{{ knaam(v) }}</td><td>{{ REDENEN[v.reden] }}</td><td>{{ v.datum|kort }}</td><td><a class="knop klein primair" href="{{ P }}/vacature/{{ v.id }}">{{ 'Vervanger' if v.soort == 'tijdelijk' else 'Opvolger' }}</a></td></tr>{% endfor %}
 </table></div>
 {% endif %}
 

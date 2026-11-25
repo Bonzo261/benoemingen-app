@@ -38,6 +38,7 @@
           <option value="kennisgeving_benoemde">{{ SJABLONEN['kennisgeving_benoemde'] }}</option>
           <option value="kennisgeving_orgaan">{{ SJABLONEN['kennisgeving_orgaan'] }}</option>
           {% set bs = besluit(b.id) %}{% if bs %}<option value="{{ bs }}" selected>{{ SJABLONEN[bs] }}</option>{% endif %}
+          {% if b.id in tijdelijke_benoeming %}<option value="einde_vervanging">{{ SJABLONEN['einde_vervanging'] }}</option>{% endif %}
         </select></label><button type="submit">Maken</button></form>
     {% endif %}
   </div>
@@ -45,14 +46,48 @@
 
   {% if docs %}<h3>Documenten</h3><ul>{% for d in docs %}<li>{{ d.titel }} <span class="dim">{{ d.op }}</span> – <a href="{{ P }}/document/{{ d.id }}.docx">Word</a>{% if d.heeft_pdf %} · <a href="{{ P }}/document/{{ d.id }}.pdf">PDF</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
 
-  {% if k.status == 'lid' and mag('medewerker') %}
+  {% if vervangt %}
+  <div class="paneel">
+    <p><b>Tijdelijk vervanger</b> van <a href="{{ P }}/kandidaat/{{ vervangt.lid.id }}">{{ knaam(vervangt.lid) }}</a>.
+    Het lidmaatschap eindigt van rechtswege met ingang van <b>{{ vervangt.t.einddatum|datum }}</b> (artikel X 12, tweede lid).</p>
+  </div>
+  {% endif %}
+  {% if lopend %}
+  <div class="paneel">
+    <p><b>Tijdelijk ontslag</b> wegens {{ REDENEN_TIJDELIJK[lopend.reden][0] }}, met ingang van {{ lopend.ingangsdatum|datum }}
+    (besluit voorzitter {{ lopend.besluit_datum|kort }}). Het lidmaatschap herleeft van rechtswege met ingang van
+    <b>{{ lopend.einddatum|datum }}</b>.</p>
+    <p>Vervanger: {% if lopend_vervanger %}<a href="{{ P }}/kandidaat/{{ lopend_vervanger.id }}">{{ knaam(lopend_vervanger) }}</a>
+      {% elif lopend_vac %}nog niet benoemd – <a href="{{ P }}/vacature/{{ lopend_vac.id }}">vervanger zoeken</a>
+      {% else %}benoemd, nog niet toegelaten{% endif %}</p>
+  </div>
+  {% endif %}
+
+  {% if k.status in ('lid', 'tijdelijk_ontslag') and mag('medewerker') %}
   <h2>Plaats valt open</h2>
   <form method="post" class="paneel regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="vertrek">
     <label>Reden <select name="reden"><option value="ontslag">Ontslag</option><option value="overlijden">Overlijden</option><option value="einde_lidmaatschap">Einde lidmaatschap (X 1)</option></select></label>
     <label>Met ingang van <input type="date" name="datum" value="{{ vandaag() }}" required></label>
     <label>Toelichting <input type="text" name="toelichting"></label>
     <button class="primair" type="submit">Vacature vastleggen</button>
-    <p class="hint">Tijdelijke vervanging (zwangerschap, ziekte) volgt in fase 2.</p></form>
+    {% if vervangt %}<p class="hint">Dit lid is tijdelijk vervanger. Vertrekt hij of zij eerder, dan komt er een nieuwe vervanger
+      voor de rest van de periode (artikel X 12, derde lid).</p>{% endif %}
+    {% if k.status == 'tijdelijk_ontslag' %}<p class="hint">Dit lid heeft tijdelijk ontslag. Er komt een vaste vacature; de
+      vervanger blijft tot het einde van de vervanging. Controleer dit tegen artikel X 12.</p>{% endif %}</form>
+  {% endif %}
+
+  {% if k.status == 'lid' and not vervangt and mag('medewerker') %}
+  <h2>Tijdelijk ontslag (artikel X 10)</h2>
+  <form method="post" class="paneel stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="tijdelijk_ontslag">
+    <p class="hint">De voorzitter van het orgaan verleent het tijdelijk ontslag. Leg het hier vast; de app zoekt dan een vervanger.
+      Het ontslag duurt 16 weken. Dit lid heeft in deze zittingsperiode {{ tijdelijk|length }} van de {{ MAX_TIJDELIJK }} keer gebruikt.</p>
+    <label>Reden <select name="reden">{% for code, r in REDENEN_TIJDELIJK.items() %}<option value="{{ code }}">{{ r[0][:1]|upper }}{{ r[0][1:] }} ({{ r[1] }} weken)</option>{% endfor %}</select></label>
+    <label>Datum besluit voorzitter <input type="date" name="besluit_datum" value="{{ vandaag() }}" required></label>
+    <label>Ingangsdatum <input type="date" name="ingangsdatum" value="{{ vandaag() }}" required></label>
+    <label>Vermoedelijke bevallingsdatum (alleen bij zwangerschap; het ontslag gaat dan 6 tot 4 weken ervoor in) <input type="date" name="bevallingsdatum"></label>
+    <label>Toelichting <input type="text" name="toelichting"></label>
+    <button class="primair" type="submit">Tijdelijk ontslag vastleggen</button>
+  </form>
   {% endif %}
 </div>
 <div>

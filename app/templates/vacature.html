@@ -1,12 +1,20 @@
 {% extends "base.html" %}{% block titel %}Opengevallen plaats{% endblock %}
 {% block inhoud %}
 <div class="kruimel"><a href="{{ P }}/">Overzicht</a> › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a> › <a href="{{ P }}/periode/{{ p.id }}">{{ p.verkiezing_id }}</a></div>
-<h1>Opengevallen plaats – lijst {{ l.nr }} ({{ l.naam or 'blanco' }}) <span class="label {{ v.status }}">{{ STATUS[v.status] }}</span></h1>
+<h1>{{ 'Tijdelijke vervanging' if tijdelijk else 'Opengevallen plaats' }} – lijst {{ l.nr }} ({{ l.naam or 'blanco' }}) <span class="label {{ v.status }}">{{ STATUS[v.status] }}</span></h1>
 <div class="paneel">
+  {% if tijdelijk %}
+  <p><b>Tijdelijke vervanging</b> van <a href="{{ P }}/kandidaat/{{ tijdelijk.lid.id }}">{{ knaam(tijdelijk.lid) }}</a>, die tijdelijk
+  ontslag heeft wegens {{ tijdelijk.reden }} (met ingang van {{ tijdelijk.t.ingangsdatum|kort }}). De vervanging eindigt van rechtswege met
+  ingang van <b>{{ v.einddatum|datum }}</b>.</p>
+  {% if v.reden != 'tijdelijk_ontslag' %}<p>De eerder benoemde vervanger, <a href="{{ P }}/kandidaat/{{ weg.id }}">{{ knaam(weg) }}</a>,
+  {{ REDENEN[v.reden] }} (per {{ v.datum|kort }}). Er komt een nieuwe vervanger voor de rest van de periode (artikel X 12, derde lid).</p>{% endif %}
+  {% else %}
   <p><a href="{{ P }}/kandidaat/{{ weg.id }}">{{ knaam(weg) }}</a> {{ REDENEN[v.reden] }} (per {{ v.datum|kort }}).</p>
-  <p>Het CSB benoemt de opvolger binnen 14 dagen: uiterlijk <b>{{ termijn_csb|datum }}</b> (artikel W 1, eerste lid).
-  De opvolger heeft <b>{{ termijn }} dagen</b> om de benoeming aan te nemen{% if v.na_eerste_vergadering %}, omdat de plaats na de eerste vergadering openviel{% endif %}.
-  {% if not p.eerste_vergadering %}<span class="waarschuwing">De datum van de eerste vergadering is niet ingevuld; de app gaat uit van 10 dagen.</span>{% endif %}</p>
+  {% endif %}
+  <p>Het CSB benoemt de {{ 'vervanger' if tijdelijk else 'opvolger' }} binnen 14 dagen: uiterlijk <b>{{ termijn_csb|datum }}</b> (artikel W 1, eerste lid).
+  De {{ 'vervanger' if tijdelijk else 'opvolger' }} heeft <b>{{ termijn }} dagen</b> om de benoeming aan te nemen{% if tijdelijk %} (artikel X 12, eerste lid){% elif v.na_eerste_vergadering %}, omdat de plaats na de eerste vergadering openviel{% endif %}.
+  {% if not p.eerste_vergadering and not tijdelijk %}<span class="waarschuwing">De datum van de eerste vergadering is niet ingevuld; de app gaat uit van 10 dagen.</span>{% endif %}</p>
 </div>
 {% if benoemd %}
 <div class="paneel"><p>Benoemd: <a href="{{ P }}/kandidaat/{{ benoemd.kandidaat_id }}">{{ knaam(benoemd) }}</a> op {{ benoemd.datum|kort }}.</p></div>
