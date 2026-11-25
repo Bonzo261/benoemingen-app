@@ -10,7 +10,9 @@ Wettelijke basis (samengevat, Kieswet stand 01-10-2026):
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 from dataclasses import dataclass
 from datetime import date, timedelta
 
@@ -423,6 +425,10 @@ def uitsluitingsreden(con, k, vacature=None) -> str | None:
             return "is al lid (W 2, eerste lid, onder e)"
     if k["wil_niet"]:
         return "heeft verklaard niet in aanmerking te willen komen (W 2, eerste lid, onder f)"
+    if vacature is not None and con.execute(
+            "SELECT 1 FROM verklaring WHERE kandidaat_id=? AND reikwijdte='plaats' AND vacature_id=? AND ingetrokken_op IS NULL",
+            (k["id"], vacature["id"])).fetchone():
+        return "heeft verklaard niet in aanmerking te willen komen voor de vervulling van deze plaats (W 2, eerste lid, onder f)"
     if k["niet_benoembaar"]:
         return "is niet benoembaar (W 2, eerste lid, onder h)"
     if k["status"] == "vertrokken":
@@ -567,10 +573,84 @@ def zet_vlag(con, kandidaat_id: int, vlag: str, waarde: bool, gebruiker_id: int,
     if vlag not in ("wil_niet", "niet_benoembaar", "overleden"):
         raise RegisterFout("Onbekende vlag.")
     k = con.execute("SELECT * FROM kandidaat WHERE id=?", (kandidaat_id,)).fetchone()
+    if vlag == "wil_niet" and not waarde and con.execute(
+            "SELECT 1 FROM verklaring WHERE kandidaat_id=? AND reikwijdte='alle' AND ingetrokken_op IS NULL", (kandidaat_id,)).fetchone():
+        raise RegisterFout("Er is een ondertekende verklaring W 2 voor alle plaatsen vastgelegd. Trek die verklaring in; "
+                           "dan vervalt ook deze vlag.")
     with db.transactie(con):
         con.execute(f"UPDATE kandidaat SET {vlag}=? WHERE id=?", (1 if waarde else 0, kandidaat_id))
         db.log(con, gebruiker_id, k["periode_id"], f"{vlag} {'aan' if waarde else 'uit'}",
                {"kandidaat": _naam(k), "toelichting": toelichting})
+
+
+# ------------------------------------------------------------------ verklaring W 2 (ondertekend)
+
+VERKLARING_TYPES = {  # magische bytes -> (mime, extensie)
+    b"%PDF": ("application/pdf", "pdf"),
+    b"\xff\xd8\xff": ("image/jpeg", "jpg"),
+    b"\x89PNG": ("image/png", "png"),
+    b"PK\x03\x04": ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"),
+}
+VERKLARING_MAX = 15 * 1024 * 1024
+
+
+def _verklaring_type(data: bytes, naam: str):
+    for kop, (mime, ext) in VERKLARING_TYPES.items():
+        if data.startswith(kop):
+            if ext == "docx" and not naam.lower().endswith(".docx"):
+                break
+            return mime, ext
+    raise RegisterFout("Upload de ondertekende verklaring als PDF, foto (JPG of PNG) of Word-bestand.")
+
+
+def registreer_verklaring(con, kandidaat_id: int, reikwijdte: str, vacature_id, datum: str, bestandsnaam: str, data: bytes,
+                          gebruiker_id: int, toelichting: str = "") -> int:
+    """Legt een ondertekende verklaring W 2 vast. Voor alle plaatsen: de kandidaat blijft buiten beschouwing
+    (vlag wil_niet). Voor één plaats: alleen bij de opvolging in die plaats."""
+    k = con.execute("SELECT * FROM kandidaat WHERE id=?", (kandidaat_id,)).fetchone()
+    if k is None:
+        raise RegisterFout("Kandidaat niet gevonden.")
+    if reikwijdte not in ("alle", "plaats"):
+        raise RegisterFout("Kies waarvoor de verklaring geldt.")
+    if not data:
+        raise RegisterFout("Kies het bestand met de ondertekende verklaring.")
+    if len(data) > VERKLARING_MAX:
+        raise RegisterFout("Het bestand is groter dan 15 MB.")
+    mime, ext = _verklaring_type(data, bestandsnaam or "")
+    v = None
+    if reikwijdte == "plaats":
+        v = con.execute("SELECT * FROM vacature WHERE id=? AND periode_id=?", (vacature_id or 0, k["periode_id"])).fetchone()
+        if v is None:
+            raise RegisterFout("Kies de opengevallen plaats waarvoor de verklaring geldt.")
+    naam = os.path.basename(bestandsnaam or "") or f"verklaring_w2.{ext}"
+    with db.transactie(con):
+        vid = con.execute(
+            "INSERT INTO verklaring (periode_id, kandidaat_id, reikwijdte, vacature_id, datum, bestandsnaam, mime, sha256, inhoud,"
+            " toelichting, door, op) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (k["periode_id"], kandidaat_id, reikwijdte, v["id"] if v else None, datum, naam, mime,
+             hashlib.sha256(data).hexdigest(), data, toelichting, gebruiker_id, db.nu())).lastrowid
+        if reikwijdte == "alle":
+            con.execute("UPDATE kandidaat SET wil_niet=1 WHERE id=?", (kandidaat_id,))
+        weg = con.execute("SELECT * FROM kandidaat WHERE id=?", (v["kandidaat_id"],)).fetchone() if v else None
+        db.log(con, gebruiker_id, k["periode_id"], "verklaring W 2 vastgelegd",
+               {"kandidaat": _naam(k), "geldt voor": "alle plaatsen" if reikwijdte == "alle" else f"plaats van {_naam(weg)}",
+                "datum": datum, "bestand": naam, "sha256": hashlib.sha256(data).hexdigest()})
+    return vid
+
+
+def trek_verklaring_in(con, verklaring_id: int, datum: str, gebruiker_id: int, toelichting: str = ""):
+    r = con.execute("SELECT * FROM verklaring WHERE id=?", (verklaring_id,)).fetchone()
+    if r is None or r["ingetrokken_op"]:
+        raise RegisterFout("Deze verklaring is al ingetrokken of bestaat niet.")
+    k = con.execute("SELECT * FROM kandidaat WHERE id=?", (r["kandidaat_id"],)).fetchone()
+    with db.transactie(con):
+        con.execute("UPDATE verklaring SET ingetrokken_op=? WHERE id=?", (datum, verklaring_id))
+        if r["reikwijdte"] == "alle" and not con.execute(
+                "SELECT 1 FROM verklaring WHERE kandidaat_id=? AND reikwijdte='alle' AND ingetrokken_op IS NULL",
+                (r["kandidaat_id"],)).fetchone():
+            con.execute("UPDATE kandidaat SET wil_niet=0 WHERE id=?", (r["kandidaat_id"],))
+        db.log(con, gebruiker_id, r["periode_id"], "verklaring W 2 ingetrokken",
+               {"kandidaat": _naam(k), "datum": datum, "toelichting": toelichting})
 
 
 # ------------------------------------------------------------------ archiveren en vernietigen
@@ -599,6 +679,7 @@ def vernietig_periode(con, pid: int, bevestiging: str, gebruiker_id: int) -> dic
         con.execute("UPDATE kandidaat SET vervanger_van=NULL WHERE periode_id=?", (pid,))
         for tabel, waar in [
             ("document", "periode_id=?"),
+            ("verklaring", "periode_id=?"),
             ("benoeming", "periode_id=?"),
             ("vacature", "periode_id=?"),
             ("adres", "kandidaat_id IN (SELECT id FROM kandidaat WHERE periode_id=?)"),

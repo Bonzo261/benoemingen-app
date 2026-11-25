@@ -20,6 +20,17 @@ def _naam(k):
     return " ".join(x for x in (k["voorletters"], k["tussenvoegsel"], k["achternaam"]) if x)
 
 
+STIPPEL = "......................................................"
+
+
+def _achternaam(k):
+    return " ".join(x for x in (k["tussenvoegsel"], k["achternaam"]) if x)
+
+
+def _op_een_regel(adres):
+    return ", ".join(r.strip() for r in (adres or "").splitlines() if r.strip())
+
+
 def aanhef(k) -> str:
     achter = " ".join(x for x in (k["tussenvoegsel"], k["achternaam"]) if x)
     achter = achter[:1].upper() + achter[1:]
@@ -74,6 +85,9 @@ def context(con, benoeming_id: int) -> dict:
         "datum": documenten.lange_datum(b["datum"]), "uiterste_datum": documenten.lange_datum(b["uiterste_datum"]),
         "termijn_dagen": b["termijn_dagen"], "kenmerk": f"{'VOORBEELD-' if p['voorbeeld'] else ''}{p['verkiezing_id']}-B{b['id']:04d}",
         "kandidaat_naam": _naam(k), "kandidaat_woonplaats": k["woonplaats_kandidatenlijst"],
+        "kandidaat_voorletters": k["voorletters"] or "", "kandidaat_achternaam": _achternaam(k),
+        "csb_adres_regel": _op_een_regel(c["adres"]),
+        "voormalig_lid": _naam(weg) if weg else STIPPEL,
         "lijst_nr": l["nr"], "lijst_naam": l["naam"] or "blanco",
         "reden_benoeming": reden, "aanleiding": aanleiding,
         "vervangen_naam": _naam(vervangen) if vervangen else "",
@@ -112,6 +126,83 @@ def adresblok_benoemde(con, k, op_datum: str) -> tuple[str, str, bool]:
     return "\n".join([_naam(k), *regels]), "", False
 
 
+def _adressering(con, ctx, e, k, o, op_datum, sjabloon=""):
+    """Adres en aanhef volgen uit de ontvanger van het sjabloon."""
+    if e["ontvanger"] == "benoemde":
+        blok, zin, gem = adresblok_benoemde(con, k, op_datum)
+        ctx["adresblok"], ctx["gemachtigde_zin"] = blok, zin
+        ctx["aanhef"] = "Geachte heer, mevrouw" if gem else aanhef(k)
+    elif e["ontvanger"] == "orgaan":
+        if not o["adres"]:
+            raise GeenAdres("Het postadres van het orgaan (griffie) ontbreekt. Vul het in bij de instellingen van het orgaan.")
+        ctx["adresblok"] = "\n".join([ctx["orgaan_voorzitter"][:1].upper() + ctx["orgaan_voorzitter"][1:], o["adres"]])
+        if sjabloon == "kennisgeving_orgaan":
+            ctx["onderwerp"] = f"Geloofsbrief {ctx['kandidaat_naam']}"
+        ctx["gemachtigde_zin"], ctx["aanhef"] = "", "Geachte voorzitter"
+    else:
+        ctx["adresblok"] = ctx["gemachtigde_zin"] = ctx["aanhef"] = ""
+
+
+# Documenten die bij een kandidaat horen en niet bij een benoeming.
+KANDIDAAT_SJABLONEN = {"verklaring_w2": "Verklaring W 2 (niet in aanmerking willen komen)"}
+
+
+def context_kandidaat(con, kandidaat_id: int, vacature_id: int | None = None) -> dict:
+    """Velden voor een document over een kandidaat, los van een benoeming (bijv. de verklaring W 2)."""
+    k = con.execute("SELECT * FROM kandidaat WHERE id=?", (kandidaat_id,)).fetchone()
+    l = con.execute("SELECT * FROM lijst WHERE id=?", (k["lijst_id"],)).fetchone()
+    p = con.execute("SELECT * FROM periode WHERE id=?", (k["periode_id"],)).fetchone()
+    o = con.execute("SELECT * FROM orgaan WHERE id=?", (p["orgaan_id"],)).fetchone()
+    c = con.execute("SELECT * FROM csb WHERE id=?", (o["csb_id"],)).fetchone()
+    v = weg = None
+    if vacature_id:
+        v = con.execute("SELECT * FROM vacature WHERE id=? AND periode_id=?", (vacature_id, p["id"])).fetchone()
+        if v is None:
+            raise ValueError("Deze opengevallen plaats hoort niet bij deze zittingsperiode.")
+        weg = con.execute("SELECT * FROM kandidaat WHERE id=?", (v["kandidaat_id"],)).fetchone()
+    ctx = {x: "" for x in documenten.veldenlijst()}
+    ctx.update({
+        "csb_naam": c["naam"], "csb_adres": c["adres"], "csb_adres_regel": _op_een_regel(c["adres"]), "csb_plaats": c["plaats"],
+        "voorzitter": c["voorzitter"], "orgaan_naam": o["naam"],
+        "orgaan_voorzitter": o["voorzitter_aanhef"] or f"de voorzitter van {o['naam']}", "orgaan_adres": o["adres"],
+        "verkiezing_naam": p["verkiezing_naam"], "verkiezingsdatum": documenten.lange_datum(p["verkiezingsdatum"]),
+        "datum": documenten.lange_datum(date.today().isoformat()),
+        "kenmerk": f"{'VOORBEELD-' if p['voorbeeld'] else ''}{p['verkiezing_id']}-K{k['id']:04d}",
+        "kandidaat_naam": _naam(k), "kandidaat_voorletters": k["voorletters"] or "", "kandidaat_achternaam": _achternaam(k),
+        "kandidaat_woonplaats": k["woonplaats_kandidatenlijst"], "lijst_nr": l["nr"], "lijst_naam": l["naam"] or "blanco",
+        "vertrokken_naam": _naam(weg) if weg else "", "voormalig_lid": _naam(weg) if weg else STIPPEL,
+        "vertrokken_woonplaats": weg["woonplaats_kandidatenlijst"] if weg else "",
+        "vacature_reden": register.REDENEN_VACATURE[v["reden"]] if v else "",
+        "vacature_datum": documenten.lange_datum(v["datum"]) if v else "",
+        "onderwerp": f"Verklaring niet in aanmerking willen komen voor benoeming als lid van {o['naam']}",
+    })
+    ctx.update({"_kandidaat": k, "_orgaan": o, "_csb": c, "_periode": p})
+    return ctx
+
+
+def maak_voor_kandidaat(con, kandidaat_id: int, sjabloon: str, gebruiker_id: int, vacature_id: int | None = None,
+                        pdf: bool = True) -> int:
+    if sjabloon not in KANDIDAAT_SJABLONEN:
+        raise ValueError("Kies welk document u wilt maken.")
+    ctx = context_kandidaat(con, kandidaat_id, vacature_id)
+    k, o, c, p = ctx["_kandidaat"], ctx["_orgaan"], ctx["_csb"], ctx["_periode"]
+    e = sjablonen.effectief(con, sjabloon, c["id"], o["id"])
+    _adressering(con, ctx, e, k, o, date.today().isoformat(), sjabloon)
+    velden = {x: y for x, y in ctx.items() if not x.startswith("_")}
+    docx, _ = documenten.vul(e["docx"], velden)
+    pdfdata = documenten.naar_pdf(docx) if pdf else None
+    titel = f"Verklaring W 2 – {ctx['kandidaat_naam']}" + (f" (plaats van {ctx['vertrokken_naam']})" if vacature_id else "")
+    with db.transactie(con):
+        did = con.execute(
+            "INSERT INTO document (periode_id, benoeming_id, kandidaat_id, sjabloon, titel, bestandsnaam, docx, pdf, ontvanger_adres,"
+            " door, op) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (p["id"], None, k["id"], sjabloon, titel, f"{ctx['kenmerk']}_{sjabloon}", docx, pdfdata, ctx.get("adresblok", ""),
+             gebruiker_id, db.nu())).lastrowid
+        db.log(con, gebruiker_id, p["id"], "document gemaakt",
+               {"titel": titel, "sjabloon": sjabloon, "bron": e["niveau"] + (f" v{e['versie']}" if e.get("versie") else "")})
+    return did
+
+
 KORTE_TITELS = {"kennisgeving_benoemde": "Kennisgeving benoeming", "kennisgeving_orgaan": "Geloofsbrief",
                 "einde_vervanging": "Einde vervanging"}
 
@@ -131,20 +222,7 @@ def maak(con, benoeming_id: int, sjabloon: str, gebruiker_id: int, pdf: bool = T
         ctx["benoeming_datum"] = documenten.lange_datum(b["datum"])
     if sjabloon.startswith("eigen_"):
         ctx["onderwerp"] = e["titel"]
-    # adres en aanhef volgen uit de ontvanger van het sjabloon
-    if e["ontvanger"] == "benoemde":
-        blok, zin, gem = adresblok_benoemde(con, k, b["datum"])
-        ctx["adresblok"], ctx["gemachtigde_zin"] = blok, zin
-        ctx["aanhef"] = "Geachte heer, mevrouw" if gem else aanhef(k)
-    elif e["ontvanger"] == "orgaan":
-        if not o["adres"]:
-            raise GeenAdres("Het postadres van het orgaan (griffie) ontbreekt. Vul het in bij de instellingen van het orgaan.")
-        ctx["adresblok"] = "\n".join([ctx["orgaan_voorzitter"][:1].upper() + ctx["orgaan_voorzitter"][1:], o["adres"]])
-        if sjabloon == "kennisgeving_orgaan":
-            ctx["onderwerp"] = f"Geloofsbrief {ctx['kandidaat_naam']}"
-        ctx["gemachtigde_zin"], ctx["aanhef"] = "", "Geachte voorzitter"
-    else:
-        ctx["adresblok"] = ctx["gemachtigde_zin"] = ctx["aanhef"] = ""
+    _adressering(con, ctx, e, k, o, b["datum"], sjabloon)
     ctx.setdefault("benoeming_datum", documenten.lange_datum(b["datum"]))
     titel = f"{KORTE_TITELS.get(sjabloon, e['titel'].split(' (')[0])} – {ctx['kandidaat_naam']}"
     velden = {x: y for x, y in ctx.items() if not x.startswith("_")}

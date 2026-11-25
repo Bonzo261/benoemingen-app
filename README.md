@@ -111,6 +111,17 @@ Op de pagina van een zittingsperiode heeft elke benoeming een vinkje. Met *alle*
 - **Archiveren:** een beheerder van het orgaan archiveert een afgelopen zittingsperiode onder aan de pagina van de periode. Daarna kan niemand meer iets wijzigen; bekijken en downloaden kan nog wel. Weer actief maken kan ook.
 - **Vernietigen:** alleen een gearchiveerde periode kan worden vernietigd, na het intypen van de verkiezingscode. Alles van die periode wordt verwijderd: kandidaten, adressen, benoemingen, vacatures, documenten, EML-bestanden en logregels. De database overschrijft de verwijderde gegevens (`secure_delete`). In het logboek blijft één regel zonder persoonsgegevens over: welke verkiezing, wanneer en door wie. Back-ups van de datamap die u zelf hebt gemaakt, moet u apart opruimen.
 
+## Verklaring W 2 (niet in aanmerking willen komen)
+
+Op de pagina van een kandidaat staat onder **Voor opvolging** het blok *Verklaring W 2*:
+
+1. **Formulier maken.** De app maakt model W 2 in Word en PDF, met het orgaan, de naam, de voorletters, de woonplaats en de lijst al ingevuld. Kies zo nodig de plaats van een voormalig lid voor de tweede mogelijkheid; anders vult de kandidaat die zelf in. Het formulier is een sjabloon (`verklaring_w2`) en kan bij **Sjablonen** worden aangepast.
+2. **Ondertekende verklaring uploaden.** Upload het getekende formulier (PDF, JPG, PNG of Word) en geef aan wat de kandidaat heeft aangekruist:
+   - *alle plaatsen* op de lijst: de kandidaat blijft bij elke opvolging in deze zittingsperiode buiten beschouwing;
+   - *uitsluitend de plaats van* een voormalig lid: alleen bij die opengevallen plaats.
+
+Het bestand blijft bewaard en is te downloaden. De kandidaat kan de verklaring altijd intrekken; leg dat vast met *Intrekken*, dan komt de kandidaat weer in aanmerking. Alles staat in het logboek. Bij vernietigen van de zittingsperiode worden ook de verklaringen verwijderd.
+
 ## Sjablonen
 
 Bij **Sjablonen** kiest u eerst het niveau: de hele installatie (alleen de appbeheerder), één CSB of één orgaan. Een sjabloon van een orgaan gaat voor dat van het CSB, en dat van het CSB voor dat van de installatie. Zonder eigen versie geldt de standaardtekst van de app.

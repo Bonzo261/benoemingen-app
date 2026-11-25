@@ -103,3 +103,7 @@ textarea.editor-tekst{min-height:460px;font:13.5px/1.55 var(--mono);tab-size:4}
 .voorbeeldblad .vb-briefhoofd table{width:auto;font-size:13px}
 .voorbeeldblad .vb-briefhoofd td{border:0;padding:1px 14px 1px 0}
 .voorbeeldblad .vb-voet{color:#777;font-size:11px;border-top:1px solid #ddd;margin-top:24px;padding-top:6px}
+fieldset.keuze{border:1px solid var(--line);border-radius:4px;padding:8px 12px;margin:0;display:grid;gap:6px}
+fieldset.keuze legend{font-size:13px;font-weight:600;color:var(--muted);padding:0 4px}
+fieldset.keuze select{margin-left:24px}
+.paneel table + details,.paneel details + details{margin-top:12px}

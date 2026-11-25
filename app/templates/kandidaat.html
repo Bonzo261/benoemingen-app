@@ -116,16 +116,71 @@
       <label>Bron <input type="text" name="bron" required placeholder="bijv. e-mail van de kandidaat van 2 april"></label>
       <button class="primair" type="submit">Adres vastleggen</button></form>
   </details>
+  {% endif %}
   <h2>Voor opvolging</h2>
   <div class="paneel">
-  {% for vlag, tekst in [('wil_niet', 'Heeft verklaard niet in aanmerking te willen komen (W 2, eerste lid, onder f)'), ('niet_benoembaar', 'Is niet benoembaar (W 2, eerste lid, onder h)'), ('overleden', 'Is overleden')] %}
+  <h3>Verklaring W 2: niet in aanmerking willen komen</h3>
+  <p class="hint">Een kandidaat kan verklaren niet in aanmerking te willen komen voor alle plaatsen op de lijst in deze zittingsperiode, of
+    alleen voor de plaats van één voormalig lid (model W 2). De kandidaat kan de verklaring altijd weer intrekken.</p>
+  {% if verklaringen %}
+  <table>
+    <tr><th>Geldt voor</th><th>Datum</th><th>Bestand</th><th></th></tr>
+    {% for r in verklaringen %}
+    <tr>
+      <td>{% if r.reikwijdte == 'alle' %}Alle plaatsen op lijst {{ l.nr }}{% else %}Plaats van {{ knaam(r) }}{% endif %}
+        {% if r.ingetrokken_op %}<div><span class="label niet_aangenomen">ingetrokken {{ r.ingetrokken_op|kort }}</span></div>{% else %}<div><span class="label lid">geldt</span></div>{% endif %}
+        {% if r.toelichting %}<div class="hint">{{ r.toelichting }}</div>{% endif %}</td>
+      <td>{{ r.datum|kort }}<div class="hint">vastgelegd door {{ r.gebruikersnaam or '–' }}</div></td>
+      <td><a href="{{ P }}/verklaring/{{ r.id }}">{{ r.bestandsnaam }}</a></td>
+      <td>{% if not r.ingetrokken_op and mag('medewerker') %}
+        <details><summary>Intrekken</summary>
+        <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="w2_intrekken"><input type="hidden" name="verklaring_id" value="{{ r.id }}">
+          <label>Ingetrokken op <input type="date" name="datum" value="{{ vandaag() }}" required></label>
+          <label>Toelichting <input type="text" name="toelichting" placeholder="bijv. brief van de kandidaat van 3 juni"></label>
+          <button class="klein" type="submit">Verklaring intrekken</button></form></details>
+      {% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% if mag('medewerker') %}
+  <details {% if not verklaringen %}open{% endif %}><summary>1. Formulier maken</summary>
+    <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="w2_maken">
+      <p class="hint">De app vult het orgaan, de naam, de voorletters, de woonplaats en de lijst in. De kandidaat kruist aan, dateert en tekent.</p>
+      <label>Plaats van (voor de tweede mogelijkheid op het formulier) <select name="vacature_id">
+        <option value="">Niet invullen: de kandidaat vult dit zelf in</option>
+        {% for v in plaatsen %}<option value="{{ v.id }}" {% if v.status == 'open' and loop.first %}selected{% endif %}>{{ knaam(v) }}{% if v.soort == 'tijdelijk' %} (tijdelijke vervanging){% endif %}{% if v.status == 'open' %} – plaats is open{% endif %}</option>{% endfor %}
+      </select></label>
+      <button type="submit">Formulier W 2 maken (Word en PDF)</button>
+    </form>
+  </details>
+  <details {% if kdocs and not verklaringen %}open{% endif %}><summary>2. Ondertekende verklaring uploaden</summary>
+    <form method="post" enctype="multipart/form-data" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="w2_upload">
+      <fieldset class="keuze"><legend>De kandidaat heeft aangekruist</legend>
+        <label class="vink"><input type="radio" name="reikwijdte" value="alle" required> alle plaatsen die in deze zittingsperiode openvallen op of worden toegewezen aan lijst {{ l.nr }} ({{ l.naam or 'blanco' }})</label>
+        {% if plaatsen %}<label class="vink"><input type="radio" name="reikwijdte" value="plaats"> uitsluitend de plaats van:</label>
+        <select name="vacature_id" aria-label="Plaats van">{% for v in plaatsen %}<option value="{{ v.id }}">{{ knaam(v) }}{% if v.soort == 'tijdelijk' %} (tijdelijke vervanging){% endif %}{% if v.status == 'open' %} – plaats is open{% endif %}</option>{% endfor %}</select>
+        {% else %}<p class="hint">Er is op deze lijst nog geen plaats opengevallen. Een verklaring voor één plaats legt u vast zodra die plaats open is.</p>{% endif %}
+      </fieldset>
+      <label>Datum van de verklaring <input type="date" name="datum" value="{{ vandaag() }}" required></label>
+      <label>Ondertekende verklaring (PDF, JPG, PNG of Word, hoogstens 15 MB) <input type="file" name="bestand" accept=".pdf,.jpg,.jpeg,.png,.docx,application/pdf,image/*" required></label>
+      <label>Toelichting <input type="text" name="toelichting" placeholder="bijv. per post ontvangen op 2 juni"></label>
+      <p class="hint">Is deze kandidaat al benoemd in de plaats, dan verandert de verklaring dat niet: leg dan vast dat de benoeming niet is aangenomen.</p>
+      <button class="primair" type="submit">Verklaring vastleggen</button>
+    </form>
+  </details>
+  {% endif %}
+  </div>
+  <div class="paneel">
+  {% for vlag, tekst in [('wil_niet', 'Heeft verklaard niet in aanmerking te willen komen voor alle plaatsen (W 2, eerste lid, onder f)'), ('niet_benoembaar', 'Is niet benoembaar (W 2, eerste lid, onder h)'), ('overleden', 'Is overleden')] %}
+    {% if mag('medewerker') %}
     <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="{{ vlag }}"><input type="hidden" name="waarde" value="{{ '0' if k[vlag] else '1' }}">
       <span>{{ tekst }}: <b>{{ 'ja' if k[vlag] else 'nee' }}</b></span>
       {% if not k[vlag] %}<input type="text" name="toelichting" placeholder="toelichting">{% endif %}
       <button class="klein" type="submit">{{ 'Intrekken' if k[vlag] else 'Vastleggen' }}</button></form>
+    {% else %}<p>{{ tekst }}: <b>{{ 'ja' if k[vlag] else 'nee' }}</b></p>{% endif %}
   {% endfor %}
   </div>
-  {% endif %}
 </div>
 </div>
 {% endblock %}
