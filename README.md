@@ -158,7 +158,7 @@ docker exec -e WW=... <container> python -m app.backup herstel /data/backups/<be
 
 ### Externe opslag
 
-Onder **Externe opslag** op dezelfde pagina stelt u een tweede plek in, buiten de server. Na elke automatische back-up zet de app daar een kopie, en ruimt er dezelfde oude automatische back-ups op. Het werkt via rclone, dat in het Docker-image zit:
+Onder **Externe opslag** op dezelfde pagina stelt u een tweede plek in, buiten de server. Na elke automatische back-up zet de app daar een kopie, en ruimt er dezelfde oude automatische back-ups op. Het werkt via rclone, dat in het Docker-image zit (een vaste versie van rclone.org; bij het bouwen worden de handtekening van de ontwikkelaar en de controlesom gecontroleerd, anders stopt de bouw):
 
 | Soort | Wat u nodig hebt |
 |---|---|

@@ -1,12 +1,39 @@
+# rclone (voor back-ups naar externe opslag): een vaste versie van rclone.org, waarvan de controlesom is
+# ondertekend door de rclone-ontwikkelaar. De bouw stopt als de handtekening of de controlesom niet klopt.
+# Bijwerken: RCLONE_VERSIE verhogen in een eigen pull request.
+FROM --platform=$BUILDPLATFORM debian:trixie-slim AS rclone
+ARG RCLONE_VERSIE=1.76.0
+# Vingerafdruk van de ondertekeningssleutel van Nick Craig-Wood (rclone.org/release_signing).
+ARG RCLONE_SLEUTEL=FBF737ECE9F8AB18604BD2AC93935E02FF3B54FA
+ARG TARGETARCH
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl gnupg unzip \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /tmp/rclone
+RUN set -eu; \
+    zip="rclone-v${RCLONE_VERSIE}-linux-${TARGETARCH}.zip"; \
+    curl -fsSLO "https://downloads.rclone.org/v${RCLONE_VERSIE}/${zip}"; \
+    curl -fsSLO "https://downloads.rclone.org/v${RCLONE_VERSIE}/SHA256SUMS"; \
+    export GNUPGHOME="$(mktemp -d)"; \
+    gpg --batch --keyserver hkps://keyserver.ubuntu.com --recv-keys "$RCLONE_SLEUTEL" \
+      || curl -fsSL https://rclone.org/KEYS | gpg --batch --import; \
+    gpg --batch --export "$RCLONE_SLEUTEL" > sleutel.gpg; \
+    test -s sleutel.gpg; \
+    gpgv --keyring ./sleutel.gpg --output SHA256SUMS.ondertekend SHA256SUMS; \
+    grep " ${zip}\$" SHA256SUMS.ondertekend | sha256sum -c -; \
+    unzip -j "$zip" '*/rclone' -d /usr/local/bin; \
+    chmod 755 /usr/local/bin/rclone; \
+    echo "rclone ${RCLONE_VERSIE} (${TARGETARCH}) gecontroleerd: $(sha256sum "$zip")"
+
 FROM python:3.13-slim
 
-# LibreOffice (alleen Writer) voor PDF; Liberation-fonts als vervanging van Arial;
-# rclone (uit de ondertekende Debian-pakketbron) voor back-ups naar externe opslag.
+# LibreOffice (alleen Writer) voor PDF; Liberation-fonts als vervanging van Arial.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libreoffice-writer-nogui fonts-liberation rclone ca-certificates \
+ && apt-get install -y --no-install-recommends libreoffice-writer-nogui fonts-liberation ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
+COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 

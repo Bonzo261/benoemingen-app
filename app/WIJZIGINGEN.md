@@ -4,6 +4,7 @@
 - Back-ups naar externe opslag: STACK (TransIP), WebDAV (Nextcloud, ownCloud, SharePoint), S3-opslag, SFTP, Google Drive, Dropbox, OneDrive en andere diensten via rclone.
 - Alleen versleutelde back-ups gaan naar buiten; oude automatische kopieën worden daar ook opgeruimd.
 - Verbinding testen, back-ups in de externe opslag bekijken en terughalen om ze terug te zetten.
+- rclone 1.76.0 van rclone.org; bij het bouwen worden de handtekening en de controlesom gecontroleerd.
 - Bij een pull request wordt het Docker-image nu ook gebouwd en kort gestart.
 
 ## 1.7.1 – 25-11-2026
