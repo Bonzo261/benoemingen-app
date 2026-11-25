@@ -23,7 +23,24 @@ from starlette.templating import Jinja2Templates
 from . import auth, brieven, db, documenten, eml, register
 
 HIER = os.path.dirname(__file__)
+
+
+def _prefix(waarde: str) -> str:
+    """Submap waaronder de app draait, bijv. '/benoemingen'. Leeg = hoofdmap van het domein."""
+    w = (waarde or "").strip().strip("/")
+    return "/" + w if w else ""
+
+
+PREFIX = _prefix(os.environ.get("BENOEMINGEN_PREFIX", ""))
+
+
+def u(pad: str) -> str:
+    """Pad binnen de app -> URL voor de browser (met de submap ervoor)."""
+    return PREFIX + pad if pad.startswith("/") else pad
+
+
 templates = Jinja2Templates(directory=os.path.join(HIER, "templates"))
+templates.env.globals["P"] = PREFIX
 templates.env.filters["datum"] = documenten.lange_datum
 templates.env.filters["kort"] = lambda s: (f"{s[8:10]}-{s[5:7]}-{s[0:4]}" if s and len(s) >= 10 else (s or ""))
 templates.env.globals["REDENEN"] = register.REDENEN_VACATURE
@@ -86,7 +103,7 @@ def render(request, naam, con, **ctx):
 def terug(url, request=None, melding=None, soort="ok"):
     if request is not None and melding:
         request.session["melding"] = [soort, melding]
-    return RedirectResponse(url, status_code=303)
+    return RedirectResponse(u(url), status_code=303)
 
 
 def met_login(func):
@@ -95,10 +112,10 @@ def met_login(func):
         con = get_con()
         try:
             if con.execute("SELECT COUNT(*) FROM gebruiker").fetchone()[0] == 0:
-                return RedirectResponse("/installeren", status_code=303)
+                return RedirectResponse(u("/installeren"), status_code=303)
             g = huidige_gebruiker(request, con)
             if g is None:
-                return RedirectResponse("/inloggen?naar=" + quote(str(request.url.path)), status_code=303)
+                return RedirectResponse(u("/inloggen?naar=" + quote(str(request.url.path))), status_code=303)
             request.state.con, request.state.g = con, g
             return await func(request)
         except (register.RegisterFout, brieven.GeenAdres, ValueError) as e:
@@ -156,7 +173,7 @@ async def installeren(request: Request):
     con = get_con()
     try:
         if con.execute("SELECT COUNT(*) FROM gebruiker").fetchone()[0]:
-            return RedirectResponse("/", status_code=303)
+            return RedirectResponse(u("/"), status_code=303)
         fout = None
         if request.method == "POST":
             f = await formulier(request)
@@ -183,7 +200,7 @@ async def inloggen(request: Request):
     con = get_con()
     try:
         if con.execute("SELECT COUNT(*) FROM gebruiker").fetchone()[0] == 0:
-            return RedirectResponse("/installeren", status_code=303)
+            return RedirectResponse(u("/installeren"), status_code=303)
         fout = None
         if request.method == "POST":
             f = await formulier(request)
@@ -199,7 +216,7 @@ async def inloggen(request: Request):
                     request.session["uid"] = g["id"]
                     db.log(con, g["id"], None, "ingelogd")
                     naar = str(f.get("naar") or "/")
-                    return RedirectResponse(naar if naar.startswith("/") and not naar.startswith("//") else "/", status_code=303)
+                    return RedirectResponse(u(naar if naar.startswith("/") and not naar.startswith("//") else "/"), status_code=303)
                 _mislukt[naam] = pogingen + [time.time()]
                 time.sleep(0.5)
                 fout = "Gebruikersnaam of wachtwoord klopt niet."
@@ -212,7 +229,7 @@ async def inloggen(request: Request):
 async def uitloggen(request: Request):
     await formulier(request)
     request.session.clear()
-    return RedirectResponse("/inloggen", status_code=303)
+    return RedirectResponse(u("/inloggen"), status_code=303)
 
 
 @met_login
@@ -664,6 +681,25 @@ async def fout(request: Request, exc: HTTPException):
         con.close()
 
 
+class Submap:
+    """Laat de app werken onder een submap (BENOEMINGEN_PREFIX), ook achter een proxy.
+
+    Werkt in beide gevallen: de proxy stuurt het pad mét de submap door (/benoemingen/inloggen),
+    of hij haalt de submap er zelf af (/inloggen).
+    """
+
+    def __init__(self, app, prefix: str):
+        self.app, self.prefix = app, prefix
+
+    async def __call__(self, scope, receive, send):
+        if self.prefix and scope["type"] in ("http", "websocket"):
+            pad = scope.get("path", "")
+            if pad == self.prefix or pad.startswith(self.prefix + "/"):
+                rest = pad[len(self.prefix):] or "/"
+                scope = dict(scope, path=rest, raw_path=rest.encode())
+        return await self.app(scope, receive, send)
+
+
 class Beveiligingskoppen:
     def __init__(self, app):
         self.app = app
@@ -722,9 +758,9 @@ def maak_app():
     ]
     secure = os.environ.get("BENOEMINGEN_HTTPS", "0") == "1"
     return Starlette(routes=routes, exception_handlers={HTTPException: fout},
-                     middleware=[Middleware(Beveiligingskoppen),
+                     middleware=[Middleware(Submap, prefix=PREFIX), Middleware(Beveiligingskoppen),
                                  Middleware(SessionMiddleware, secret_key=secret_key(), session_cookie="benoemingen",
-                                            max_age=8 * 3600, same_site="strict", https_only=secure)])
+                                            path=PREFIX or "/", max_age=8 * 3600, same_site="strict", https_only=secure)])
 
 
 app = maak_app()

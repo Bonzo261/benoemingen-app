@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block titel %}{{ knaam(k) }}{% endblock %}
 {% block inhoud %}
-<div class="kruimel"><a href="/">Overzicht</a> › <a href="/orgaan/{{ o.id }}">{{ o.naam }}</a> › <a href="/periode/{{ p.id }}">{{ p.verkiezing_id }}</a></div>
+<div class="kruimel"><a href="{{ P }}/">Overzicht</a> › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a> › <a href="{{ P }}/periode/{{ p.id }}">{{ p.verkiezing_id }}</a></div>
 <h1>{{ knaam(k) }} <span class="label {{ k.status }}">{{ STATUS[k.status] }}</span></h1>
 <div class="feiten">
   <div><small>Lijst</small><strong>{{ l.nr }} · {{ l.naam or 'blanco' }}</strong></div>
@@ -22,18 +22,18 @@
       {% if b.status == 'open' and b.uiterste_datum < vandaag() %}<span class="fout-tekst">De termijn is verstreken. Zonder bericht geldt de benoeming als niet aangenomen (V 2, tweede lid).</span>{% endif %}</p>
     {% if mag('medewerker') %}
       {% if b.status == 'open' %}
-      <form method="post" action="/benoeming/{{ b.id }}" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <form method="post" action="{{ P }}/benoeming/{{ b.id }}" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
         <label>Datum <input type="date" name="datum" value="{{ vandaag() }}" required></label>
         <button type="submit" name="actie" value="aangenomen">Benoeming aangenomen</button>
         <button type="submit" name="actie" value="niet_aangenomen">Niet aangenomen / geen bericht</button></form>
       {% elif b.status == 'aangenomen' %}
-      <form method="post" action="/benoeming/{{ b.id }}" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <form method="post" action="{{ P }}/benoeming/{{ b.id }}" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
         <label>Datum besluit orgaan <input type="date" name="datum" value="{{ vandaag() }}" required></label>
         <button type="submit" name="actie" value="toegelaten">Toegelaten als lid</button>
         <button type="submit" name="actie" value="niet_toegelaten">Niet toegelaten</button>
         <button type="submit" name="actie" value="niet_aangenomen">Toch niet aangenomen (V 2, vijfde lid)</button></form>
       {% endif %}
-      <form method="post" action="/benoeming/{{ b.id }}" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="document">
+      <form method="post" action="{{ P }}/benoeming/{{ b.id }}" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="document">
         <label>Document maken <select name="sjabloon">
           <option value="kennisgeving_benoemde">{{ SJABLONEN['kennisgeving_benoemde'] }}</option>
           <option value="kennisgeving_orgaan">{{ SJABLONEN['kennisgeving_orgaan'] }}</option>
@@ -43,7 +43,7 @@
   </div>
   {% else %}<p class="dim">Niet benoemd.</p>{% endfor %}
 
-  {% if docs %}<h3>Documenten</h3><ul>{% for d in docs %}<li>{{ d.titel }} <span class="dim">{{ d.op }}</span> – <a href="/document/{{ d.id }}.docx">Word</a>{% if d.heeft_pdf %} · <a href="/document/{{ d.id }}.pdf">PDF</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if docs %}<h3>Documenten</h3><ul>{% for d in docs %}<li>{{ d.titel }} <span class="dim">{{ d.op }}</span> – <a href="{{ P }}/document/{{ d.id }}.docx">Word</a>{% if d.heeft_pdf %} · <a href="{{ P }}/document/{{ d.id }}.pdf">PDF</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
 
   {% if k.status == 'lid' and mag('medewerker') %}
   <h2>Plaats valt open</h2>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block titel %}Logboek{% endblock %}
 {% block inhoud %}
-<div class="kruimel"><a href="/">Overzicht</a> › <a href="/orgaan/{{ o.id }}">{{ o.naam }}</a> › <a href="/periode/{{ p.id }}">{{ p.verkiezing_id }}</a></div>
+<div class="kruimel"><a href="{{ P }}/">Overzicht</a> › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a> › <a href="{{ P }}/periode/{{ p.id }}">{{ p.verkiezing_id }}</a></div>
 <h1>Logboek</h1>
 <div class="paneel tabel"><table><tr><th>Wanneer</th><th>Wie</th><th>Wat</th><th>Details</th></tr>
 {% for r in regels %}<tr><td class="dim">{{ r.op }}</td><td>{{ r.gebruikersnaam }}</td><td>{{ r.actie }}</td><td class="mono">{{ r.details }}</td></tr>{% endfor %}</table></div>
