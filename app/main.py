@@ -39,8 +39,21 @@ def u(pad: str) -> str:
     return PREFIX + pad if pad.startswith("/") else pad
 
 
+HTTPS_AAN = os.environ.get("BENOEMINGEN_HTTPS", "0") == "1"
+HTTPS_UITLEG = ("De app staat ingesteld op HTTPS (BENOEMINGEN_HTTPS=1), maar u opent haar via http://. De browser bewaart "
+                "het beveiligde sessiecookie dan niet, waardoor inloggen en formulieren niet werken. Open de app via https://, "
+                "of zet BENOEMINGEN_HTTPS=0 als u alleen tijdelijk test zonder HTTPS.")
+
+
+def http_terwijl_https(request: Request) -> bool:
+    """Waar als de app HTTPS verwacht, maar het verzoek over http binnenkomt (ook via een proxy: X-Forwarded-Proto)."""
+    return HTTPS_AAN and request.url.scheme == "http"
+
+
 templates = Jinja2Templates(directory=os.path.join(HIER, "templates"))
 templates.env.globals["P"] = PREFIX
+templates.env.globals["http_terwijl_https"] = http_terwijl_https
+templates.env.globals["HTTPS_UITLEG"] = HTTPS_UITLEG
 templates.env.filters["datum"] = documenten.lange_datum
 templates.env.filters["kort"] = lambda s: (f"{s[8:10]}-{s[5:7]}-{s[0:4]}" if s and len(s) >= 10 else (s or ""))
 templates.env.globals["REDENEN"] = register.REDENEN_VACATURE
@@ -89,6 +102,8 @@ def csrf_token(request: Request) -> str:
 async def formulier(request: Request):
     f = await request.form()
     if not secrets.compare_digest(str(f.get("csrf", "")), request.session.get("csrf", "")):
+        if http_terwijl_https(request):
+            raise HTTPException(400, HTTPS_UITLEG)
         raise HTTPException(400, "Het formulier is verlopen. Ga terug, vernieuw de pagina en probeer het opnieuw.")
     return f
 
@@ -756,7 +771,7 @@ def maak_app():
         Route("/sjablonen/{naam:str}.docx", sjabloon_download),
         Mount("/static", StaticFiles(directory=os.path.join(HIER, "static")), name="static"),
     ]
-    secure = os.environ.get("BENOEMINGEN_HTTPS", "0") == "1"
+    secure = HTTPS_AAN
     return Starlette(routes=routes, exception_handlers={HTTPException: fout},
                      middleware=[Middleware(Submap, prefix=PREFIX), Middleware(Beveiligingskoppen),
                                  Middleware(SessionMiddleware, secret_key=secret_key(), session_cookie="benoemingen",
