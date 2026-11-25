@@ -1,11 +1,13 @@
 """Webapp Benoemingen CSB (Starlette)."""
 from __future__ import annotations
 
+import io
 import json
 import os
 import secrets
 import shutil
 import time
+import zipfile
 from datetime import date
 from functools import wraps
 from urllib.parse import quote
@@ -437,34 +439,96 @@ async def inlezen(request: Request):
         let = [x[1] for x in m2 if x[0] == "let_op"]
         return terug(f"/periode/{pid}", request, "De uitslag is ingelezen." + (" Let op: " + " ".join(let) if let else ""),
                      "let_op" if let else "ok")
-    # stap 1: bestanden ontvangen en tonen wat erin staat
-    bestanden = []
+    if f.get("stap") == "verwijder":
+        token = str(f.get("token", ""))
+        map_ = _uploadmap(token)
+        naam = os.path.basename(str(f.get("bestand", "")))
+        if os.path.isfile(os.path.join(map_, naam)):
+            os.remove(os.path.join(map_, naam))
+        return _toon_verzameling(request, con, o, token)
+    # bestanden toevoegen (eerste keer, of erbij bij een bestaande verzameling)
+    token = str(f.get("token", "")) or auth.nieuw_token()
+    map_ = _uploadmap(token)
+    os.makedirs(map_, exist_ok=True)
+    nieuw = []
     for up in f.getlist("bestanden"):
         if hasattr(up, "read"):
             data = await up.read()
             if data:
-                if len(data) > 50 * 1024 * 1024:
-                    raise register.RegisterFout(f"{up.filename} is groter dan 50 MB.")
-                bestanden.append((os.path.basename(up.filename or "bestand.xml"), data))
-    if not bestanden:
+                if len(data) > MAX_UPLOAD:
+                    raise register.RegisterFout(f"{up.filename} is groter dan {MAX_UPLOAD // (1024 * 1024)} MB.")
+                nieuw += _uit_upload(os.path.basename(up.filename or "bestand.xml"), data)
+    if not nieuw and not os.listdir(map_):
         raise register.RegisterFout("Kies de EML-bestanden.")
-    inv, meld, gelezen = register.lees_bestanden(bestanden)
-    meld += register.controleer_invoer(inv)
-    token = auth.nieuw_token()
-    map_ = _uploadmap(token)
-    os.makedirs(map_, exist_ok=True)
-    for i, (s, n, data) in enumerate(gelezen):
-        with open(os.path.join(map_, f"{i:02d}__{n}"), "wb") as fh:
+    afgewezen = []
+    for naam, data in nieuw:
+        try:
+            s = eml.soort(data)
+        except eml.EMLFout as e:
+            afgewezen.append(("fout", f"{naam}: {e}"))
+            continue
+        if s not in GEBRUIKTE_SOORTEN:
+            afgewezen.append(("fout", f"{naam}: EML {s or '?'} wordt niet gebruikt in deze app en is niet toegevoegd."))
+            continue
+        # één bestand per soort: een nieuw bestand van dezelfde soort vervangt het vorige
+        for oud in os.listdir(map_):
+            if oud.split("__", 1)[0] == s:
+                os.remove(os.path.join(map_, oud))
+                if oud.split("__", 1)[1] != naam:
+                    afgewezen.append(("info", f"{oud.split('__', 1)[1]} ({s}) is vervangen door {naam}."))
+        with open(os.path.join(map_, f"{s}__{naam}"), "wb") as fh:
             fh.write(data)
-    overzicht = []
-    for s, n, data in gelezen:
-        overzicht.append({"soort": s, "naam": n, "hash": eml.hash_groepen(eml.sha256(data))})
-    kandidaten = sum(len(l.kandidaten) for l in inv.k230.lijsten) if inv.k230 else 0
-    met_adres = sum(1 for l in inv.k230.lijsten for k in l.kandidaten if k.correspondentieadres) if inv.k230 else 0
-    met_gem = sum(1 for l in inv.k230.lijsten for k in l.kandidaten if k.gemachtigde_adres and not k.correspondentieadres) if inv.k230 else 0
+    return _toon_verzameling(request, con, o, token, afgewezen)
+
+
+GEBRUIKTE_SOORTEN = ("110a", "230b", "230c", "510b", "510c", "510d", "520")
+MAX_UPLOAD = 50 * 1024 * 1024
+
+
+def _uit_upload(naam: str, data: bytes) -> list[tuple[str, bytes]]:
+    """Een los EML-bestand, of de EML-bestanden uit een zip."""
+    if not zipfile.is_zipfile(io.BytesIO(data)):
+        return [(naam, data)]
+    out, totaal = [], 0
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for info in z.infolist():
+            n = os.path.basename(info.filename)
+            if info.is_dir() or not n or n.startswith(".") or not n.lower().endswith((".xml", ".eml")):
+                continue
+            totaal += info.file_size
+            if totaal > 4 * MAX_UPLOAD:
+                raise register.RegisterFout(f"{naam}: de bestanden in de zip zijn samen te groot.")
+            out.append((n, z.read(info)))
+    if not out:
+        raise register.RegisterFout(f"{naam}: in deze zip staan geen EML-bestanden (.xml of .eml).")
+    return out
+
+
+def _toon_verzameling(request, con, o, token, extra_meldingen=()):
+    map_ = _uploadmap(token)
+    bestanden = [(n.split("__", 1)[1], open(os.path.join(map_, n), "rb").read()) for n in sorted(os.listdir(map_))] \
+        if os.path.isdir(map_) else []
+    inv, meld, gelezen = register.lees_bestanden(bestanden)
+    meld = list(extra_meldingen) + meld
+    ontbreekt = [m for m in register.controleer_invoer(inv) if m[0] == "fout" and "ontbreekt" in m[1]]
+    overig = [m for m in register.controleer_invoer(inv) if m not in ontbreekt]
+    meld += overig
+    overzicht = [{"soort": s, "naam": n, "hash": eml.hash_groepen(eml.sha256(data)), "bestand": f"{s}__{n}"}
+                 for s, n, data in gelezen]
+    aanwezig = {s for s, _, _ in gelezen}
+    checklist = [
+        ("110a", "Verkiezingsdefinitie", "110a" in aanwezig, True),
+        ("230c", "Totaallijsten met adressen (of anders 230b)", "230c" in aanwezig or "230b" in aanwezig, True),
+        ("510d", "Totaaltelling", any(s.startswith("510") for s in aanwezig), True),
+        ("520", "Uitslag (anders vult u de zetels zelf in)", "520" in aanwezig, False),
+    ]
+    k = inv.k230
+    kandidaten = sum(len(l.kandidaten) for l in k.lijsten) if k else 0
+    met_adres = sum(1 for l in k.lijsten for x in l.kandidaten if x.correspondentieadres) if k else 0
+    met_gem = sum(1 for l in k.lijsten for x in l.kandidaten if x.gemachtigde_adres and not x.correspondentieadres) if k else 0
     return render(request, "inlezen.html", con, o=o, stap=2, inv=inv, meldingen=meld, overzicht=overzicht, token=token,
-                  kandidaten=kandidaten, met_adres=met_adres, met_gem=met_gem,
-                  kan=not [m for m in meld if m[0] == "fout"])
+                  checklist=checklist, kandidaten=kandidaten, met_adres=met_adres, met_gem=met_gem,
+                  kan=not ontbreekt and not [m for m in meld if m[0] == "fout"])
 
 
 # ------------------------------------------------------------------ periode
@@ -751,6 +815,7 @@ def maak_app():
     ruim_uploads_op()
     routes = [
         Route("/", dashboard),
+        Route("/favicon.ico", lambda request: Response(status_code=204)),
         Route("/installeren", installeren, methods=["GET", "POST"]),
         Route("/inloggen", inloggen, methods=["GET", "POST"]),
         Route("/uitloggen", uitloggen, methods=["POST"]),
