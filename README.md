@@ -22,9 +22,17 @@ De app is een hulpmiddel. Het CSB blijft verantwoordelijk: controleer elke benoe
   - besluiten W 1-1, W 1-2 en W 1-3.
 - **Logboek** per zittingsperiode.
 
-**Nog niet in fase 1:**
+**Fase 2 (tijdelijke vervanging):**
+- Tijdelijk ontslag wegens zwangerschap en bevalling of ziekte vastleggen (X 10, X 11). Het duurt 16 weken, kan hoogstens 3 keer per zittingsperiode, en bij zwangerschap gaat het in tussen 6 en 4 weken voor de vermoedelijke bevallingsdatum.
+- Vervanger zoeken volgens X 12 en W 1. Een vervanger heeft altijd 10 dagen om de benoeming aan te nemen, ook na de eerste vergadering.
+- Na 16 weken eindigt de vervanging van rechtswege. Het lidmaatschap van het lid herleeft dan, en de vervanger is geen lid meer. De app verwerkt dit vanzelf wanneer het overzicht of de periode wordt geopend.
+- Vertrekt een vervanger eerder, of krijgt hij een vaste zetel, dan komt er een nieuwe vervanger voor de rest van de periode (X 12, derde lid). Een zittende vervanger komt wél in aanmerking voor een vaste plaats (W 2, onder e).
+- Een lid met tijdelijk ontslag blijft buiten beschouwing bij opvolging (W 2, onder b).
+- Documenten: besluit tijdelijke vervanging (X 12) en een brief aan de vervanger over het einde van de vervanging. De kennisgeving en de geloofsbrief noemen de einddatum.
+- Het overzicht toont de lopende vervangingen. Een einddatum binnen 14 dagen staat in rood, binnen 28 dagen in oranje.
+
+**Nog niet:**
 - Alleen de gemeenteraad. PS, AB, TK, EK, EP en kiescolleges volgen in fase 3.
-- Geen tijdelijke vervanging.
 - Bij lijstuitputting (W 3, W 4) is er geen opvolger: dat volgt in fase 2.
 - Geen loting.
 - Sjablonen uploaden kan niet in de app; dat gaat via de datamap.

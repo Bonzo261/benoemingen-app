@@ -35,6 +35,8 @@ SJABLONEN = {
     "besluit_w1-1": "Benoemingsbesluit na niet aannemen benoeming (model W 1-1)",
     "besluit_w1-2": "Benoemingsbesluit na niet toelaten als lid (model W 1-2)",
     "besluit_w1-3": "Benoemingsbesluit na openvallen plaats (model W 1-3)",
+    "besluit_x12": "Benoemingsbesluit tijdelijke vervanging (X 12)",
+    "einde_vervanging": "Brief aan de vervanger over het einde van de tijdelijke vervanging (X 12, tweede lid)",
 }
 
 VELD = re.compile(r"\{\{\s*([a-z0-9_]+)\s*\}\}")
@@ -168,6 +170,14 @@ def veldenlijst() -> dict:
         "kop_uitgesloten": "Kop boven het tekstblok uitgesloten kandidaten (leeg als er geen zijn)",
         "tekstblok_uitgesloten": "Kandidaten die volgens W 2 buiten beschouwing blijven (leeg = alinea vervalt)",
         "bekendmaking": "Zin over de bekendmaking (W 7)",
+        "aanleiding": "Aanleiding van de benoeming, in de derde persoon (voor de geloofsbrief)",
+        "vervangen_naam": "Bij tijdelijke vervanging: het lid met tijdelijk ontslag",
+        "vervangen_woonplaats": "Woonplaats van dat lid volgens de kandidatenlijst",
+        "tijdelijk_reden": "Reden van het tijdelijk ontslag, bijv. zwangerschap en bevalling",
+        "tijdelijk_ingang": "Ingangsdatum van het tijdelijk ontslag, voluit",
+        "vervanging_einde": "Dag waarop de vervanging van rechtswege eindigt, voluit",
+        "tijdelijk_zin_orgaan": "Zin voor de geloofsbrief bij een tijdelijke vervanging (leeg = alinea vervalt)",
+        "benoeming_datum": "Datum van het benoemingsbesluit (in de brief over het einde van de vervanging)",
     }
 
 
@@ -262,9 +272,10 @@ def maak_standaardsjablonen(map_: str = STANDAARD):
     d = nieuw()
     briefhoofd(d)
     d.add_paragraph("Geachte voorzitter,")
-    d.add_paragraph("{{reden_benoeming}} Hierbij geef ik u kennis van de benoeming van {{kandidaat_naam}} te "
+    d.add_paragraph("{{aanleiding}} Hierbij geef ik u kennis van de benoeming van {{kandidaat_naam}} te "
                     "{{kandidaat_woonplaats}} tot lid van {{orgaan_naam}}. De benoemde was kandidaat op lijst {{lijst_nr}} "
                     "({{lijst_naam}}).")
+    d.add_paragraph("{{tijdelijk_zin_orgaan}}")
     d.add_paragraph("Deze kennisgeving geldt als geloofsbrief van de benoemde (artikel V 1, derde lid, van de Kieswet).")
     d.add_paragraph("De benoemde moet uiterlijk op {{uiterste_datum}} laten weten of hij of zij de benoeming aanneemt. "
                     "Wilt u mij laten weten of de benoeming is aangenomen en, na het onderzoek van de geloofsbrief, "
@@ -308,6 +319,50 @@ def maak_standaardsjablonen(map_: str = STANDAARD):
         d.add_paragraph("{{csb_plaats}}, {{datum}}")
         ondertekening(d)
         d.save(os.path.join(map_, naam + ".docx"))
+
+
+    # 4. Besluit tijdelijke vervanging (X 12)
+    d = nieuw()
+    p = d.add_paragraph()
+    p.add_run("{{csb_naam}}").bold = True
+    d.add_heading("Benoemingsbesluit tijdelijke vervanging", level=1)
+    d.add_paragraph("De voorzitter van het centraal stembureau voor de verkiezing van de leden van {{orgaan_naam}};")
+    d.add_heading("Aanleiding", level=2)
+    d.add_paragraph("{{aanleiding}}")
+    d.add_heading("{{kop_uitgesloten}}", level=2)
+    d.add_paragraph("{{tekstblok_uitgesloten}}")
+    d.add_heading("Vervanger", level=2)
+    d.add_paragraph("Volgens artikel X 12 in samenhang met artikel W 1 van de Kieswet komt {{kandidaat_naam}} te "
+                    "{{kandidaat_woonplaats}}, kandidaat op lijst {{lijst_nr}} ({{lijst_naam}}), thans in aanmerking voor "
+                    "benoeming als vervanger.")
+    d.add_heading("Besluit", level=2)
+    p = d.add_paragraph()
+    p.add_run("De voorzitter van het centraal stembureau verklaart {{kandidaat_naam}} te {{kandidaat_woonplaats}} benoemd "
+              "tot lid van {{orgaan_naam}} ter vervanging van {{vervangen_naam}}.").bold = True
+    d.add_paragraph("Het lidmaatschap van de vervanger eindigt van rechtswege met ingang van {{vervanging_einde}} "
+                    "(artikel X 12, tweede lid, van de Kieswet). De benoemde moet binnen {{termijn_dagen}} dagen laten weten "
+                    "of hij of zij de benoeming aanneemt (artikel X 12, eerste lid).")
+    d.add_paragraph("{{bekendmaking}}")
+    d.add_paragraph()
+    d.add_paragraph("{{csb_plaats}}, {{datum}}")
+    ondertekening(d)
+    d.save(os.path.join(map_, "besluit_x12.docx"))
+
+    # 5. Brief over het einde van de vervanging
+    d = nieuw()
+    briefhoofd(d)
+    d.add_paragraph("{{aanhef}},")
+    d.add_paragraph("{{gemachtigde_zin}}")
+    d.add_paragraph("Op {{benoeming_datum}} bent u benoemd tot lid van {{orgaan_naam}} ter vervanging van {{vervangen_naam}}, "
+                    "die tijdelijk ontslag had wegens {{tijdelijk_reden}}.")
+    d.add_paragraph("Uw lidmaatschap eindigt van rechtswege met ingang van {{vervanging_einde}} (artikel X 12, tweede lid, van "
+                    "de Kieswet). U hoeft daarvoor zelf geen ontslag te nemen. Op die dag herleeft het lidmaatschap van "
+                    "{{vervangen_naam}} (artikel X 10 van de Kieswet).")
+    d.add_paragraph("U blijft kandidaat op lijst {{lijst_nr}} ({{lijst_naam}}). Valt later een plaats open, dan kunt u "
+                    "opnieuw in aanmerking komen voor benoeming.")
+    d.add_paragraph("Met vriendelijke groet,")
+    ondertekening(d)
+    d.save(os.path.join(map_, "einde_vervanging.docx"))
 
 
 if __name__ == "__main__":

@@ -212,6 +212,28 @@ bid_o = re.search(r'action="/benoeming/(\d+)"', h).group(1)
 h = m.post(f"/benoeming/{bid_o}", {"actie": "document", "sjabloon": "besluit_w1-3"})
 check("document is gemaakt" in melding(h)[1], "besluit W 1-3 gemaakt")
 
+# tijdelijk ontslag wegens ziekte voor lijst 3 nr 1 -> vervanger (10 dagen, ook na de eerste vergadering)
+kid31 = con.execute("SELECT k.id FROM kandidaat k JOIN lijst l ON l.id=k.lijst_id WHERE l.nr=3 AND k.positie=1").fetchone()[0]
+h = m.get(f"/kandidaat/{kid31}")
+check("Tijdelijk ontslag (artikel X 10)" in h and "0 van de 3 keer" in h, "formulier tijdelijk ontslag op de pagina van een lid")
+h = m.post(f"/kandidaat/{kid31}", {"actie": "tijdelijk_ontslag", "reden": "ziekte", "besluit_datum": "2026-06-10",
+                                   "ingangsdatum": "2026-06-11", "bevallingsdatum": "", "toelichting": ""})
+check("Tijdelijke vervanging" in h and "<b>10 dagen</b>" in h and "1 oktober 2026" in h,
+      "tijdelijk ontslag: vervanger gezocht, 10 dagen, einde 1 oktober 2026")
+h = m.post(m.url.replace(BASE, ""), {"datum": "2026-06-12"})
+check("besluit_x12" in h and "einde_vervanging" in h, "vervanger benoemd; besluit X 12 en brief einde vervanging beschikbaar")
+bid_v = re.search(r'action="/benoeming/(\d+)"', h).group(1)
+for sj in ("besluit_x12", "kennisgeving_benoemde", "kennisgeving_orgaan", "einde_vervanging"):
+    h = m.post(f"/benoeming/{bid_v}", {"actie": "document", "sjabloon": sj})
+    check("document is gemaakt" in melding(h)[1], f"document {sj} gemaakt")
+m.post(f"/benoeming/{bid_v}", {"actie": "aangenomen", "datum": "2026-06-15"})
+m.post(f"/benoeming/{bid_v}", {"actie": "toegelaten", "datum": "2026-06-16"})
+h = m.get("/periode/1")
+# vandaag ligt na 1 oktober 2026: het lidmaatschap is van rechtswege herleefd en de vervanger is geen lid meer
+check("is met ingang van 01-10-2026 herleefd" in h and "geen lid meer (einde tijdelijke vervanging)" in h,
+      "einde van rechtswege verwerkt bij het openen van de periode")
+check(con.execute("SELECT status FROM kandidaat WHERE id=?", (kid31,)).fetchone()[0] == "lid", "lid met tijdelijk ontslag is weer lid")
+
 # CSRF
 try:
     urllib.request.build_opener(urllib.request.HTTPCookieProcessor(m.jar)).open(

@@ -23,6 +23,14 @@
       <div><small>Open benoemingen</small><strong>{{ k.benoemingen|length }}</strong></div>
       <div><small>Open plaatsen</small><strong>{{ k.vacatures|length }}</strong></div>
     </div>
+    {% if k.van_rechtswege %}<p class="hint">{% for m in k.van_rechtswege %}{{ m }} {% endfor %}</p>{% endif %}
+    {% if k.vervangingen %}
+      <h3>Tijdelijke vervangingen</h3>
+      <ul>{% for x in k.vervangingen %}
+        <li><a href="{{ P }}/kandidaat/{{ x.lid.id }}">{{ knaam(x.lid) }}</a> – {% if x.vervanger %}vervangen door {{ knaam(x.vervanger) }}{% elif x.benoemd %}vervanger {{ knaam(x.benoemd) }} benoemd{% else %}<span class="waarschuwing">nog geen vervanger</span>{% endif %},
+          herleeft op <span class="{% if binnen(x.t.einddatum, 14) %}fout-tekst{% elif binnen(x.t.einddatum, 28) %}waarschuwing{% else %}dim{% endif %}">{{ x.t.einddatum|kort }}</span></li>
+      {% endfor %}</ul>
+    {% endif %}
     {% if k.vacatures %}
       <h3>Open plaatsen</h3>
       <ul>{% for v in k.vacatures %}

@@ -65,7 +65,10 @@ templates.env.globals["weekend"] = register.weekend_of_feestdag
 
 STATUS = {"kandidaat": "kandidaat", "benoemd": "benoemd", "lid": "lid", "niet_aangenomen": "niet aangenomen",
           "niet_toegelaten": "niet toegelaten", "vertrokken": "vertrokken", "open": "open", "aangenomen": "aangenomen",
-          "toegelaten": "toegelaten", "vervuld": "vervuld", "geen_opvolger": "geen opvolger"}
+          "toegelaten": "toegelaten", "vervuld": "vervuld", "geen_opvolger": "geen opvolger",
+          "tijdelijk_ontslag": "tijdelijk ontslag", "vervallen": "vervallen", "lopend": "lopend", "afgelopen": "afgelopen"}
+templates.env.globals["REDENEN_TIJDELIJK"] = register.REDENEN_TIJDELIJK
+templates.env.globals["MAX_TIJDELIJK"] = register.MAX_TIJDELIJK_PER_PERIODE
 templates.env.globals["STATUS"] = STATUS
 
 
@@ -291,6 +294,8 @@ async def dashboard(request: Request):
                         (o["id"],)).fetchone()
         kaart = {"o": o, "p": p}
         if p:
+            kaart["van_rechtswege"] = register.verwerk_einde_vervangingen(con, p["id"], date.today().isoformat(), g["id"])
+            kaart["vervangingen"] = register.lopende_vervangingen(con, p["id"])
             kaart["leden"] = con.execute("SELECT COUNT(*) FROM kandidaat WHERE periode_id=? AND status='lid'", (p["id"],)).fetchone()[0]
             kaart["benoemingen"] = con.execute(
                 "SELECT b.*, k.voorletters, k.tussenvoegsel, k.achternaam FROM benoeming b JOIN kandidaat k ON k.id=b.kandidaat_id "
@@ -303,6 +308,7 @@ async def dashboard(request: Request):
                 "(SELECT 1 FROM adres a WHERE a.kandidaat_id=k.id)", (p["id"],)).fetchall()
         kaarten.append(kaart)
     return render(request, "dashboard.html", con, kaarten=kaarten, termijn_csb=register.TERMIJN_CSB_BENOEMEN,
+                  binnen=lambda datum, dagen: datum <= register.plus_dagen(date.today().isoformat(), dagen),
                   plus=register.plus_dagen)
 
 
@@ -577,6 +583,10 @@ async def periode(request: Request):
             ids = register.benoem_na_uitslag(con, pid, datum_veld(f, "datum"), g["id"])
             return terug(f"/periode/{pid}", request, f"{len(ids)} benoemingen vastgelegd. Maak nu de kennisgevingen.")
         raise HTTPException(400)
+    van_rechtswege = []
+    if p["status"] == "actief":
+        van_rechtswege = register.verwerk_einde_vervangingen(con, pid, date.today().isoformat(), g["id"])
+    vervangingen = register.lopende_vervangingen(con, pid)
     lijsten = con.execute("SELECT * FROM lijst WHERE periode_id=? ORDER BY nr", (pid,)).fetchall()
     per_lijst = {l["id"]: con.execute("SELECT * FROM kandidaat WHERE lijst_id=? ORDER BY rang", (l["id"],)).fetchall() for l in lijsten}
     benoemingen = con.execute(
@@ -590,6 +600,7 @@ async def periode(request: Request):
     docs = con.execute("SELECT id, titel, op, pdf IS NOT NULL AS heeft_pdf FROM document WHERE periode_id=? ORDER BY id DESC", (pid,)).fetchall()
     heeft_uitslag_benoemingen = con.execute("SELECT 1 FROM benoeming WHERE periode_id=? AND soort='uitslag'", (pid,)).fetchone() is not None
     return render(request, "periode.html", con, p=p, o=o, rol=rol, lijsten=lijsten, per_lijst=per_lijst, benoemingen=benoemingen,
+                  van_rechtswege=van_rechtswege, vervangingen=vervangingen,
                   vacatures=vacatures, bestanden=bestanden, adres_ids=adres_ids, documenten=docs, heeft_uitslag=heeft_uitslag_benoemingen,
                   mag=mag_fn(rol, p), is_beheerder=auth.mag(rol, "beheerder"), hash_groepen=eml.hash_groepen)
 
@@ -639,14 +650,37 @@ async def kandidaat(request: Request):
             return terug(f"/kandidaat/{kid}", request, "Opgeslagen.")
         if actie == "vertrek":
             vid = register.registreer_vertrek(con, kid, str(f.get("reden")), datum_veld(f, "datum"), g["id"], str(f.get("toelichting", "")))
+            if vid is None:
+                return terug(f"/kandidaat/{kid}", request, "Vastgelegd. De tijdelijke vervanging was al afgelopen; er is geen "
+                             "plaats te vervullen.")
             return terug(f"/vacature/{vid}", request, "De vacature is vastgelegd. Hieronder staat wie in aanmerking komt.")
+        if actie == "tijdelijk_ontslag":
+            bev = str(f.get("bevallingsdatum", "")).strip()
+            vid = register.verleen_tijdelijk_ontslag(
+                con, kid, str(f.get("reden", "")), datum_veld(f, "besluit_datum"), datum_veld(f, "ingangsdatum"), g["id"],
+                bevallingsdatum=datum_veld(f, "bevallingsdatum") if bev else "", toelichting=str(f.get("toelichting", "")))
+            return terug(f"/vacature/{vid}", request, "Het tijdelijk ontslag is vastgelegd. Hieronder staat wie als vervanger "
+                         "in aanmerking komt.")
         raise HTTPException(400)
     l = con.execute("SELECT * FROM lijst WHERE id=?", (k["lijst_id"],)).fetchone()
     adressen = con.execute("SELECT * FROM adres WHERE kandidaat_id=? ORDER BY ingangsdatum DESC, id DESC", (kid,)).fetchall()
     benoemingen = con.execute("SELECT * FROM benoeming WHERE kandidaat_id=? ORDER BY id DESC", (kid,)).fetchall()
     docs = con.execute("SELECT d.id, d.titel, d.op, d.pdf IS NOT NULL AS heeft_pdf, d.benoeming_id FROM document d "
                        "JOIN benoeming b ON b.id=d.benoeming_id WHERE b.kandidaat_id=? ORDER BY d.id DESC", (kid,)).fetchall()
+    tijdelijk = con.execute("SELECT * FROM tijdelijk_ontslag WHERE kandidaat_id=? ORDER BY id DESC", (kid,)).fetchall()
+    vervangt = None
+    if k["vervanger_van"]:
+        t = con.execute("SELECT * FROM tijdelijk_ontslag WHERE id=?", (k["vervanger_van"],)).fetchone()
+        vervangt = {"t": t, "lid": con.execute("SELECT * FROM kandidaat WHERE id=?", (t["kandidaat_id"],)).fetchone()}
+    lopend = next((t for t in tijdelijk if t["status"] == "lopend"), None)
+    lopend_vac = con.execute("SELECT * FROM vacature WHERE tijdelijk_id=? AND status='open' ORDER BY id DESC LIMIT 1",
+                             (lopend["id"],)).fetchone() if lopend else None
+    lopend_vervanger = con.execute("SELECT * FROM kandidaat WHERE vervanger_van=?", (lopend["id"],)).fetchone() if lopend else None
+    tijdelijke_benoeming = {r["id"] for r in con.execute(
+        "SELECT b.id FROM benoeming b JOIN vacature v ON v.id=b.vacature_id WHERE b.kandidaat_id=? AND v.soort='tijdelijk'", (kid,))}
     return render(request, "kandidaat.html", con, k=k, l=l, p=p, o=o, rol=rol, adressen=adressen, benoemingen=benoemingen,
+                  tijdelijk=tijdelijk, vervangt=vervangt, lopend=lopend, lopend_vac=lopend_vac, lopend_vervanger=lopend_vervanger,
+                  tijdelijke_benoeming=tijdelijke_benoeming,
                   docs=docs, mag=mag_fn(rol, p), regels=lambda a: register.adres_regels(a),
                   besluit=lambda bid: brieven.besluitsjabloon(con, bid), LANDEN=register.LANDEN)
 
@@ -724,8 +758,15 @@ async def vacature(request: Request):
     benoemd = con.execute("SELECT b.*, k.voorletters, k.tussenvoegsel, k.achternaam FROM benoeming b JOIN kandidaat k ON k.id=b.kandidaat_id "
                           "WHERE b.vacature_id=?", (vid,)).fetchone()
     termijn_csb = register.plus_dagen(v["datum"], register.TERMIJN_CSB_BENOEMEN)
+    tijdelijk_info = None
+    if v["soort"] == "tijdelijk":
+        t = con.execute("SELECT * FROM tijdelijk_ontslag WHERE id=?", (v["tijdelijk_id"],)).fetchone()
+        tijdelijk_info = {"t": t, "lid": con.execute("SELECT * FROM kandidaat WHERE id=?", (t["kandidaat_id"],)).fetchone(),
+                          "reden": register.REDENEN_TIJDELIJK.get(t["reden"], (t["reden"],))[0]}
     return render(request, "vacature.html", con, v=v, p=p, o=o, rol=rol, weg=weg, l=l, opv=opv, uit=uit, melding=melding,
-                  benoemd=benoemd, termijn_csb=termijn_csb, termijn=register.termijn_voor(bool(v["na_eerste_vergadering"])),
+                  benoemd=benoemd, termijn_csb=termijn_csb,
+                  termijn=register.termijn_voor(bool(v["na_eerste_vergadering"]), v["soort"] == "tijdelijk"),
+                  tijdelijk=tijdelijk_info,
                   mag=mag_fn(rol, p))
 
 

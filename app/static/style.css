@@ -38,7 +38,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .tabel{overflow-x:auto}
 .label{display:inline-block;font:500 12px/1 var(--mono);padding:4px 7px;border-radius:999px;border:1px solid var(--line);background:var(--paper);white-space:nowrap}
 .label.lid,.label.toegelaten,.label.vervuld{background:var(--ok-soft);color:var(--ok);border-color:transparent}
-.label.benoemd,.label.open,.label.aangenomen{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.label.benoemd,.label.open,.label.aangenomen,.label.tijdelijk_ontslag,.label.lopend{background:var(--warn-soft);color:var(--warn);border-color:transparent}
 .label.niet_aangenomen,.label.niet_toegelaten,.label.vertrokken,.label.geen_opvolger{background:var(--bad-soft);color:var(--bad);border-color:transparent}
 .label.gekozen{background:var(--accent-soft);color:var(--accent);border-color:transparent}
 .melding{padding:10px 12px;border-radius:5px;margin:10px 0;font-weight:500}

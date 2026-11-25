@@ -176,6 +176,21 @@ CREATE TABLE IF NOT EXISTS document (
   op TEXT NOT NULL
 );
 
+-- Tijdelijk ontslag wegens zwangerschap en bevalling of ziekte (X 10, X 11).
+CREATE TABLE IF NOT EXISTS tijdelijk_ontslag (
+  id INTEGER PRIMARY KEY,
+  periode_id INTEGER NOT NULL REFERENCES periode(id) ON DELETE CASCADE,
+  kandidaat_id INTEGER NOT NULL REFERENCES kandidaat(id),
+  reden TEXT NOT NULL,            -- zwangerschap, ziekte
+  besluit_datum TEXT NOT NULL,    -- besluit van de voorzitter van het orgaan
+  ingangsdatum TEXT NOT NULL,
+  einddatum TEXT NOT NULL,        -- dag waarop het lidmaatschap herleeft (ingang + 16 weken)
+  bevallingsdatum TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'lopend',  -- lopend, afgelopen
+  door INTEGER REFERENCES gebruiker(id),
+  op TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS logboek (
   id INTEGER PRIMARY KEY,
   gebruiker_id INTEGER REFERENCES gebruiker(id),
@@ -206,6 +221,11 @@ def connect(path: str | None = None) -> sqlite3.Connection:
 MIGRATIES = [
     # (tabel, kolom, definitie): kolommen die later zijn bijgekomen
     ("periode", "voorbeeld", "INTEGER NOT NULL DEFAULT 0"),   # fictieve voorbeeldverkiezing
+    # fase 2: tijdelijke vervanging
+    ("vacature", "soort", "TEXT NOT NULL DEFAULT 'vast'"),          # vast, tijdelijk
+    ("vacature", "tijdelijk_id", "INTEGER REFERENCES tijdelijk_ontslag(id)"),
+    ("vacature", "einddatum", "TEXT NOT NULL DEFAULT ''"),          # bij tijdelijk: einde van de vervanging
+    ("kandidaat", "vervanger_van", "INTEGER REFERENCES tijdelijk_ontslag(id)"),  # lid als tijdelijk vervanger
 ]
 
 
