@@ -7,7 +7,7 @@ ARG RCLONE_VERSIE=1.76.0
 ARG RCLONE_SLEUTEL=FBF737ECE9F8AB18604BD2AC93935E02FF3B54FA
 ARG TARGETARCH
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl gnupg unzip \
+ && apt-get install -y --no-install-recommends ca-certificates curl gnupg gpgv unzip \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /tmp/rclone
 RUN set -eu; \
