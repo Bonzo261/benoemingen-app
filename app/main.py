@@ -22,7 +22,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
 
-from . import auth, brieven, db, documenten, eml, register
+from . import auth, brieven, db, documenten, eml, register, voorbeeld
 
 HIER = os.path.dirname(__file__)
 
@@ -159,6 +159,17 @@ def periode_en_orgaan(request, pid: int, minimaal="lezer"):
     o = con.execute("SELECT o.*, c.korte_naam AS csb_naam FROM orgaan o JOIN csb c ON c.id=o.csb_id WHERE o.id=?",
                     (p["orgaan_id"],)).fetchone()
     return p, o, rol
+
+
+def vereis_wijzigbaar(p):
+    if p["status"] != "actief":
+        raise register.RegisterFout("Deze zittingsperiode is gearchiveerd en kan alleen worden bekeken. "
+                                    "Maak haar eerst weer actief als u iets wilt wijzigen.")
+
+
+def mag_fn(rol, p):
+    """Rechten voor de knoppen: in een gearchiveerde periode alleen bekijken."""
+    return lambda m: auth.mag(rol, m) and (p["status"] == "actief" or m == "lezer")
 
 
 def vereis_appbeheerder(request):
@@ -304,6 +315,9 @@ async def beheer(request: Request):
     if request.method == "POST":
         f = await formulier(request)
         actie = f.get("actie")
+        if actie == "voorbeeld":
+            pid = voorbeeld.laad(con, g["id"], f.get("met_benoemingen") == "1")
+            return terug(f"/periode/{pid}", request, "Het voorbeeld Juinen is geladen. Alle personen en adressen zijn verzonnen.")
         with db.transactie(con):
             if actie == "csb":
                 kn = str(f.get("korte_naam", "")).strip()
@@ -542,6 +556,13 @@ async def periode(request: Request):
         vereis_orgaan(request, o["id"], "medewerker")
         f = await formulier(request)
         actie = f.get("actie")
+        if actie == "archief":
+            vereis_orgaan(request, o["id"], "beheerder")
+            naar_archief = p["status"] == "actief"
+            register.archiveer(con, pid, naar_archief, g["id"])
+            return terug(f"/periode/{pid}", request, "De zittingsperiode is gearchiveerd. Ze kan nu alleen nog worden bekeken, "
+                         "en worden vernietigd." if naar_archief else "De zittingsperiode is weer actief.")
+        vereis_wijzigbaar(p)
         if actie == "data":
             ev = str(f.get("eerste_vergadering", "")).strip()
             if ev:
@@ -555,11 +576,6 @@ async def periode(request: Request):
         if actie == "benoem_uitslag":
             ids = register.benoem_na_uitslag(con, pid, datum_veld(f, "datum"), g["id"])
             return terug(f"/periode/{pid}", request, f"{len(ids)} benoemingen vastgelegd. Maak nu de kennisgevingen.")
-        if actie == "archief":
-            vereis_orgaan(request, o["id"], "beheerder")
-            con.execute("UPDATE periode SET status=CASE status WHEN 'actief' THEN 'archief' ELSE 'actief' END WHERE id=?", (pid,))
-            db.log(con, g["id"], pid, "status periode gewijzigd")
-            return terug(f"/periode/{pid}", request, "Opgeslagen.")
         raise HTTPException(400)
     lijsten = con.execute("SELECT * FROM lijst WHERE periode_id=? ORDER BY nr", (pid,)).fetchall()
     per_lijst = {l["id"]: con.execute("SELECT * FROM kandidaat WHERE lijst_id=? ORDER BY rang", (l["id"],)).fetchall() for l in lijsten}
@@ -575,7 +591,18 @@ async def periode(request: Request):
     heeft_uitslag_benoemingen = con.execute("SELECT 1 FROM benoeming WHERE periode_id=? AND soort='uitslag'", (pid,)).fetchone() is not None
     return render(request, "periode.html", con, p=p, o=o, rol=rol, lijsten=lijsten, per_lijst=per_lijst, benoemingen=benoemingen,
                   vacatures=vacatures, bestanden=bestanden, adres_ids=adres_ids, documenten=docs, heeft_uitslag=heeft_uitslag_benoemingen,
-                  mag=lambda m: auth.mag(rol, m), hash_groepen=eml.hash_groepen)
+                  mag=mag_fn(rol, p), is_beheerder=auth.mag(rol, "beheerder"), hash_groepen=eml.hash_groepen)
+
+
+@met_login
+async def vernietigen(request: Request):
+    con, g = request.state.con, request.state.g
+    pid = int(request.path_params["id"])
+    p, o, rol = periode_en_orgaan(request, pid, "beheerder")
+    f = await formulier(request)
+    register.vernietig_periode(con, pid, str(f.get("bevestiging", "")), g["id"])
+    return terug(f"/orgaan/{o['id']}", request, f"De zittingsperiode {p['verkiezing_id']} is vernietigd, met alle kandidaten, "
+                 "adressen, benoemingen, documenten, bestanden en logregels.")
 
 
 @met_login
@@ -588,6 +615,7 @@ async def kandidaat(request: Request):
     p, o, rol = periode_en_orgaan(request, k["periode_id"])
     if request.method == "POST":
         vereis_orgaan(request, o["id"], "medewerker")
+        vereis_wijzigbaar(p)
         f = await formulier(request)
         actie = f.get("actie")
         if actie == "adres":
@@ -619,7 +647,7 @@ async def kandidaat(request: Request):
     docs = con.execute("SELECT d.id, d.titel, d.op, d.pdf IS NOT NULL AS heeft_pdf, d.benoeming_id FROM document d "
                        "JOIN benoeming b ON b.id=d.benoeming_id WHERE b.kandidaat_id=? ORDER BY d.id DESC", (kid,)).fetchall()
     return render(request, "kandidaat.html", con, k=k, l=l, p=p, o=o, rol=rol, adressen=adressen, benoemingen=benoemingen,
-                  docs=docs, mag=lambda m: auth.mag(rol, m), regels=lambda a: register.adres_regels(a),
+                  docs=docs, mag=mag_fn(rol, p), regels=lambda a: register.adres_regels(a),
                   besluit=lambda bid: brieven.besluitsjabloon(con, bid), LANDEN=register.LANDEN)
 
 
@@ -631,6 +659,7 @@ async def benoeming(request: Request):
     if b is None:
         raise HTTPException(404)
     p, o, rol = periode_en_orgaan(request, b["periode_id"], "medewerker")
+    vereis_wijzigbaar(p)
     f = await formulier(request)
     actie = str(f.get("actie"))
     if actie in ("aangenomen", "niet_aangenomen", "toegelaten", "niet_toegelaten"):
@@ -656,6 +685,7 @@ async def alle_kennisgevingen(request: Request):
     con, g = request.state.con, request.state.g
     pid = int(request.path_params["id"])
     p, o, rol = periode_en_orgaan(request, pid, "medewerker")
+    vereis_wijzigbaar(p)
     await formulier(request)
     gemaakt, overgeslagen = 0, []
     for b in con.execute("SELECT b.* FROM benoeming b WHERE b.periode_id=? AND b.soort='uitslag'", (pid,)).fetchall():
@@ -683,6 +713,7 @@ async def vacature(request: Request):
     p, o, rol = periode_en_orgaan(request, v["periode_id"])
     if request.method == "POST":
         vereis_orgaan(request, o["id"], "medewerker")
+        vereis_wijzigbaar(p)
         f = await formulier(request)
         bid = register.benoem_opvolger(con, vid, datum_veld(f, "datum"), g["id"])
         b = con.execute("SELECT kandidaat_id FROM benoeming WHERE id=?", (bid,)).fetchone()
@@ -695,7 +726,7 @@ async def vacature(request: Request):
     termijn_csb = register.plus_dagen(v["datum"], register.TERMIJN_CSB_BENOEMEN)
     return render(request, "vacature.html", con, v=v, p=p, o=o, rol=rol, weg=weg, l=l, opv=opv, uit=uit, melding=melding,
                   benoemd=benoemd, termijn_csb=termijn_csb, termijn=register.termijn_voor(bool(v["na_eerste_vergadering"])),
-                  mag=lambda m: auth.mag(rol, m))
+                  mag=mag_fn(rol, p))
 
 
 @met_login
@@ -827,6 +858,7 @@ def maak_app():
         Route("/periode/{id:int}", periode, methods=["GET", "POST"]),
         Route("/periode/{id:int}/kennisgevingen", alle_kennisgevingen, methods=["POST"]),
         Route("/periode/{id:int}/logboek", logboek),
+        Route("/periode/{id:int}/vernietigen", vernietigen, methods=["POST"]),
         Route("/kandidaat/{id:int}", kandidaat, methods=["GET", "POST"]),
         Route("/benoeming/{id:int}", benoeming, methods=["POST"]),
         Route("/vacature/{id:int}", vacature, methods=["GET", "POST"]),

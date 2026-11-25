@@ -18,7 +18,7 @@
     <a class="knop" href="{{ P }}/orgaan/{{ k.o.id }}">Naar het orgaan</a>
   {% else %}
     <div class="feiten">
-      <div><small>Verkiezing</small><strong><a href="{{ P }}/periode/{{ k.p.id }}">{{ k.p.verkiezing_id }}</a></strong></div>
+      <div><small>Verkiezing</small><strong><a href="{{ P }}/periode/{{ k.p.id }}">{{ k.p.verkiezing_id }}</a>{% if k.p.voorbeeld %} <span class="label">voorbeeld</span>{% endif %}</strong></div>
       <div><small>Leden</small><strong>{{ k.leden }} / {{ k.p.zetels }}</strong></div>
       <div><small>Open benoemingen</small><strong>{{ k.benoemingen|length }}</strong></div>
       <div><small>Open plaatsen</small><strong>{{ k.vacatures|length }}</strong></div>

@@ -221,9 +221,12 @@ def main():
         "Totaaltelling_GR2026_Juinen.eml.xml": t510d(lijst, kand),
         "Uitslag_GR2026_Juinen.eml.xml": u520(lijst, kand, z),
     }
-    for n, x in files.items():
-        with open(os.path.join(HIER, n), "w", encoding="utf-8") as f:
-            f.write(x)
+    # testdata/ voor de tests, app/voorbeeld/ voor de knop "Voorbeeld Juinen laden" in de app
+    for map_ in (HIER, os.path.join(os.path.dirname(HIER), "app", "voorbeeld")):
+        os.makedirs(map_, exist_ok=True)
+        for n, x in files.items():
+            with open(os.path.join(map_, n), "w", encoding="utf-8") as f:
+                f.write(x)
     print("zetels:", z)
 
 
