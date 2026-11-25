@@ -145,6 +145,31 @@ Met vriendelijke groet,
 }
 
 # Fictieve waarden voor het voorbeeld in de editor.
+STANDAARD["verklaring_w2"] = {
+    "titel": "Verklaring dat kandidaat niet in aanmerking wil komen voor benoeming (model W 2)",
+    "ontvanger": "geen",
+    "tekst": """# Verklaring dat kandidaat niet in aanmerking wil komen voor benoeming
+*Model W 2 · artikel W 2 van de Kieswet*
+Met dit formulier verklaart u dat u niet voor benoeming in aanmerking wilt komen. U kunt deze verklaring te allen tijde afleggen of weer intrekken.
+## 1. Benoeming
+Het gaat om de benoeming als lid van **{{orgaan_naam}}**.
+## 2. Verklaring en ondertekening
+Ik verklaar dat ik niet voor benoeming in aanmerking wil komen:
+[ ] voor de vervulling van alle plaatsen die gedurende deze zittingsperiode van het vertegenwoordigend orgaan openvallen op of worden toegewezen aan **{{lijst_naam}}** (lijst {{lijst_nr}});
+[ ] uitsluitend voor de vervulling van de plaats van **{{voormalig_lid}}**.
+Kruis één mogelijkheid aan.
+Naam: {{kandidaat_achternaam}}
+Voorletters: {{kandidaat_voorletters}}
+Woonplaats: {{kandidaat_woonplaats}}
+Datum: ......................................................
+Handtekening:
+ 
+ 
+......................................................
+## Terugsturen
+Stuur de ondertekende verklaring aan {{csb_naam}}, {{csb_adres_regel}}. Vermeld het kenmerk {{kenmerk}}.""",
+}
+
 VOORBEELDWAARDEN = {
     "csb_naam": "Centraal stembureau voor de verkiezing van de gemeenteraad van Juinen",
     "csb_adres": "Postbus 1\n9100 AA Juinen", "csb_plaats": "Juinen", "voorzitter": "J.A. Voorbeeld",
@@ -165,6 +190,8 @@ VOORBEELDWAARDEN = {
     "vervangen_naam": "M. Veltkamp", "vervangen_woonplaats": "Juinen", "tijdelijk_reden": "ziekte",
     "tijdelijk_ingang": "11 juni 2026", "vervanging_einde": "1 oktober 2026", "tijdelijk_zin_orgaan": "",
     "benoeming_datum": "12 juni 2026",
+    "kandidaat_voorletters": "A.", "kandidaat_achternaam": "Brinkhorst", "voormalig_lid": "S. Teeuwsen",
+    "csb_adres_regel": "Postbus 1, 9100 AA Juinen",
 }
 
 # ------------------------------------------------------------------ naar Word

@@ -169,12 +169,12 @@ def voeg_pdfs_samen(pdfs: list[bytes]) -> bytes:
 
 
 VELDGROEPEN = [
-    ("Centraal stembureau", ["csb_naam", "csb_adres", "csb_plaats", "voorzitter", "kenmerk", "datum"]),
+    ("Centraal stembureau", ["csb_naam", "csb_adres", "csb_adres_regel", "csb_plaats", "voorzitter", "kenmerk", "datum"]),
     ("Orgaan en verkiezing", ["orgaan_naam", "orgaan_voorzitter", "orgaan_adres", "verkiezing_naam", "verkiezingsdatum"]),
     ("Brief", ["adresblok", "aanhef", "onderwerp", "gemachtigde_zin"]),
-    ("Benoemde", ["kandidaat_naam", "kandidaat_woonplaats", "lijst_nr", "lijst_naam", "benoeming_datum",
+    ("Benoemde", ["kandidaat_naam", "kandidaat_voorletters", "kandidaat_achternaam", "kandidaat_woonplaats", "lijst_nr", "lijst_naam", "benoeming_datum",
                   "uiterste_datum", "termijn_dagen", "reden_benoeming", "aanleiding"]),
-    ("Opengevallen plaats", ["vertrokken_naam", "vertrokken_woonplaats", "vacature_reden", "vacature_datum",
+    ("Opengevallen plaats", ["vertrokken_naam", "voormalig_lid", "vertrokken_woonplaats", "vacature_reden", "vacature_datum",
                              "kop_uitgesloten", "tekstblok_uitgesloten", "bekendmaking"]),
     ("Tijdelijke vervanging", ["vervangen_naam", "vervangen_woonplaats", "tijdelijk_reden", "tijdelijk_ingang",
                                "vervanging_einde", "tijdelijk_zin_orgaan"]),
@@ -186,6 +186,7 @@ def veldenlijst() -> dict:
     return {
         "csb_naam": "Volledige naam van het centraal stembureau",
         "csb_adres": "Adres van het CSB (meerdere regels)",
+        "csb_adres_regel": "Adres van het CSB op één regel",
         "csb_plaats": "Plaats voor de datering",
         "voorzitter": "Naam van de voorzitter van het CSB",
         "orgaan_naam": "Naam van het orgaan, bijv. de gemeenteraad van Juinen",
@@ -202,11 +203,14 @@ def veldenlijst() -> dict:
         "aanhef": "Aanhef van de brief, bijv. Geachte mevrouw Brinkhorst",
         "gemachtigde_zin": "Zin voor een brief aan een gemachtigde (leeg als er geen gemachtigde is)",
         "kandidaat_naam": "Voorletters, tussenvoegsel en achternaam van de benoemde",
+        "kandidaat_voorletters": "Voorletters van de kandidaat",
+        "kandidaat_achternaam": "Tussenvoegsel en achternaam van de kandidaat",
         "kandidaat_woonplaats": "Woonplaats zoals vermeld op de kandidatenlijst",
         "lijst_nr": "Lijstnummer",
         "lijst_naam": "Aanduiding van de lijst (of: blanco)",
         "reden_benoeming": "Zin over de aanleiding van de benoeming",
         "vertrokken_naam": "Naam van wie de plaats openliet (bij een besluit)",
+        "voormalig_lid": "Naam van wie de plaats openliet; leeg is een stippellijn om in te vullen (verklaring W 2)",
         "vertrokken_woonplaats": "Woonplaats van die persoon volgens de kandidatenlijst",
         "vacature_reden": "Bijv. heeft ontslag genomen",
         "vacature_datum": "Datum waarop de plaats openviel, voluit",

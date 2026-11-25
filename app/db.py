@@ -176,6 +176,24 @@ CREATE TABLE IF NOT EXISTS document (
   op TEXT NOT NULL
 );
 
+-- Ondertekende verklaring van een kandidaat dat hij of zij niet in aanmerking wil komen (model W 2).
+CREATE TABLE IF NOT EXISTS verklaring (
+  id INTEGER PRIMARY KEY,
+  periode_id INTEGER NOT NULL REFERENCES periode(id),
+  kandidaat_id INTEGER NOT NULL REFERENCES kandidaat(id),
+  reikwijdte TEXT NOT NULL CHECK (reikwijdte IN ('alle','plaats')),
+  vacature_id INTEGER REFERENCES vacature(id),   -- bij 'plaats': de plaats waarvoor de verklaring geldt
+  datum TEXT NOT NULL,                           -- datum van de verklaring (ondertekening of ontvangst)
+  bestandsnaam TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  sha256 TEXT NOT NULL,
+  inhoud BLOB NOT NULL,
+  toelichting TEXT NOT NULL DEFAULT '',
+  ingetrokken_op TEXT,
+  door INTEGER REFERENCES gebruiker(id),
+  op TEXT NOT NULL
+);
+
 -- Tijdelijk ontslag wegens zwangerschap en bevalling of ziekte (X 10, X 11).
 CREATE TABLE IF NOT EXISTS tijdelijk_ontslag (
   id INTEGER PRIMARY KEY,
@@ -244,6 +262,7 @@ MIGRATIES = [
     ("vacature", "tijdelijk_id", "INTEGER REFERENCES tijdelijk_ontslag(id)"),
     ("vacature", "einddatum", "TEXT NOT NULL DEFAULT ''"),          # bij tijdelijk: einde van de vervanging
     ("kandidaat", "vervanger_van", "INTEGER REFERENCES tijdelijk_ontslag(id)"),  # lid als tijdelijk vervanger
+    ("document", "kandidaat_id", "INTEGER REFERENCES kandidaat(id)"),  # document bij een kandidaat (verklaring W 2)
 ]
 
 

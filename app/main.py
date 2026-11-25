@@ -726,6 +726,25 @@ async def kandidaat(request: Request):
                 return terug(f"/kandidaat/{kid}", request, "Vastgelegd. De tijdelijke vervanging was al afgelopen; er is geen "
                              "plaats te vervullen.")
             return terug(f"/vacature/{vid}", request, "De vacature is vastgelegd. Hieronder staat wie in aanmerking komt.")
+        if actie == "w2_maken":
+            vac = str(f.get("vacature_id", "")).strip()
+            brieven.maak_voor_kandidaat(con, kid, "verklaring_w2", g["id"], int(vac) if vac.isdigit() else None)
+            return terug(f"/kandidaat/{kid}", request, "Het formulier verklaring W 2 is gemaakt. U vindt het onder Documenten.")
+        if actie == "w2_upload":
+            up = f.get("bestand")
+            data = await up.read() if hasattr(up, "read") else b""
+            vac = str(f.get("vacature_id", "")).strip()
+            register.registreer_verklaring(con, kid, str(f.get("reikwijdte", "")), int(vac) if vac.isdigit() else None,
+                                           datum_veld(f, "datum"), getattr(up, "filename", "") or "", data, g["id"],
+                                           str(f.get("toelichting", "")).strip())
+            return terug(f"/kandidaat/{kid}", request, "De ondertekende verklaring W 2 is vastgelegd. Bij de opvolging blijft "
+                         "deze kandidaat nu buiten beschouwing waar de verklaring voor geldt.")
+        if actie == "w2_intrekken":
+            r = con.execute("SELECT * FROM verklaring WHERE id=? AND kandidaat_id=?", (int(f.get("verklaring_id", 0)), kid)).fetchone()
+            if r is None:
+                raise HTTPException(404)
+            register.trek_verklaring_in(con, r["id"], datum_veld(f, "datum"), g["id"], str(f.get("toelichting", "")).strip())
+            return terug(f"/kandidaat/{kid}", request, "De verklaring W 2 is ingetrokken. De kandidaat komt weer in aanmerking.")
         if actie == "tijdelijk_ontslag":
             bev = str(f.get("bevallingsdatum", "")).strip()
             vid = register.verleen_tijdelijk_ontslag(
@@ -738,7 +757,18 @@ async def kandidaat(request: Request):
     adressen = con.execute("SELECT * FROM adres WHERE kandidaat_id=? ORDER BY ingangsdatum DESC, id DESC", (kid,)).fetchall()
     benoemingen = con.execute("SELECT * FROM benoeming WHERE kandidaat_id=? ORDER BY id DESC", (kid,)).fetchall()
     docs = con.execute("SELECT d.id, d.titel, d.op, d.pdf IS NOT NULL AS heeft_pdf, d.benoeming_id FROM document d "
-                       "JOIN benoeming b ON b.id=d.benoeming_id WHERE b.kandidaat_id=? ORDER BY d.id DESC", (kid,)).fetchall()
+                       "LEFT JOIN benoeming b ON b.id=d.benoeming_id WHERE b.kandidaat_id=? OR d.kandidaat_id=? ORDER BY d.id DESC",
+                       (kid, kid)).fetchall()
+    kdocs = [d for d in docs if d["benoeming_id"] is None]
+    verklaringen = con.execute(
+        "SELECT r.id, r.reikwijdte, r.datum, r.bestandsnaam, r.toelichting, r.ingetrokken_op, r.op, g.gebruikersnaam, "
+        "w.voorletters, w.tussenvoegsel, w.achternaam FROM verklaring r LEFT JOIN gebruiker g ON g.id=r.door "
+        "LEFT JOIN vacature v ON v.id=r.vacature_id LEFT JOIN kandidaat w ON w.id=v.kandidaat_id "
+        "WHERE r.kandidaat_id=? ORDER BY r.id DESC", (kid,)).fetchall()
+    plaatsen = con.execute(
+        "SELECT v.id, v.status, v.datum, v.soort, w.voorletters, w.tussenvoegsel, w.achternaam FROM vacature v "
+        "JOIN kandidaat w ON w.id=v.kandidaat_id WHERE v.periode_id=? AND v.lijst_id=? ORDER BY v.status='open' DESC, v.id DESC",
+        (k["periode_id"], k["lijst_id"])).fetchall()
     tijdelijk = con.execute("SELECT * FROM tijdelijk_ontslag WHERE kandidaat_id=? ORDER BY id DESC", (kid,)).fetchall()
     vervangt = None
     if k["vervanger_van"]:
@@ -753,7 +783,8 @@ async def kandidaat(request: Request):
     return render(request, "kandidaat.html", con, eigen=sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]), k=k, l=l, p=p, o=o, rol=rol, adressen=adressen, benoemingen=benoemingen,
                   tijdelijk=tijdelijk, vervangt=vervangt, lopend=lopend, lopend_vac=lopend_vac, lopend_vervanger=lopend_vervanger,
                   tijdelijke_benoeming=tijdelijke_benoeming,
-                  docs=docs, mag=mag_fn(rol, p), regels=lambda a: register.adres_regels(a),
+                  docs=docs, kdocs=kdocs, verklaringen=verklaringen, plaatsen=plaatsen,
+                  mag=mag_fn(rol, p), regels=lambda a: register.adres_regels(a),
                   besluit=lambda bid: brieven.besluitsjabloon(con, bid), LANDEN=register.LANDEN)
 
 
@@ -867,6 +898,18 @@ async def bestand_download(request: Request):
         raise HTTPException(404)
     periode_en_orgaan(request, b["periode_id"])
     return Response(b["inhoud"], media_type="application/xml", headers={"Content-Disposition": f'attachment; filename="{b["naam"]}"'})
+
+
+@met_login
+async def verklaring_download(request: Request):
+    con = request.state.con
+    r = con.execute("SELECT * FROM verklaring WHERE id=?", (int(request.path_params["id"]),)).fetchone()
+    if r is None:
+        raise HTTPException(404)
+    periode_en_orgaan(request, r["periode_id"])
+    naam = r["bestandsnaam"].replace('"', "")
+    return Response(r["inhoud"], media_type=r["mime"],
+                    headers={"Content-Disposition": f'attachment; filename="{naam}"', "X-Content-Type-Options": "nosniff"})
 
 
 # ------------------------------------------------------------------ sjablonen
@@ -1123,6 +1166,7 @@ def maak_app():
         Route("/vacature/{id:int}", vacature, methods=["GET", "POST"]),
         Route("/document/{id:int}.{fmt:str}", document_download),
         Route("/bestand/{id:int}", bestand_download),
+        Route("/verklaring/{id:int}", verklaring_download),
         Route("/sjablonen", sjablonen_overzicht),
         Route("/sjablonen/bewerk", sjabloon_editor, methods=["GET", "POST"]),
         Route("/sjablonen/actie", sjabloon_actie, methods=["POST"]),

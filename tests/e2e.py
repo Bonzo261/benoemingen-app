@@ -318,4 +318,25 @@ h = b.post("/sjablonen/actie", {"niveau": "orgaan:1", "code": "kennisgeving_orga
 check("Versie 1 geldt nu" in melding(h)[1], "oudere versie teruggezet")
 h = b.post("/sjablonen/actie", {"niveau": "orgaan:1", "code": "kennisgeving_orgaan", "actie": "uitzetten"})
 check("uitgezet" in melding(h)[1], "eigen versie uitgezet")
+
+# verklaring W 2: formulier maken, ondertekend uploaden, intrekken
+kw2 = con.execute("SELECT k.id FROM kandidaat k JOIN lijst l ON l.id=k.lijst_id WHERE k.periode_id=1 AND l.nr=1 "
+                  "AND k.status='kandidaat' AND k.gekozen=0 ORDER BY k.rang LIMIT 1").fetchone()[0]
+h = b.get(f"/kandidaat/{kw2}")
+check("Verklaring W 2" in h and 'value="w2_maken"' in h and 'value="w2_upload"' in h, "W 2-blok bij Voor opvolging")
+h = b.post(f"/kandidaat/{kw2}", {"actie": "w2_maken", "vacature_id": ""})
+check("formulier verklaring W 2 is gemaakt" in melding(h)[1] and "Verklaring W 2 –" in h, "formulier W 2 gemaakt en in de documentenlijst")
+did = re.search(r'href="/document/(\d+)\.docx">Word</a>', h).group(1)
+check(b.get(f"/document/{did}.pdf")[:4] == b"%PDF", "formulier W 2 als PDF")
+h = b.upload(f"/kandidaat/{kw2}", {"actie": "w2_upload", "reikwijdte": "alle", "datum": "2026-06-01", "toelichting": "per post"},
+             [("verklaring.txt", b"geen pdf")], veldnaam="bestand")
+check(melding(h)[0] == "fout", "verkeerd bestandstype geweigerd")
+h = b.upload(f"/kandidaat/{kw2}", {"actie": "w2_upload", "reikwijdte": "alle", "datum": "2026-06-01", "toelichting": "per post"},
+             [("ondertekend.pdf", b"%PDF-1.4 test")], veldnaam="bestand")
+check("is vastgelegd" in melding(h)[1] and "ondertekend.pdf" in h and "voor alle plaatsen (W 2, eerste lid, onder f): <b>ja</b>" in h,
+      "ondertekende verklaring geüpload; kandidaat buiten beschouwing")
+rid = re.search(r'href="/verklaring/(\d+)"', h).group(1)
+check(b.get(f"/verklaring/{rid}")[:4] == b"%PDF", "geüploade verklaring te downloaden")
+h = b.post(f"/kandidaat/{kw2}", {"actie": "w2_intrekken", "verklaring_id": rid, "datum": "2026-06-05"})
+check("ingetrokken" in melding(h)[1] and "voor alle plaatsen (W 2, eerste lid, onder f): <b>nee</b>" in h, "verklaring ingetrokken")
 print("Alles goed.")
