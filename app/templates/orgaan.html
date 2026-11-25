@@ -7,7 +7,7 @@
   <h2>Zittingsperiodes</h2>
   <div class="paneel">
   {% for p in periodes %}
-    <p><a href="{{ P }}/periode/{{ p.id }}">{{ p.verkiezing_naam }}</a> <span class="label {{ 'lid' if p.status == 'actief' else '' }}">{{ p.status }}</span><br>
+    <p><a href="{{ P }}/periode/{{ p.id }}">{{ p.verkiezing_naam }}</a> <span class="label {{ 'lid' if p.status == 'actief' else '' }}">{{ p.status }}</span>{% if p.voorbeeld %} <span class="label">voorbeeld</span>{% endif %}<br>
     <span class="dim">{{ p.verkiezing_id }} · stemming {{ p.verkiezingsdatum|kort }} · {{ p.zetels }} zetels</span></p>
   {% else %}<p class="dim">Nog geen uitslag ingelezen.</p>{% endfor %}
   {% if rol in ('medewerker','beheerder') %}<a class="knop primair" href="{{ P }}/orgaan/{{ o.id }}/inlezen">Uitslag inlezen</a>{% endif %}

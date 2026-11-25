@@ -198,11 +198,22 @@ def connect(path: str | None = None) -> sqlite3.Connection:
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
     con.execute("PRAGMA journal_mode = WAL")
+    # Verwijderde gegevens worden overschreven, niet alleen vrijgegeven (nodig bij vernietigen).
+    con.execute("PRAGMA secure_delete = ON")
     return con
+
+
+MIGRATIES = [
+    # (tabel, kolom, definitie): kolommen die later zijn bijgekomen
+    ("periode", "voorbeeld", "INTEGER NOT NULL DEFAULT 0"),   # fictieve voorbeeldverkiezing
+]
 
 
 def init(con: sqlite3.Connection):
     con.executescript(SCHEMA)
+    for tabel, kolom, definitie in MIGRATIES:
+        if kolom not in {r["name"] for r in con.execute(f"PRAGMA table_info({tabel})")}:
+            con.execute(f"ALTER TABLE {tabel} ADD COLUMN {kolom} {definitie}")
 
 
 @contextmanager
