@@ -116,7 +116,31 @@ except urllib.error.HTTPError as e:
 m.get("/orgaan/1/inlezen")
 namen = ["Verkiezingsdefinitie_GR2026_Juinen.eml.xml", "Totaallijsten_GR2026_Juinen.eml.xml", "Kandidatenlijsten_GR2026_Juinen.eml.xml",
          "Totaaltelling_GR2026_Juinen.eml.xml", "Uitslag_GR2026_Juinen.eml.xml"]
-h = m.upload("/orgaan/1/inlezen", {}, [(n, open(os.path.join(TD, n), "rb").read()) for n in namen])
+lees = lambda n: open(os.path.join(TD, n), "rb").read()  # noqa: E731
+# één voor één: eerst alleen de 110a
+h = m.upload("/orgaan/1/inlezen", {}, [(namen[0], lees(namen[0]))])
+token = re.search(r'name="token" value="([^"]+)"', h).group(1)
+check("nog nodig" in h and "Inlezen en zittingsperiode maken" not in h, "alleen 110a: app meldt wat nog nodig is")
+# daarna 230c en 230b, en een verkeerd bestand (110a opnieuw, vervangt de eerste)
+h = m.upload("/orgaan/1/inlezen", {"token": token}, [(namen[1], lees(namen[1])), (namen[2], lees(namen[2]))])
+check(h.count("<b>nog nodig</b>") == 1, "na 230c en 230b: alleen de 510d nog nodig")
+# een losse tekst wordt niet toegevoegd
+h = m.upload("/orgaan/1/inlezen", {"token": token}, [("notitie.xml", b"<geen-eml/>")])
+check("notitie.xml" in h and h.count('value="Weghalen"') == 0 and h.count(">Weghalen<") == 3, "geen EML: niet toegevoegd")
+# 510d en 520 samen in een zip
+import io as _io, zipfile as _zf  # noqa: E401
+buf = _io.BytesIO()
+with _zf.ZipFile(buf, "w") as z:
+    z.writestr("uitslag/" + namen[3], lees(namen[3]))
+    z.writestr("uitslag/" + namen[4], lees(namen[4]))
+    z.writestr("uitslag/leesmij.txt", "x")
+h = m.upload("/orgaan/1/inlezen", {"token": token}, [("uitslag.zip", buf.getvalue())])
+check("<b>nog nodig</b>" not in h and h.count(">Weghalen<") == 5, "zip met 510d en 520 toegevoegd")
+# 520 weghalen en weer toevoegen
+best520 = re.search(r'name="bestand" value="(520__[^"]+)"', h).group(1)
+h = m.post("/orgaan/1/inlezen", {"stap": "verwijder", "token": token, "bestand": best520})
+check(h.count(">Weghalen<") == 4 and "Er is geen 520" in h, "520 weggehaald: zetels met de hand")
+h = m.upload("/orgaan/1/inlezen", {"token": token}, [(namen[4], lees(namen[4]))])
 check("230c" in h and "Inlezen en zittingsperiode maken" in h, "bestanden herkend, klaar om in te lezen")
 check("zonder correspondentieadres" in h, "melding: kandidaat zonder correspondentieadres")
 token = re.search(r'name="token" value="([^"]+)"', h).group(1)
