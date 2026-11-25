@@ -322,7 +322,7 @@ async def beheer(request: Request):
         f = await formulier(request)
         actie = f.get("actie")
         if actie == "voorbeeld":
-            pid = voorbeeld.laad(con, g["id"], f.get("met_benoemingen") == "1")
+            pid = voorbeeld.laad(con, g["id"], f.get("met_benoemingen") == "1", f.get("met_register") == "1")
             return terug(f"/periode/{pid}", request, "Het voorbeeld Juinen is geladen. Alle personen en adressen zijn verzonnen.")
         with db.transactie(con):
             if actie == "csb":
@@ -964,7 +964,7 @@ async def register_overzicht(request: Request):
                   waarschuwingen=request.session.pop("register_waarschuwingen", None), toon=toon, periodes=periodes, ctl=ctl,
                   eisen=aanduidingen.logo_eisen(con, oid), log=log_, json=json, ARTIKEL=aanduidingen.ARTIKEL,
                   WAARBORGSOM=aanduidingen.WAARBORGSOM, SCHRAPGRONDEN=aanduidingen.SCHRAPGRONDEN,
-                  standaard_eisen=aanduidingen.LOGO_STANDAARD)
+                  standaard_eisen=aanduidingen.LOGO_STANDAARD, is_voorbeeld=voorbeeld.is_voorbeeld_orgaan(con, oid))
 
 
 @met_login
@@ -1104,6 +1104,32 @@ async def register_voorbeeldbestand(request: Request):
     _register_orgaan(request, int(request.path_params["id"]))
     return Response(aanduidingen.voorbeeld_csv(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="voorbeeld_register_aanduidingen.csv"'})
+
+
+@met_login
+async def register_testbestand(request: Request):
+    _register_orgaan(request, int(request.path_params["id"]))
+    vorm = request.path_params["vorm"]
+    if vorm not in ("csv", "xlsx"):
+        raise HTTPException(404)
+    mime = "text/csv; charset=utf-8" if vorm == "csv" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    return Response(voorbeeld.register_bestand(vorm), media_type=mime,
+                    headers={"Content-Disposition": f'attachment; filename="testregister_aanduidingen_juinen.{vorm}"'})
+
+
+@met_login
+async def register_testgegevens(request: Request):
+    con, g = request.state.con, request.state.g
+    oid = int(request.path_params["id"])
+    _register_orgaan(request, oid, "medewerker")
+    await formulier(request)
+    if not voorbeeld.is_voorbeeld_orgaan(con, oid):
+        raise register.RegisterFout("Testgegevens kunnen alleen in het voorbeeld Juinen worden ingeladen.")
+    uit = voorbeeld.laad_register(con, oid, g["id"])
+    tekst = f"Het testregister van Juinen is ingeladen: {uit['toegevoegd']} registraties"
+    if uit["overgeslagen"]:
+        tekst += f", {len(uit['overgeslagen'])} stonden er al"
+    return terug(f"/orgaan/{oid}/register", request, tekst + ".")
 
 
 @met_login
@@ -1406,6 +1432,8 @@ def maak_app():
         Route("/orgaan/{id:int}/register/inlezen", register_inlezen, methods=["GET", "POST"]),
         Route("/orgaan/{id:int}/register/publicatie", register_publicatie),
         Route("/orgaan/{id:int}/register/voorbeeld.csv", register_voorbeeldbestand),
+        Route("/orgaan/{id:int}/register/testbestand.{vorm:str}", register_testbestand),
+        Route("/orgaan/{id:int}/register/testgegevens", register_testgegevens, methods=["POST"]),
         Route("/aanduiding/{id:int}", aanduiding_bewerk, methods=["GET", "POST"]),
         Route("/aanduiding/{id:int}/logo", aanduiding_logo),
         Route("/aanduiding/{id:int}/besluit", aanduiding_besluit),

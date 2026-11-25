@@ -4,6 +4,17 @@
 <h1>Register van aanduidingen</h1>
 <p class="hint">{{ o.csb_naam }} houdt dit register bij voor de verkiezing van de leden van {{ o.naam }}{% if ARTIKEL.get(o.soort) %} ({{ ARTIKEL[o.soort] }} van de Kieswet){% endif %}.
   Besluiten over registratie en schrapping worden bekendgemaakt; het register zelf hoeft niet te worden gepubliceerd, maar dat mag wel.</p>
+{% if is_voorbeeld %}
+<div class="paneel">
+  <h3>Testgegevens Juinen</h3>
+  <p class="hint">Een fictief register met zeven aanduidingen. Samen met de verkiezing GR 2026 van Juinen laat het elke uitkomst van de controle zien: meegedaan, niet meegedaan (advies schrappen), verzoek te laat, een eerder geschrapte partij, een logo dat voldoet en een logo dat een waarschuwing geeft. Nieuwe Koers staat er bewust niet in.</p>
+  <div class="regel">
+    {% if rol in ('medewerker', 'beheerder') %}<form method="post" action="{{ P }}/orgaan/{{ o.id }}/register/testgegevens"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="primair" type="submit">Testregister inladen</button></form>{% endif %}
+    <span class="hint">of zelf inlezen met</span>
+    <a href="{{ P }}/orgaan/{{ o.id }}/register/testbestand.xlsx">testbestand Excel</a> · <a href="{{ P }}/orgaan/{{ o.id }}/register/testbestand.csv">CSV</a>
+  </div>
+</div>
+{% endif %}
 {% if waarschuwingen %}<div class="paneel"><h3>Waarschuwingen bij het inlezen</h3><ul class="meldingen">{% for w in waarschuwingen %}<li class="let_op">{{ w }}</li>{% endfor %}</ul></div>{% endif %}
 
 {% if ctl %}

@@ -366,7 +366,7 @@ def controle(con, periode_id: int) -> dict:
             gebruikte.update(l[0] for l in deel)
         elif uiterste and datum and datum > uiterste:
             r["soort"] = "te_laat"
-            r["advies"] = (f"Het verzoek kwam na de uiterste dag ({uiterste}) binnen en gold daarom nog niet voor deze verkiezing. "
+            r["advies"] = (f"Het verzoek kwam na de uiterste dag ({uiterste[8:10]}-{uiterste[5:7]}-{uiterste[:4]}) binnen en gold daarom nog niet voor deze verkiezing. "
                            "Niet schrappen.")
         else:
             r["soort"] = "schrappen"

@@ -137,3 +137,22 @@ def test_registersjablonen_kennen_hun_velden():
     bekend = set(documenten.veldenlijst())
     for code in ("besluit_registratie_aanduiding", "besluit_schrapping_aanduiding"):
         assert set(opmaak.VELD.findall(opmaak.STANDAARD[code]["tekst"])) <= bekend
+
+
+def test_testregister_juinen(con):  # noqa: F811
+    from app import voorbeeld
+
+    kop, _ = A.lees_tabel(voorbeeld.register_bestand("xlsx"), "t.xlsx")
+    assert len(A.raad_toewijzing(kop)) == len(kop)  # alle kolommen herkend
+    uit = voorbeeld.laad_register(con, 1, 1)
+    assert uit["toegevoegd"] == 7 and uit["waarschuwingen"] == []
+    assert voorbeeld.laad_register(con, 1, 1)["toegevoegd"] == 0  # tweede keer: alles overgeslagen
+    pid, _ = importeer(con)
+    soort = {r["a"]["aanduiding"]: r["soort"] for r in A.controle(con, pid)["regels"]}
+    assert soort == {"Lokaal Vooruit": "meegedaan", "Burgerbelang": "meegedaan", "Groen Dichtbij": "meegedaan",
+                     "Juinen Liberaal": "schrappen", "Samen Sterk": "meegedaan", "Dorpsbelangen Juinen": "te_laat"}
+    logos = {r["aanduiding"]: r["logo"] for r in con.execute("SELECT aanduiding, logo FROM aanduiding")}
+    eisen = A.logo_eisen(con, 1)
+    assert A.controleer_logo(logos["Lokaal Vooruit"], eisen)[0] == []
+    assert len(A.controleer_logo(logos["Burgerbelang"], eisen)[0]) >= 3
+    assert con.execute("SELECT status FROM aanduiding WHERE aanduiding='Oude Haven Partij'").fetchone()[0] == "geschrapt"
