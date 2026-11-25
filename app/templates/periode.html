@@ -73,7 +73,7 @@
     <button type="submit" name="bulk" value="status">Status wijzigen</button>
   </div>
   <div class="regel">
-    <label>Document maken <select name="sjabloon">{% for code, t in BULK_SJABLONEN.items() %}<option value="{{ code }}">{{ t }}</option>{% endfor %}</select></label>
+    <label>Document maken <select name="sjabloon">{% for code, t in BULK_SJABLONEN.items() %}<option value="{{ code }}">{{ t }}</option>{% endfor %}{% if eigen %}<optgroup label="Eigen sjablonen">{% for code, r in eigen.items() %}<option value="{{ code }}">{{ r[0] }}</option>{% endfor %}</optgroup>{% endif %}</select></label>
     <button type="submit" name="bulk" value="documenten">Documenten maken</button>
   </div>
   <p class="hint">Bij "toegelaten" moet de benoeming eerst zijn aangenomen. Wie niet in de juiste stap zit, wordt overgeslagen en staat in de melding.</p>

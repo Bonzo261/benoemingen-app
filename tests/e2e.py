@@ -44,13 +44,13 @@ class Browser:
         data = urllib.parse.urlencode({"csrf": self.csrf, **velden}, doseq=True).encode()
         return self._lees(self.op.open(urllib.request.Request(BASE + pad, data=data)))
 
-    def upload(self, pad, velden: dict, bestanden: list):
+    def upload(self, pad, velden: dict, bestanden: list, veldnaam="bestanden"):
         grens = uuid.uuid4().hex
         delen = []
         for k, v in {"csrf": self.csrf, **velden}.items():
             delen.append(f'--{grens}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
         for naam, data in bestanden:
-            delen.append(f'--{grens}\r\nContent-Disposition: form-data; name="bestanden"; filename="{naam}"\r\n'
+            delen.append(f'--{grens}\r\nContent-Disposition: form-data; name="{veldnaam}"; filename="{naam}"\r\n'
                          f'Content-Type: text/xml\r\n\r\n'.encode() + data + b"\r\n")
         body = b"".join(delen) + f"--{grens}--\r\n".encode()
         req = urllib.request.Request(BASE + pad, data=body, headers={"Content-Type": f"multipart/form-data; boundary={grens}"})
@@ -279,4 +279,43 @@ except urllib.error.HTTPError as e:
     check(e.code == 404, "vernietigde periode is weg (404)")
 h = b.get("/periode/1")
 check("23 benoemingen" not in h and "GR2026_Juinen" in h, "de echte periode van CSB Juinen is er nog")
+
+# sjablonen: editor, voorbeeld, opslaan, eigen sjabloon, uploaden, versie terugzetten
+h = b.get("/sjablonen?niveau=orgaan:1")
+check("Kennisgeving van benoeming aan de benoemde" in h and "standaard" in h, "sjablonenoverzicht per orgaan")
+h = b.get("/sjablonen/bewerk?niveau=orgaan:1&code=kennisgeving_benoemde")
+check('data-veld="kandidaat_naam"' in h and "Briefhoofd" in h and "<mark" in h, "editor met veldkiezer, werkbalk en voorbeeld")
+h = b.post("/sjablonen/bewerk", {"niveau": "orgaan:1", "code": "kennisgeving_benoemde", "actie": "voorbeeld",
+                                  "tekst": "Beste {{kandidaat_naam}} {{verzonnen}}"})
+check("onbekend-veld" in h and "Onbekende velden" in h, "voorbeeld toont onbekend veld")
+h = b.post("/sjablonen/bewerk", {"niveau": "orgaan:1", "code": "kennisgeving_benoemde", "actie": "opslaan",
+                                  "tekst": "Beste {{kandidaat_naam}} {{verzonnen}}"})
+check("Niet opgeslagen" in h, "opslaan met onbekend veld geweigerd")
+td = b.post("/sjablonen/bewerk", {"niveau": "orgaan:1", "code": "", "titel": "Uitnodiging beëdiging", "ontvanger": "benoemde",
+                                   "actie": "testdocument", "tekst": "[briefhoofd]\n{{aanhef}},\nWelkom.\n[ondertekening]"})
+check(td[:2] == b"PK", "testdocument als Word")
+h = b.post("/sjablonen/bewerk", {"niveau": "orgaan:1", "code": "", "titel": "Uitnodiging beëdiging", "ontvanger": "benoemde",
+                                  "actie": "opslaan", "tekst": "[briefhoofd]\n{{aanhef}},\nWelkom bij de beëdiging.\n[ondertekening]"})
+check("is opgeslagen" in melding(h)[1] and "eigen_uitnodiging" in h, "eigen sjabloon opgeslagen")
+h = b.get(f"/kandidaat/{kid31}")
+check("Eigen sjablonen" in h and "Uitnodiging beëdiging" in h, "eigen sjabloon te kiezen bij de kandidaat")
+code = re.search(r'value="(eigen_[a-z0-9_]+)"', h).group(1)
+bid31 = re.search(r'action="/benoeming/(\d+)"', h).group(1)
+h = b.post(f"/benoeming/{bid31}", {"actie": "document", "sjabloon": code})
+check("document is gemaakt" in melding(h)[1], "document uit eigen sjabloon gemaakt")
+w = b.get("/sjablonen/download?code=kennisgeving_orgaan&niveau=orgaan:1")
+check(w[:2] == b"PK", "sjabloon downloaden als Word")
+h = b.upload("/sjablonen/actie", {"niveau": "orgaan:1", "code": "kennisgeving_orgaan", "actie": "upload"},
+             [("geloofsbrief.docx", w)], veldnaam="bestand")
+check("nieuwe versie" in melding(h)[1], "Word-sjabloon geüpload als nieuwe versie")
+h = b.upload("/sjablonen/actie", {"niveau": "orgaan:1", "code": "kennisgeving_orgaan", "actie": "upload"},
+             [("fout.docx", b"geen word")], veldnaam="bestand")
+check("geen Word-bestand" in melding(h)[1], "ongeldig bestand geweigerd")
+b.upload("/sjablonen/actie", {"niveau": "orgaan:1", "code": "kennisgeving_orgaan", "actie": "upload"}, [("g2.docx", w)], veldnaam="bestand")
+h = b.get("/sjablonen?niveau=orgaan:1")
+v1 = re.search(r'name="versie_id" value="(\d+)"', h).group(1)
+h = b.post("/sjablonen/actie", {"niveau": "orgaan:1", "code": "kennisgeving_orgaan", "actie": "activeer", "versie_id": v1})
+check("Versie 1 geldt nu" in melding(h)[1], "oudere versie teruggezet")
+h = b.post("/sjablonen/actie", {"niveau": "orgaan:1", "code": "kennisgeving_orgaan", "actie": "uitzetten"})
+check("uitgezet" in melding(h)[1], "eigen versie uitgezet")
 print("Alles goed.")

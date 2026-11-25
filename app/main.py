@@ -22,7 +22,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
 
-from . import auth, brieven, db, documenten, eml, register, voorbeeld
+from . import auth, brieven, db, documenten, eml, opmaak, register, sjablonen, voorbeeld
 
 HIER = os.path.dirname(__file__)
 
@@ -138,7 +138,7 @@ def met_login(func):
                 return RedirectResponse(u("/inloggen?naar=" + quote(str(request.url.path))), status_code=303)
             request.state.con, request.state.g = con, g
             return await func(request)
-        except (register.RegisterFout, brieven.GeenAdres, ValueError) as e:
+        except (register.RegisterFout, brieven.GeenAdres, sjablonen.SjabloonFout, ValueError) as e:
             ref = request.headers.get("referer") or "/"
             return terug(ref, request, str(e), "fout")
         finally:
@@ -602,7 +602,7 @@ async def periode(request: Request):
     return render(request, "periode.html", con, p=p, o=o, rol=rol, lijsten=lijsten, per_lijst=per_lijst, benoemingen=benoemingen,
                   van_rechtswege=van_rechtswege, vervangingen=vervangingen,
                   laatste=set(request.session.pop("laatste_documenten", [])), BULK_SJABLONEN=brieven.BULK_SJABLONEN,
-                  vacatures=vacatures, bestanden=bestanden, adres_ids=adres_ids, documenten=docs, heeft_uitslag=heeft_uitslag_benoemingen,
+                  eigen=sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]), vacatures=vacatures, bestanden=bestanden, adres_ids=adres_ids, documenten=docs, heeft_uitslag=heeft_uitslag_benoemingen,
                   mag=mag_fn(rol, p), is_beheerder=auth.mag(rol, "beheerder"), hash_groepen=eml.hash_groepen)
 
 
@@ -750,7 +750,7 @@ async def kandidaat(request: Request):
     lopend_vervanger = con.execute("SELECT * FROM kandidaat WHERE vervanger_van=?", (lopend["id"],)).fetchone() if lopend else None
     tijdelijke_benoeming = {r["id"] for r in con.execute(
         "SELECT b.id FROM benoeming b JOIN vacature v ON v.id=b.vacature_id WHERE b.kandidaat_id=? AND v.soort='tijdelijk'", (kid,))}
-    return render(request, "kandidaat.html", con, k=k, l=l, p=p, o=o, rol=rol, adressen=adressen, benoemingen=benoemingen,
+    return render(request, "kandidaat.html", con, eigen=sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]), k=k, l=l, p=p, o=o, rol=rol, adressen=adressen, benoemingen=benoemingen,
                   tijdelijk=tijdelijk, vervangt=vervangt, lopend=lopend, lopend_vac=lopend_vac, lopend_vervanger=lopend_vervanger,
                   tijdelijke_benoeming=tijdelijke_benoeming,
                   docs=docs, mag=mag_fn(rol, p), regels=lambda a: register.adres_regels(a),
@@ -776,7 +776,7 @@ async def benoeming(request: Request):
         return terug(f"/kandidaat/{b['kandidaat_id']}", request, "Vastgelegd.")
     if actie == "document":
         sj = str(f.get("sjabloon"))
-        if sj not in documenten.SJABLONEN:
+        if sj not in documenten.SJABLONEN and sj not in sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]):
             raise HTTPException(400)
         did = brieven.maak(con, bid, sj, g["id"])
         heeft_pdf = con.execute("SELECT pdf IS NOT NULL FROM document WHERE id=?", (did,)).fetchone()[0]
@@ -869,20 +869,164 @@ async def bestand_download(request: Request):
     return Response(b["inhoud"], media_type="application/xml", headers={"Content-Disposition": f'attachment; filename="{b["naam"]}"'})
 
 
+# ------------------------------------------------------------------ sjablonen
+
+def _scopes(con, g):
+    """Niveaus die deze gebruiker kan bekijken: (sleutel, omschrijving, niveau, csb_id, orgaan_id, mag_beheren)."""
+    out = [("installatie", "Hele installatie (alle CSB's)", "installatie", None, None, bool(g["is_appbeheerder"]))]
+    csbs = con.execute("SELECT * FROM csb ORDER BY korte_naam").fetchall()
+    for c in csbs:
+        if g["is_appbeheerder"] or auth.rol_voor_csb(con, g, c["id"]):
+            out.append((f"csb:{c['id']}", f"{c['korte_naam']} – alle organen", "csb", c["id"], None,
+                        sjablonen.mag_beheren(con, g, "csb", c["id"], None)))
+    for o in auth.zichtbare_organen(con, g):
+        out.append((f"orgaan:{o['id']}", f"{o['csb_naam']} – {o['naam']}", "orgaan", o["csb_id"], o["id"],
+                    sjablonen.mag_beheren(con, g, "orgaan", o["csb_id"], o["id"])))
+    return out
+
+
+def _scope(con, g, sleutel):
+    for x in _scopes(con, g):
+        if x[0] == sleutel:
+            return x
+    raise HTTPException(403, "U hebt geen toegang tot dit niveau.")
+
+
+def _vereis_beheer(sc):
+    if not sc[5]:
+        raise HTTPException(403, "Alleen een beheerder van dit niveau kan sjablonen wijzigen.")
+
+
+@met_login
+async def sjablonen_overzicht(request: Request):
+    con, g = request.state.con, request.state.g
+    scopes = _scopes(con, g)
+    sleutel = request.query_params.get("niveau") or next((x[0] for x in scopes if x[5]), scopes[0][0])
+    sc = _scope(con, g, sleutel)
+    _, _, niveau, csb_id, orgaan_id, beheer = sc
+    rijen = []
+    for code in sjablonen.codes(con, csb_id, orgaan_id):
+        e = sjablonen.effectief(con, code, csb_id, orgaan_id)
+        eigen_hier = e["niveau"] == niveau and e["rij"] is not None
+        rijen.append({"code": code, "e": e, "eigen_hier": eigen_hier,
+                      "versies": sjablonen.versies(con, code, niveau, csb_id, orgaan_id) if beheer else []})
+    return render(request, "sjablonen.html", con, scopes=scopes, sc=sc, rijen=rijen, velden=documenten.veldenlijst(),
+                  ONTVANGERS=opmaak.ONTVANGERS)
+
+
+@met_login
+async def sjabloon_editor(request: Request):
+    con, g = request.state.con, request.state.g
+    if request.method == "POST":
+        f = await formulier(request)
+        q = f
+    else:
+        f, q = None, request.query_params
+    sc = _scope(con, g, str(q.get("niveau", "")))
+    _, _, niveau, csb_id, orgaan_id, beheer = sc
+    code = str(q.get("code", "") or "")
+    nieuw = not code
+    melding_editor = None
+    if f is None:
+        if nieuw:
+            titel, ontvanger = "", "benoemde"
+            tekst = ("[briefhoofd]\n{{aanhef}},\n{{gemachtigde_zin}}\nTyp hier de tekst van de brief. Kies rechts een veld om "
+                     "het in te voegen, bijvoorbeeld {{kandidaat_naam}}.\nMet vriendelijke groet,\n[ondertekening]")
+        else:
+            e = sjablonen.effectief(con, code, csb_id, orgaan_id)
+            titel, ontvanger, tekst = e["titel"], e["ontvanger"], e["tekst"]
+            if tekst is None:
+                tekst = opmaak.STANDAARD.get(code, {}).get("tekst", "")
+                melding_editor = ("Het sjabloon dat nu geldt, is als Word-bestand geüpload. De editor begint met de "
+                                  "standaardtekst. Slaat u op, dan vervangt de tekst uit de editor het geüploade bestand.")
+        voorbeeld = opmaak.naar_html(tekst)
+        return render(request, "sjabloon_editor.html", con, sc=sc, code=code, nieuw=nieuw, titel=titel, ontvanger=ontvanger,
+                      tekst=tekst, voorbeeld=voorbeeld, melding_editor=melding_editor, groepen=dict(documenten.VELDGROEPEN),
+                      velden=documenten.veldenlijst(), ONTVANGERS=opmaak.ONTVANGERS, onbekend=[])
+    tekst = str(f.get("tekst", ""))
+    titel = str(f.get("titel", "")).strip()
+    ontvanger = str(f.get("ontvanger", "benoemde"))
+    if code in opmaak.STANDAARD:
+        titel, ontvanger = opmaak.STANDAARD[code]["titel"], opmaak.STANDAARD[code]["ontvanger"]
+    bekend = set(documenten.veldenlijst())
+    onbekend = sorted(v for v in opmaak.VELD.findall(tekst) if v not in bekend)
+    actie = f.get("actie")
+    if actie == "testdocument":
+        docx, _ = documenten.vul(opmaak.naar_docx(tekst), opmaak.VOORBEELDWAARDEN)
+        return Response(docx, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        headers={"Content-Disposition": 'attachment; filename="testdocument.docx"'})
+    if actie == "opslaan":
+        _vereis_beheer(sc)
+        if onbekend:
+            melding_editor = "Niet opgeslagen: onbekende velden " + ", ".join("{{%s}}" % v for v in onbekend) + "."
+        else:
+            if nieuw:
+                code = sjablonen.nieuwe_code(titel)
+                if code in opmaak.STANDAARD or con.execute("SELECT 1 FROM sjabloon WHERE code=?", (code,)).fetchone():
+                    raise register.RegisterFout("Er is al een sjabloon met deze naam. Kies een andere naam.")
+            sjablonen.opslaan(con, code, niveau, csb_id, orgaan_id, titel=titel, ontvanger=ontvanger, bron="editor",
+                              tekst=tekst, gebruiker_id=g["id"])
+            return terug(f"/sjablonen?niveau={quote(sc[0])}", request, f"Sjabloon '{titel}' is opgeslagen voor {sc[1]}.")
+    return render(request, "sjabloon_editor.html", con, sc=sc, code="" if nieuw else code, nieuw=nieuw, titel=titel,
+                  ontvanger=ontvanger, tekst=tekst, voorbeeld=opmaak.naar_html(tekst), melding_editor=melding_editor,
+                  groepen=dict(documenten.VELDGROEPEN), velden=documenten.veldenlijst(), ONTVANGERS=opmaak.ONTVANGERS, onbekend=onbekend)
+
+
+@met_login
+async def sjabloon_actie(request: Request):
+    con, g = request.state.con, request.state.g
+    f = await formulier(request)
+    sc = _scope(con, g, str(f.get("niveau", "")))
+    _vereis_beheer(sc)
+    _, _, niveau, csb_id, orgaan_id, _ = sc
+    code = str(f.get("code", ""))
+    actie = f.get("actie")
+    terugurl = f"/sjablonen?niveau={quote(sc[0])}"
+    if actie == "upload":
+        up = f.get("bestand")
+        data = await up.read() if hasattr(up, "read") else b""
+        if not data:
+            raise register.RegisterFout("Kies een Word-bestand (.docx).")
+        onbekend = sjablonen.controleer_docx(data)
+        e = sjablonen.effectief(con, code, csb_id, orgaan_id)
+        sjablonen.opslaan(con, code, niveau, csb_id, orgaan_id, titel=e["titel"], ontvanger=e["ontvanger"], bron="upload",
+                          docx=data, gebruiker_id=g["id"])
+        tekst = f"Het Word-bestand is opgeslagen als nieuwe versie van '{e['titel']}' voor {sc[1]}."
+        if onbekend:
+            return terug(terugurl, request, tekst + " Let op, deze velden kent de app niet en blijven onveranderd in het "
+                         "document staan: " + ", ".join("{{%s}}" % v for v in onbekend) + ".", "let_op")
+        return terug(terugurl, request, tekst)
+    if actie == "uitzetten":
+        sjablonen.uitzetten(con, code, niveau, csb_id, orgaan_id, g["id"])
+        return terug(terugurl, request, "De eigen versie op dit niveau is uitgezet. Nu geldt weer het niveau erboven of de standaard.")
+    if actie == "activeer":
+        r = con.execute("SELECT * FROM sjabloon WHERE id=?", (int(f.get("versie_id", 0)),)).fetchone()
+        if r is None or r["niveau"] != niveau or (niveau == "csb" and r["csb_id"] != csb_id) or (niveau == "orgaan" and r["orgaan_id"] != orgaan_id):
+            raise HTTPException(404)
+        sjablonen.activeer(con, r["id"], g["id"])
+        return terug(terugurl, request, f"Versie {r['versie']} geldt nu.")
+    raise HTTPException(400)
+
+
 @met_login
 async def sjabloon_download(request: Request):
-    naam = request.path_params["naam"]
-    if naam not in documenten.SJABLONEN:
-        raise HTTPException(404)
-    with open(documenten.sjabloon_pad(naam), "rb") as f:
-        data = f.read()
+    """Het sjabloon dat op een niveau geldt (met de velden nog leeg), of een bepaalde versie."""
+    con, g = request.state.con, request.state.g
+    vid = request.query_params.get("versie")
+    if vid:
+        r = con.execute("SELECT * FROM sjabloon WHERE id=?", (int(vid),)).fetchone()
+        if r is None:
+            raise HTTPException(404)
+        sleutel = "installatie" if r["niveau"] == "installatie" else f"{r['niveau']}:{r['csb_id'] if r['niveau'] == 'csb' else r['orgaan_id']}"
+        _scope(con, g, sleutel)
+        data, naam = r["docx"], f"{r['code']}_v{r['versie']}.docx"
+    else:
+        naam_param = request.path_params.get("naam") or request.query_params.get("code", "")
+        sc = _scope(con, g, request.query_params.get("niveau", "installatie"))
+        e = sjablonen.effectief(con, naam_param, sc[3], sc[4])
+        data, naam = e["docx"], f"{naam_param}.docx"
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                    headers={"Content-Disposition": f'attachment; filename="{naam}.docx"'})
-
-
-@met_login
-async def sjablonen(request: Request):
-    return render(request, "sjablonen.html", request.state.con, velden=documenten.veldenlijst())
+                    headers={"Content-Disposition": f'attachment; filename="{naam}"'})
 
 
 @met_login
@@ -979,7 +1123,10 @@ def maak_app():
         Route("/vacature/{id:int}", vacature, methods=["GET", "POST"]),
         Route("/document/{id:int}.{fmt:str}", document_download),
         Route("/bestand/{id:int}", bestand_download),
-        Route("/sjablonen", sjablonen),
+        Route("/sjablonen", sjablonen_overzicht),
+        Route("/sjablonen/bewerk", sjabloon_editor, methods=["GET", "POST"]),
+        Route("/sjablonen/actie", sjabloon_actie, methods=["POST"]),
+        Route("/sjablonen/download", sjabloon_download),
         Route("/sjablonen/{naam:str}.docx", sjabloon_download),
         Mount("/static", StaticFiles(directory=os.path.join(HIER, "static")), name="static"),
     ]

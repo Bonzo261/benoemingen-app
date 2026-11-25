@@ -1,13 +1,49 @@
 {% extends "base.html" %}{% block titel %}Sjablonen{% endblock %}
 {% block inhoud %}
 <h1>Sjablonen</h1>
-<div class="paneel">
-<p>De app maakt brieven en besluiten uit Word-sjablonen. Download een standaardsjabloon, pas het aan in Word en zet het in de datamap:</p>
-<ul class="mono"><li>&lt;datamap&gt;/sjablonen/&lt;naam&gt;.docx (voor de hele installatie)</li><li>&lt;datamap&gt;/sjablonen/csb_&lt;id&gt;/&lt;naam&gt;.docx (voor één CSB)</li><li>&lt;datamap&gt;/sjablonen/orgaan_&lt;id&gt;/&lt;naam&gt;.docx (voor één orgaan)</li></ul>
-<p class="hint">Het meest specifieke sjabloon wint. Uploaden en versies beheren in de app volgt in fase 2.</p>
-<table><tr><th>Naam</th><th>Omschrijving</th></tr>{% for n, t in SJABLONEN.items() %}<tr><td><a href="{{ P }}/sjablonen/{{ n }}.docx">{{ n }}</a></td><td>{{ t }}</td></tr>{% endfor %}</table>
+<form method="get" class="regel paneel">
+  <label>Niveau <select name="niveau">{% for x in scopes %}<option value="{{ x[0] }}" {% if x[0] == sc[0] %}selected{% endif %}>{{ x[1] }}{% if not x[5] %} (alleen bekijken){% endif %}</option>{% endfor %}</select></label>
+  <button type="submit">Tonen</button>
+  <p class="hint">Een sjabloon van een orgaan gaat voor dat van het CSB, en dat van het CSB voor dat van de hele installatie. Zonder eigen versie geldt de standaardtekst.</p>
+</form>
+{% if sc[5] %}<p><a class="knop primair" href="{{ P }}/sjablonen/bewerk?niveau={{ sc[0]|urlencode }}">Nieuw sjabloon maken</a></p>{% endif %}
+<div class="paneel tabel">
+<table>
+<tr><th>Sjabloon</th><th>Ontvanger</th><th>Geldt nu</th><th>Acties</th></tr>
+{% for r in rijen %}{% set e = r.e %}
+<tr>
+  <td><strong>{{ e.titel }}</strong><div class="hint mono">{{ r.code }}</div></td>
+  <td>{{ ONTVANGERS[e.ontvanger] }}</td>
+  <td>{% if e.niveau == "standaard" %}<span class="label">standaard</span>{% else %}<span class="label {% if r.eigen_hier %}lid{% endif %}">{{ e.niveau }}{% if e.versie %} · v{{ e.versie }}{% endif %}{% if e.bron %} · {{ "editor" if e.bron == "editor" else "Word" }}{% endif %}</span>{% endif %}
+    {% if not r.eigen_hier and e.niveau != "standaard" %}<div class="hint">overgenomen van een hoger niveau</div>{% endif %}</td>
+  <td>
+    <div class="regel">
+      <a class="knop" href="{{ P }}/sjablonen/download?code={{ r.code }}&amp;niveau={{ sc[0]|urlencode }}">Word downloaden</a>
+      {% if sc[5] %}<a class="knop" href="{{ P }}/sjablonen/bewerk?niveau={{ sc[0]|urlencode }}&amp;code={{ r.code }}">Bewerken</a>{% endif %}
+    </div>
+    {% if sc[5] %}
+    <details><summary>Word-bestand uploaden of versies</summary>
+      <form method="post" action="{{ P }}/sjablonen/actie" enctype="multipart/form-data" class="regel">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="niveau" value="{{ sc[0] }}"><input type="hidden" name="code" value="{{ r.code }}">
+        <label>Word-bestand (.docx) <input type="file" name="bestand" accept=".docx" required></label>
+        <button name="actie" value="upload" type="submit">Uploaden als nieuwe versie</button>
+      </form>
+      {% if r.versies %}
+      <table><tr><th>Versie</th><th>Gemaakt</th><th>Door</th><th></th></tr>
+      {% for v in r.versies %}<tr><td>v{{ v.versie }} {% if v.actief %}<span class="label lid">geldt</span>{% endif %}<div class="hint">{{ "editor" if v.bron == "editor" else "Word-bestand" }}</div></td><td>{{ v.op }}</td><td>{{ v.gebruikersnaam or "" }}</td>
+        <td><div class="regel"><a href="{{ P }}/sjablonen/download?versie={{ v.id }}">downloaden</a>
+        {% if not v.actief %}<form method="post" action="{{ P }}/sjablonen/actie"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="niveau" value="{{ sc[0] }}"><input type="hidden" name="code" value="{{ r.code }}"><input type="hidden" name="versie_id" value="{{ v.id }}"><button name="actie" value="activeer" type="submit">Terugzetten</button></form>{% endif %}</div></td></tr>{% endfor %}
+      </table>
+      {% if r.eigen_hier %}<form method="post" action="{{ P }}/sjablonen/actie"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="niveau" value="{{ sc[0] }}"><input type="hidden" name="code" value="{{ r.code }}"><button name="actie" value="uitzetten" type="submit">Eigen versie op dit niveau uitzetten</button></form>{% endif %}
+      {% endif %}
+    </details>
+    {% endif %}
+  </td>
+</tr>
+{% endfor %}
+</table>
 </div>
 <h2>Velden</h2>
-<div class="paneel tabel"><p class="hint">Zet een veld tussen dubbele accolades, bijvoorbeeld <span class="mono">{{ '{{kandidaat_naam}}' }}</span>. Een alinea die alleen uit een leeg veld bestaat, valt weg.</p>
-<table><tr><th>Veld</th><th>Betekenis</th></tr>{% for n, t in velden.items() %}<tr><td class="mono">{{ '{{' ~ n ~ '}}' }}</td><td>{{ t }}</td></tr>{% endfor %}</table></div>
+<details class="paneel tabel"><summary>Alle velden die u in een sjabloon kunt gebruiken</summary><p class="hint">Zet een veld tussen dubbele accolades, bijvoorbeeld <span class="mono">{{ '{{kandidaat_naam}}' }}</span>. Een alinea die alleen uit een leeg veld bestaat, valt weg. In Word zet u het veld liefst in één keer, zonder de opmaak halverwege te wijzigen.</p>
+<table><tr><th>Veld</th><th>Betekenis</th></tr>{% for n, t in velden.items() %}<tr><td class="mono">{{ '{{' ~ n ~ '}}' }}</td><td>{{ t }}</td></tr>{% endfor %}</table></details>
 {% endblock %}

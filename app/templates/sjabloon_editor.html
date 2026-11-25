@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% block titel %}Sjabloon {{ "maken" if nieuw else "bewerken" }}{% endblock %}
+{% block inhoud %}
+<div class="kruimel"><a href="{{ P }}/sjablonen?niveau={{ sc[0]|urlencode }}">Sjablonen</a> › {{ sc[1] }}</div>
+<h1>{{ "Nieuw sjabloon" if nieuw else titel }}</h1>
+{% if melding_editor %}<div class="melding let_op" role="status">{{ melding_editor }}</div>{% endif %}
+{% if onbekend %}<div class="melding fout" role="status">Onbekende velden: {% for v in onbekend %}<span class="mono">{{ '{{' ~ v ~ '}}' }}</span>{% if not loop.last %}, {% endif %}{% endfor %}. Kies een veld uit de lijst rechts.</div>{% endif %}
+{% if not sc[5] %}<div class="melding info" role="status">U kunt dit sjabloon bekijken en testen, maar niet opslaan op dit niveau.</div>{% endif %}
+<form method="post" action="{{ P }}/sjablonen/bewerk" id="editor">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="niveau" value="{{ sc[0] }}"><input type="hidden" name="code" value="{{ code }}">
+<div class="editor-raster">
+<div>
+  {% if nieuw %}
+  <div class="regel paneel">
+    <label>Naam van het sjabloon <input type="text" name="titel" value="{{ titel }}" required placeholder="Uitnodiging beëdiging"></label>
+    <label>Ontvanger <select name="ontvanger">{% for k, t in ONTVANGERS.items() %}<option value="{{ k }}" {% if k == ontvanger %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+  </div>
+  {% else %}<p class="hint">Ontvanger: {{ ONTVANGERS[ontvanger] }}. Bij [briefhoofd] vult de app het adres van deze ontvanger in.</p>{% endif %}
+  <div class="werkbalk" role="toolbar" aria-label="Opmaak">
+    <button type="button" data-omhul="**" title="Vet"><strong>V</strong></button>
+    <button type="button" data-omhul="*" title="Cursief"><em>C</em></button>
+    <button type="button" data-regel="# " title="Kop">Kop</button>
+    <button type="button" data-regel="## " title="Tussenkop">Tussenkop</button>
+    <button type="button" data-regel="- " title="Opsomming">• Opsomming</button>
+    <button type="button" data-regel="[ ] " title="Aankruisvak">☐ Aankruisvak</button>
+    <button type="button" data-blok="[briefhoofd]" title="Afzender, adres, datum, kenmerk en onderwerp">Briefhoofd</button>
+    <button type="button" data-blok="[ondertekening]" title="Ondertekening door de voorzitter">Ondertekening</button>
+    <button type="button" data-blok="---" title="Nieuwe pagina">Nieuwe pagina</button>
+  </div>
+  <label class="verborgen" for="tekst">Tekst van het sjabloon</label>
+  <textarea name="tekst" id="tekst" class="editor-tekst" spellcheck="true">{{ tekst }}</textarea>
+  <p class="hint">Elke regel is een alinea. <span class="mono"># kop</span>, <span class="mono">## tussenkop</span>, <span class="mono">- opsomming</span>, <span class="mono">**vet**</span>, <span class="mono">*cursief*</span>. <span class="mono">---</span> begint een nieuwe pagina.</p>
+  <div class="regel">
+    <button type="submit" name="actie" value="voorbeeld">Voorbeeld bijwerken</button>
+    <button type="submit" name="actie" value="testdocument">Testdocument downloaden (Word)</button>
+    {% if sc[5] %}<button class="primair" type="submit" name="actie" value="opslaan">Opslaan als nieuwe versie</button>{% endif %}
+  </div>
+</div>
+<aside class="paneel veldkiezer">
+  <h3>Veld invoegen</h3>
+  <input type="text" id="veldzoek" placeholder="Zoek een veld" aria-label="Zoek een veld">
+  {% for groep, namen in groepen.items() %}
+  <details {% if loop.first %}open{% endif %}><summary>{{ groep }}</summary>
+    <ul>{% for n in namen %}<li><button type="button" class="veld" data-veld="{{ n }}" title="{{ velden[n] }}"><span class="mono">{{ n }}</span><small>{{ velden[n] }}</small></button></li>{% endfor %}</ul>
+  </details>
+  {% endfor %}
+</aside>
+</div>
+</form>
+<h2>Voorbeeld</h2>
+<p class="hint">Met de gegevens van een voorbeeldkandidaat. Gemarkeerde tekst komt uit een veld.</p>
+<div class="voorbeeldblad">{{ voorbeeld|safe }}</div>
+<script src="{{ P }}/static/editor.js"></script>
+{% endblock %}

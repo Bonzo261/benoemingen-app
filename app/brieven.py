@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from datetime import date
 
-from . import db, documenten, register
+from . import db, documenten, register, sjablonen
 
 
 class GeenAdres(ValueError):
@@ -112,41 +112,43 @@ def adresblok_benoemde(con, k, op_datum: str) -> tuple[str, str, bool]:
     return "\n".join([_naam(k), *regels]), "", False
 
 
+KORTE_TITELS = {"kennisgeving_benoemde": "Kennisgeving benoeming", "kennisgeving_orgaan": "Geloofsbrief",
+                "einde_vervanging": "Einde vervanging"}
+
+
 def maak(con, benoeming_id: int, sjabloon: str, gebruiker_id: int, pdf: bool = True) -> int:
     ctx = context(con, benoeming_id)
     k, o, c, b = ctx["_kandidaat"], ctx["_orgaan"], ctx["_csb"], ctx["_benoeming"]
-    if sjabloon == "kennisgeving_benoemde":
-        blok, zin, gem = adresblok_benoemde(con, k, b["datum"])
-        ctx["adresblok"], ctx["gemachtigde_zin"] = blok, zin
-        ctx["aanhef"] = "Geachte heer, mevrouw" if gem else aanhef(k)
-        titel = f"Kennisgeving benoeming – {ctx['kandidaat_naam']}"
-    elif sjabloon == "kennisgeving_orgaan":
-        if not o["adres"]:
-            raise GeenAdres("Het postadres van het orgaan (griffie) ontbreekt. Vul het in bij de instellingen van het orgaan.")
-        ctx["adresblok"] = "\n".join([ctx["orgaan_voorzitter"][:1].upper() + ctx["orgaan_voorzitter"][1:], o["adres"]])
-        ctx["onderwerp"] = f"Geloofsbrief {ctx['kandidaat_naam']}"
-        ctx["gemachtigde_zin"], ctx["aanhef"] = "", "Geachte voorzitter"
-        titel = f"Geloofsbrief – {ctx['kandidaat_naam']}"
-    elif sjabloon == "einde_vervanging":
-        if not ctx["vervanging_einde"]:
-            raise ValueError("Deze brief hoort bij een benoeming als tijdelijk vervanger.")
-        blok, zin, gem = adresblok_benoemde(con, k, b["datum"])
-        ctx["adresblok"], ctx["gemachtigde_zin"] = blok, zin
-        ctx["aanhef"] = "Geachte heer, mevrouw" if gem else aanhef(k)
+    e = sjablonen.effectief(con, sjabloon, c["id"], o["id"])
+    # controles per standaardsjabloon
+    if sjabloon == "einde_vervanging" and not ctx["vervanging_einde"]:
+        raise ValueError("Deze brief hoort bij een benoeming als tijdelijk vervanger.")
+    if sjabloon.startswith("besluit_") and b["soort"] != "vacature":
+        raise ValueError("Een benoemingsbesluit hoort bij een benoeming in een opengevallen plaats.")
+    if sjabloon == "einde_vervanging":
         ctx["onderwerp"] = "Einde tijdelijke vervanging"
         ctx["datum"] = documenten.lange_datum(date.today().isoformat())
         ctx["benoeming_datum"] = documenten.lange_datum(b["datum"])
-        titel = f"Einde vervanging – {ctx['kandidaat_naam']}"
-    elif sjabloon.startswith("besluit_"):
-        if b["soort"] != "vacature":
-            raise ValueError("Een benoemingsbesluit hoort bij een benoeming in een opengevallen plaats.")
-        ctx["adresblok"] = ctx["gemachtigde_zin"] = ctx["aanhef"] = ""
-        titel = f"{documenten.SJABLONEN[sjabloon].split(' (')[0]} – {ctx['kandidaat_naam']}"
+    if sjabloon.startswith("eigen_"):
+        ctx["onderwerp"] = e["titel"]
+    # adres en aanhef volgen uit de ontvanger van het sjabloon
+    if e["ontvanger"] == "benoemde":
+        blok, zin, gem = adresblok_benoemde(con, k, b["datum"])
+        ctx["adresblok"], ctx["gemachtigde_zin"] = blok, zin
+        ctx["aanhef"] = "Geachte heer, mevrouw" if gem else aanhef(k)
+    elif e["ontvanger"] == "orgaan":
+        if not o["adres"]:
+            raise GeenAdres("Het postadres van het orgaan (griffie) ontbreekt. Vul het in bij de instellingen van het orgaan.")
+        ctx["adresblok"] = "\n".join([ctx["orgaan_voorzitter"][:1].upper() + ctx["orgaan_voorzitter"][1:], o["adres"]])
+        if sjabloon == "kennisgeving_orgaan":
+            ctx["onderwerp"] = f"Geloofsbrief {ctx['kandidaat_naam']}"
+        ctx["gemachtigde_zin"], ctx["aanhef"] = "", "Geachte voorzitter"
     else:
-        raise ValueError("Onbekend sjabloon.")
-    pad = documenten.sjabloon_pad(sjabloon, c["id"], o["id"])
+        ctx["adresblok"] = ctx["gemachtigde_zin"] = ctx["aanhef"] = ""
+    ctx.setdefault("benoeming_datum", documenten.lange_datum(b["datum"]))
+    titel = f"{KORTE_TITELS.get(sjabloon, e['titel'].split(' (')[0])} – {ctx['kandidaat_naam']}"
     velden = {x: y for x, y in ctx.items() if not x.startswith("_")}
-    docx, onbekend = documenten.vul(pad, velden)
+    docx, onbekend = documenten.vul(e["docx"], velden)
     pdfdata = documenten.naar_pdf(docx) if pdf else None
     naam = f"{ctx['kenmerk']}_{sjabloon}"
     with db.transactie(con):
@@ -156,7 +158,8 @@ def maak(con, benoeming_id: int, sjabloon: str, gebruiker_id: int, pdf: bool = T
             (b["periode_id"], benoeming_id, sjabloon, titel, naam, docx, pdfdata, ctx.get("adresblok", ""), gebruiker_id,
              db.nu())).lastrowid
         db.log(con, gebruiker_id, b["periode_id"], "document gemaakt",
-               {"titel": titel, "sjabloon": pad.replace(db.DATA_DIR, "<data>"), "onbekende_velden": onbekend})
+               {"titel": titel, "sjabloon": sjabloon, "bron": f"{e['niveau']} {e['bron']} v{e['versie'] or '-'}",
+                "onbekende_velden": onbekend})
     return did
 
 
@@ -180,7 +183,7 @@ BULK_SJABLONEN = {
 
 def maak_bulk(con, benoeming_ids: list[int], keuze: str, gebruiker_id: int, pdf: bool = True):
     """Maakt voor elke benoeming het gekozen document. Geeft (document-ids, [reden waarom overgeslagen])."""
-    if keuze not in BULK_SJABLONEN:
+    if keuze not in BULK_SJABLONEN and not keuze.startswith("eigen_"):
         raise ValueError("Kies welk document u wilt maken.")
     gemaakt, overgeslagen = [], []
     for bid in benoeming_ids:
