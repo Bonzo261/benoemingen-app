@@ -90,6 +90,12 @@ systemctl daemon-reload && systemctl enable --now benoemingen
 
 De gegevens staan dan in `/var/lib/benoemingen`.
 
+## Voorbeeld, archiveren en vernietigen
+
+- **Voorbeeld Juinen:** bij **Beheer** laadt de knop *Voorbeeld Juinen laden* de fictieve gemeenteraad van Juinen in een apart CSB "Voorbeeld Juinen", met de termijnen vanaf vandaag. Zo kunt u de app en de sjablonen proberen. Documenten krijgen het kenmerk `VOORBEELD-`.
+- **Archiveren:** een beheerder van het orgaan archiveert een afgelopen zittingsperiode onder aan de pagina van de periode. Daarna kan niemand meer iets wijzigen; bekijken en downloaden kan nog wel. Weer actief maken kan ook.
+- **Vernietigen:** alleen een gearchiveerde periode kan worden vernietigd, na het intypen van de verkiezingscode. Alles van die periode wordt verwijderd: kandidaten, adressen, benoemingen, vacatures, documenten, EML-bestanden en logregels. De database overschrijft de verwijderde gegevens (`secure_delete`). In het logboek blijft één regel zonder persoonsgegevens over: welke verkiezing, wanneer en door wie. Back-ups van de datamap die u zelf hebt gemaakt, moet u apart opruimen.
+
 ## Eigen sjablonen
 
 Download bij **Sjablonen** een standaardsjabloon, pas het aan in Word en zet het in de datamap:

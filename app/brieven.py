@@ -57,7 +57,7 @@ def context(con, benoeming_id: int) -> dict:
         "orgaan_adres": o["adres"],
         "verkiezing_naam": p["verkiezing_naam"], "verkiezingsdatum": documenten.lange_datum(p["verkiezingsdatum"]),
         "datum": documenten.lange_datum(b["datum"]), "uiterste_datum": documenten.lange_datum(b["uiterste_datum"]),
-        "termijn_dagen": b["termijn_dagen"], "kenmerk": f"{p['verkiezing_id']}-B{b['id']:04d}",
+        "termijn_dagen": b["termijn_dagen"], "kenmerk": f"{'VOORBEELD-' if p['voorbeeld'] else ''}{p['verkiezing_id']}-B{b['id']:04d}",
         "kandidaat_naam": _naam(k), "kandidaat_woonplaats": k["woonplaats_kandidatenlijst"],
         "lijst_nr": l["nr"], "lijst_naam": l["naam"] or "blanco",
         "reden_benoeming": reden,

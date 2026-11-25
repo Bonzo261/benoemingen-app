@@ -2,6 +2,7 @@
 {% block inhoud %}
 <div class="kruimel"><a href="{{ P }}/">Overzicht</a> › {{ o.csb_naam }} › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a></div>
 <h1>{{ p.verkiezing_naam }}{% if p.status != 'actief' %} <span class="label">archief</span>{% endif %}</h1>
+{% if p.status != 'actief' %}<div class="melding info">Deze zittingsperiode is gearchiveerd. U kunt alles bekijken en documenten downloaden, maar niets meer wijzigen.</div>{% endif %}
 <div class="feiten">
   <div><small>Verkiezing</small><strong>{{ p.verkiezing_id }}</strong></div>
   <div><small>Stemming</small><strong>{{ p.verkiezingsdatum|kort }}</strong></div>
@@ -81,6 +82,27 @@
 <h2>Ingelezen bestanden</h2>
 <div class="paneel tabel"><table><tr><th>Soort</th><th>Bestand</th><th>SHA-256</th></tr>
 {% for b in bestanden %}<tr><td><span class="label">{{ b.soort }}</span></td><td><a href="{{ P }}/bestand/{{ b.id }}">{{ b.naam }}</a></td><td class="mono">{{ hash_groepen(b.sha256) }}</td></tr>{% endfor %}</table></div>
-<p><a href="{{ P }}/periode/{{ p.id }}/logboek">Logboek</a>
-{% if mag('beheerder') %} · <form method="post" class="regel" ><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="archief"><button class="link" type="submit">{{ 'Naar archief' if p.status == 'actief' else 'Weer actief maken' }}</button></form>{% endif %}</p>
+<p><a href="{{ P }}/periode/{{ p.id }}/logboek">Logboek</a></p>
+
+{% if is_beheerder %}
+<h2>Archiveren en vernietigen</h2>
+<div class="paneel">
+  {% if p.status == 'actief' %}
+  <p>Archiveer de zittingsperiode als ze is afgelopen. Daarna kan niemand meer iets wijzigen; bekijken en downloaden kan nog wel.
+  Pas een gearchiveerde periode kunt u vernietigen.</p>
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="archief">
+    <button type="submit">Archiveren</button></form>
+  {% else %}
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="archief">
+    <button type="submit">Weer actief maken</button></form>
+  <h3 class="fout-tekst">Vernietigen</h3>
+  <p>Vernietigen verwijdert definitief alle gegevens van deze zittingsperiode: kandidaten, adressen, benoemingen, vacatures,
+  documenten, de ingelezen EML-bestanden en het logboek. Dit kan niet ongedaan worden gemaakt. Download eerst wat u wilt
+  bewaren. In het algemene logboek blijft alleen vastgelegd dat {{ p.verkiezing_id }} is vernietigd, wanneer en door wie.</p>
+  <form method="post" action="{{ P }}/periode/{{ p.id }}/vernietigen" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Typ ter bevestiging de verkiezingscode <b>{{ p.verkiezing_id }}</b> <input type="text" name="bevestiging" required autocomplete="off"></label>
+    <button class="primair" type="submit">Definitief vernietigen</button></form>
+  {% endif %}
+</div>
+{% endif %}
 {% endblock %}

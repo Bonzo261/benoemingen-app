@@ -407,3 +407,48 @@ def zet_vlag(con, kandidaat_id: int, vlag: str, waarde: bool, gebruiker_id: int,
         con.execute(f"UPDATE kandidaat SET {vlag}=? WHERE id=?", (1 if waarde else 0, kandidaat_id))
         db.log(con, gebruiker_id, k["periode_id"], f"{vlag} {'aan' if waarde else 'uit'}",
                {"kandidaat": _naam(k), "toelichting": toelichting})
+
+
+# ------------------------------------------------------------------ archiveren en vernietigen
+
+def archiveer(con, pid: int, archief: bool, gebruiker_id: int):
+    with db.transactie(con):
+        con.execute("UPDATE periode SET status=? WHERE id=?", ("archief" if archief else "actief", pid))
+        db.log(con, gebruiker_id, pid, "gearchiveerd" if archief else "weer actief gemaakt")
+
+
+def vernietig_periode(con, pid: int, bevestiging: str, gebruiker_id: int) -> dict:
+    """Verwijdert een gearchiveerde zittingsperiode met alle gegevens, bestanden, documenten en logregels.
+
+    Er blijft één logregel over zonder persoonsgegevens: welke verkiezing, wanneer en door wie.
+    De database overschrijft verwijderde gegevens (secure_delete); daarna wordt het WAL-bestand geleegd.
+    """
+    p = con.execute("SELECT * FROM periode WHERE id=?", (pid,)).fetchone()
+    if p is None:
+        raise RegisterFout("Zittingsperiode niet gevonden.")
+    if p["status"] != "archief":
+        raise RegisterFout("Archiveer de zittingsperiode eerst. Alleen een gearchiveerde periode kan worden vernietigd.")
+    if (bevestiging or "").strip() != p["verkiezing_id"]:
+        raise RegisterFout(f"Typ ter bevestiging precies de verkiezingscode: {p['verkiezing_id']}.")
+    tellingen = {}
+    with db.transactie(con):
+        for tabel, waar in [
+            ("document", "periode_id=?"),
+            ("benoeming", "periode_id=?"),
+            ("vacature", "periode_id=?"),
+            ("adres", "kandidaat_id IN (SELECT id FROM kandidaat WHERE periode_id=?)"),
+            ("kandidaat", "periode_id=?"),
+            ("lijst", "periode_id=?"),
+            ("bestand", "periode_id=?"),
+            ("logboek", "periode_id=?"),
+        ]:
+            if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (tabel,)).fetchone():
+                tellingen[tabel] = con.execute(f"DELETE FROM {tabel} WHERE {waar}", (pid,)).rowcount
+        if con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tijdelijk_ontslag'").fetchone():
+            tellingen["tijdelijk_ontslag"] = con.execute("DELETE FROM tijdelijk_ontslag WHERE periode_id=?", (pid,)).rowcount
+        con.execute("DELETE FROM periode WHERE id=?", (pid,))
+        db.log(con, gebruiker_id, None, "zittingsperiode vernietigd",
+               {"verkiezing": p["verkiezing_id"], "orgaan_id": p["orgaan_id"], "voorbeeld": bool(p["voorbeeld"]),
+                "verwijderd": tellingen})
+    con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    return tellingen

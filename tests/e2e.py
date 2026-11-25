@@ -58,7 +58,7 @@ class Browser:
 
 
 def melding(html):
-    m = re.search(r'<div class="melding (\w+)"[^>]*>(.*?)</div>', html, re.S)
+    m = re.search(r'<div class="melding (\w+)" role="status">(.*?)</div>', html, re.S)
     return (m.group(1), re.sub(r"\s+", " ", m.group(2)).strip()) if m else None
 
 
@@ -221,4 +221,26 @@ except urllib.error.HTTPError as e:
     check(e.code == 400, "formulier zonder geldig CSRF-token geweigerd")
 h = m.get("/periode/1/logboek")
 check("opvolger benoemd" in h and "adres vastgelegd" in h, "logboek bijgehouden")
+# voorbeeld Juinen laden, archiveren en vernietigen (als applicatiebeheerder)
+h = b.post("/beheer", {"actie": "voorbeeld", "met_benoemingen": "1"})
+check("Voorbeeld.</b>" in h and "voorbeeld Juinen is geladen" in h, "voorbeeld Juinen geladen, met melding op de pagina")
+vpid = re.search(r"/periode/(\d+)", b.url).group(1)
+h = b.post(f"/periode/{vpid}/kennisgevingen", {})
+check("45 documenten" in melding(h)[1], "kennisgevingen in het voorbeeld gemaakt")
+h = b.post(f"/periode/{vpid}", {"actie": "archief"})
+check("gearchiveerd" in melding(h)[1] and "Definitief vernietigen" in h and "Benoemingen vastleggen" not in h,
+      "gearchiveerd: alleen bekijken, vernietigen mogelijk")
+h = b.post(f"/periode/{vpid}", {"actie": "data", "eerste_vergadering": "2026-04-01"})
+check("alleen worden bekeken" in melding(h)[1], "wijzigen in een gearchiveerde periode geweigerd")
+h = b.post(f"/periode/{vpid}/vernietigen", {"bevestiging": "fout"})
+check("verkiezingscode" in melding(h)[1], "vernietigen zonder juiste bevestiging geweigerd")
+h = b.post(f"/periode/{vpid}/vernietigen", {"bevestiging": "GR2026_Juinen"})
+check("is vernietigd" in melding(h)[1] and "/orgaan/" in b.url, "voorbeeld vernietigd")
+try:
+    b.get(f"/periode/{vpid}")
+    check(False, "vernietigde periode is weg")
+except urllib.error.HTTPError as e:
+    check(e.code == 404, "vernietigde periode is weg (404)")
+h = b.get("/periode/1")
+check("23 benoemingen" not in h and "GR2026_Juinen" in h, "de echte periode van CSB Juinen is er nog")
 print("Alles goed.")
