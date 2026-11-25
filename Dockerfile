@@ -15,7 +15,11 @@ RUN useradd --create-home --uid 1000 benoemingen \
  && mkdir -p /data && chown benoemingen:benoemingen /data \
  && chmod +x /usr/local/bin/start.sh
 
-ENV BENOEMINGEN_DATA=/data \
+ARG VERSIE=ontwikkel
+ARG BOUWDATUM=""
+ENV BENOEMINGEN_VERSIE=$VERSIE \
+    BENOEMINGEN_BOUWDATUM=$BOUWDATUM \
+    BENOEMINGEN_DATA=/data \
     BENOEMINGEN_PREFIX="" \
     PYTHONUNBUFFERED=1 \
     HOME=/home/benoemingen

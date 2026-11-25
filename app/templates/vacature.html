@@ -35,8 +35,77 @@
       <button class="primair" type="submit">Benoemen</button></form>
     {% endif %}
   </div>
-  {% else %}
-  <div class="melding fout">{{ melding }}</div>
   {% endif %}
+{% endif %}
+
+{% if lu %}{% set ov = lu.besluit %}
+<h2>Lijstuitputting</h2>
+<div class="paneel">
+  <p>Op lijst {{ l.nr }} ({{ l.naam or 'blanco' }}) komt niemand meer voor benoeming in aanmerking.</p>
+  <p>{{ lu.toelichting }}</p>
+  {% if lu.rijen and lu.kiesdeler %}
+  <div class="tabel"><table class="berekening">
+    <tr><th>Lijst</th><th class="num">Stemcijfer</th><th class="num">Zetels nu</th><th class="num">Volle zetels</th><th class="num">Overschot</th><th>≥ 75% kiesdeler</th><th>Restzetel op overschot gehad</th><th class="num">Gemiddelde bij extra zetel</th><th>Eerste kandidaat die in aanmerking komt</th></tr>
+    {% for r in lu.rijen %}
+    <tr class="{% if lu.winnaar and r.lijst.id == lu.winnaar.lijst.id %}gekozen{% elif r in lu.gelijk %}gelijk{% elif r.uitgeput or not r.in_aanmerking %}dim{% endif %}">
+      <td>{{ r.lijst.nr }}. {{ r.lijst.naam or 'blanco' }}{% if r.uitgeput %} <span class="label niet_aangenomen">uitgeput</span>{% endif %}</td>
+      <td class="num">{{ r.stemmen }}</td><td class="num">{{ r.zetels_nu }}</td><td class="num">{{ r.volle }}</td>
+      <td class="num">{{ ('%.2f'|format(r.overschot|float))|replace('.', ',') }}</td>
+      <td>{{ 'ja' if r.drempel else 'nee' }}</td><td>{{ 'ja' if r.rest_overschot else 'nee' }}</td>
+      <td class="num">{{ ('%.2f'|format(r.gemiddelde|float))|replace('.', ',') }}</td>
+      <td>{% if r.kandidaat %}<a href="{{ P }}/kandidaat/{{ r.kandidaat.id }}">{{ knaam(r.kandidaat) }}</a>{% elif not r.uitgeput %}<span class="dim">niemand</span>{% endif %}</td>
+    </tr>{% endfor %}
+  </table></div>
+  <p class="hint">Kiesdeler {{ ('%.2f'|format(lu.kiesdeler|float))|replace('.', ',') }} ({{ p.zetels }} zetels). De berekening gaat uit van de stemcijfers en de zetelverdeling bij de uitslag, met eerdere overgangen in deze periode. Het is een voorstel: het centraal stembureau beslist. Controleer bij een bijzondere zetelverdeling (bijvoorbeeld een absolute meerderheid, artikel P 9) de berekening zelf.</p>
+  {% endif %}
+
+  {% if v.status == 'open' and mag('medewerker') %}
+    {% if lu.methode == 'w4_lid2' %}
+      <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="geen_opvolger">
+        <label>Datum besluit <input type="date" name="datum" value="{{ vandaag() }}" required></label>
+        <label>Toelichting (niet verplicht) <input type="text" name="toelichting"></label>
+        <button class="primair" type="submit">Besluiten dat geen opvolger kan worden benoemd (W 4, tweede lid)</button></form>
+    {% elif lu.gelijk and not ov %}
+      <h3>Loting (artikel W 5)</h3>
+      <p>De lijsten {% for r in lu.gelijk %}{{ r.lijst.nr }} ({{ r.lijst.naam }}){% if not loop.last %} en {% endif %}{% endfor %} staan gelijk. Het lot beslist in een openbare zitting van het centraal stembureau. Leg daarna de uitkomst hier vast.</p>
+      <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="loting">
+        <div class="regel"><label>Datum zitting <input type="date" name="datum" value="{{ vandaag() }}" required></label>
+          <label>Tijd <input type="time" name="tijd"></label></div>
+        <label>Het lot viel op <select name="naar_lijst_id" required><option value="">Kies…</option>{% for r in lu.gelijk %}<option value="{{ r.lijst.id }}">lijst {{ r.lijst.nr }} ({{ r.lijst.naam }})</option>{% endfor %}</select></label>
+        <label>Aanwezige leden van het CSB <input type="text" name="aanwezig" placeholder="namen en functie"></label>
+        <label>Toelichting <input type="text" name="toelichting" placeholder="bijv. wijze van loting"></label>
+        <button class="primair" type="submit">Uitkomst van de loting vastleggen</button></form>
+    {% elif lu.methode in ('w4_lid1', 'handmatig') %}
+      {% set doel = (lu.rijen|selectattr('lijst.id', 'equalto', ov.naar_lijst_id)|first) if ov else lu.winnaar %}
+      {% if doel %}<p><b>De plaats gaat naar lijst {{ doel.lijst.nr }} ({{ doel.lijst.naam }}){% if ov and ov.loting %}, na loting op {{ ov.loting_datum|kort }}{% endif %}.</b>
+        Daar komt <a href="{{ P }}/kandidaat/{{ doel.kandidaat.id }}">{{ knaam(doel.kandidaat) }}</a> te {{ doel.kandidaat.woonplaats_kandidatenlijst }} in aanmerking.</p>{% endif %}
+      <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="benoemen">
+        <label>Datum besluit <input type="date" name="datum" value="{{ vandaag() }}" required></label>
+        {% if not ov %}
+        <details {% if lu.methode == 'handmatig' %}open{% endif %}><summary>Andere lijst kiezen</summary>
+          <label>Lijst <select name="lijst_id"><option value="">{{ 'Kies…' if lu.methode == 'handmatig' else 'volgens de berekening' }}</option>
+            {% for r in lu.rijen if not r.uitgeput and r.kandidaat %}<option value="{{ r.lijst.id }}">lijst {{ r.lijst.nr }} ({{ r.lijst.naam }}) – {{ knaam(r.kandidaat) }}</option>{% endfor %}</select></label>
+          <label>Toelichting (verplicht als u afwijkt van de berekening) <input type="text" name="toelichting_keuze"></label>
+        </details>
+        {% endif %}
+        <button class="primair" type="submit">Plaats toekennen en opvolger benoemen</button></form>
+    {% endif %}
+  {% endif %}
+  {% if ov and not ov.naar_lijst_id %}<p><b>Besloten op {{ ov.besluit_datum|kort }}: geen opvolger (artikel W 4, tweede lid). De plaats blijft onbezet.</b></p>{% endif %}
+
+  {% if ov and mag('medewerker') %}
+  <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="document">
+    <label>Document <select name="sjabloon">
+      {% if not ov.naar_lijst_id %}<option value="besluit_w4">Besluit geen opvolger (model W 4)</option>{% endif %}
+      {% if ov.loting %}<option value="pv_loting_w5">Proces-verbaal loting (W 5)</option>{% endif %}
+    </select></label>
+    {% if not ov.naar_lijst_id or ov.loting %}<button type="submit">Maken</button>{% endif %}</form>
+  {% endif %}
+</div>
+{% endif %}
+{% if vdocs %}
+<h2>Documenten</h2>
+<div class="paneel tabel"><table>{% for d in vdocs %}<tr><td>{{ d.titel }}</td><td>{{ d.op[:10]|kort }}</td>
+  <td><a href="{{ P }}/document/{{ d.id }}.docx">Word</a>{% if d.heeft_pdf %} · <a href="{{ P }}/document/{{ d.id }}.pdf">PDF</a>{% endif %}</td></tr>{% endfor %}</table></div>
 {% endif %}
 {% endblock %}

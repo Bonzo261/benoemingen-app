@@ -176,6 +176,26 @@ CREATE TABLE IF NOT EXISTS document (
   op TEXT NOT NULL
 );
 
+-- Lijstuitputting: de plaats gaat naar een andere lijst (W 4, eerste lid) of blijft onbezet (W 4, tweede lid).
+CREATE TABLE IF NOT EXISTS zetel_overgang (
+  id INTEGER PRIMARY KEY,
+  periode_id INTEGER NOT NULL REFERENCES periode(id),
+  vacature_id INTEGER NOT NULL UNIQUE REFERENCES vacature(id),
+  van_lijst_id INTEGER NOT NULL REFERENCES lijst(id),
+  naar_lijst_id INTEGER REFERENCES lijst(id),       -- NULL: geen opvolger
+  stap TEXT NOT NULL,                               -- overschot, gemiddelde, handmatig, geen
+  berekening TEXT NOT NULL DEFAULT '{}',
+  loting INTEGER NOT NULL DEFAULT 0,
+  loting_datum TEXT NOT NULL DEFAULT '',
+  loting_tijd TEXT NOT NULL DEFAULT '',
+  loting_lijsten TEXT NOT NULL DEFAULT '[]',
+  loting_aanwezig TEXT NOT NULL DEFAULT '',
+  toelichting TEXT NOT NULL DEFAULT '',
+  besluit_datum TEXT NOT NULL DEFAULT '',
+  door INTEGER REFERENCES gebruiker(id),
+  op TEXT NOT NULL
+);
+
 -- Register van aanduidingen (partijnamen) en logo's, per orgaan (artikel G 1, G 2, G 2a of G 3).
 CREATE TABLE IF NOT EXISTS aanduiding (
   id INTEGER PRIMARY KEY,
@@ -317,6 +337,7 @@ MIGRATIES = [
     ("vacature", "einddatum", "TEXT NOT NULL DEFAULT ''"),          # bij tijdelijk: einde van de vervanging
     ("kandidaat", "vervanger_van", "INTEGER REFERENCES tijdelijk_ontslag(id)"),  # lid als tijdelijk vervanger
     ("document", "kandidaat_id", "INTEGER REFERENCES kandidaat(id)"),  # document bij een kandidaat (verklaring W 2)
+    ("document", "vacature_id", "INTEGER REFERENCES vacature(id)"),  # besluit W 4, proces-verbaal loting
 ]
 
 
