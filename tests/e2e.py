@@ -263,6 +263,14 @@ check("Voorbeeld.</b>" in h and "voorbeeld Juinen is geladen" in h, "voorbeeld J
 vpid = re.search(r"/periode/(\d+)", b.url).group(1)
 h = b.post(f"/periode/{vpid}/kennisgevingen", {})
 check("45 documenten" in melding(h)[1], "kennisgevingen in het voorbeeld gemaakt")
+void = con.execute("SELECT orgaan_id FROM periode WHERE id=?", (vpid,)).fetchone()[0]
+h = b.get(f"/orgaan/{void}/register")
+check("Testgegevens Juinen" in h and "testbestand.xlsx" in h, "knop testregister bij het voorbeeld Juinen")
+check(b.get(f"/orgaan/{void}/register/testbestand.xlsx")[:2] == b"PK", "testbestand als Excel")
+h = b.post(f"/orgaan/{void}/register/testgegevens", {})
+check("7 registraties" in melding(h)[1] and "Juinen Liberaal" in h and "niet meegedaan" in h and "gold nog niet" in h,
+      "testregister ingeladen; controle toont schrapadvies en te laat verzoek")
+check("Testgegevens Juinen" not in b.get("/orgaan/1/register"), "geen testknop bij een echt orgaan")
 h = b.post(f"/periode/{vpid}", {"actie": "archief"})
 check("gearchiveerd" in melding(h)[1] and "Definitief vernietigen" in h and "Benoemingen vastleggen" not in h,
       "gearchiveerd: alleen bekijken, vernietigen mogelijk")

@@ -46,9 +46,11 @@
     <p>Laad de fictieve gemeenteraad van Juinen (23 zetels, 5 lijsten) om de app en de sjablonen te proberen. Er komt een
     apart CSB "Voorbeeld Juinen" bij. Alle personen en adressen zijn verzonnen; documenten krijgen het kenmerk VOORBEELD.</p>
     <p class="hint">In het voorbeeld zitten onder meer een kandidaat in België met een gemachtigde, een gekozen kandidaat zonder
-    adres, een adres met twee regels in een andere plaats en een kandidaat die met voorkeurstemmen is gekozen.</p>
+    adres, een adres met twee regels in een andere plaats en een kandidaat die met voorkeurstemmen is gekozen.
+    Het testregister van aanduidingen laat bij het inlezen meteen het advies over schrappen zien.</p>
     <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="voorbeeld">
       <label class="vink"><input type="checkbox" name="met_benoemingen" value="1" checked> Benoemingen na de uitslag meteen vastleggen</label>
+      <label class="vink"><input type="checkbox" name="met_register" value="1" checked> Testregister van aanduidingen inladen</label>
       <button class="primair" type="submit">Voorbeeld Juinen laden</button></form>
     <p class="hint">Opnieuw beginnen? Archiveer en vernietig de voorbeeldperiode, en laad het voorbeeld daarna opnieuw.</p>
   </div>
