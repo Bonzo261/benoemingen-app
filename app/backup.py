@@ -89,7 +89,9 @@ def _tellingen(con) -> dict:
 def maak(con, soort: str = "handmatig", wachtwoord: str = "", doelmap: str | None = None, gebruiker_id=None) -> str:
     """Maakt een back-up in de back-upmap en geeft het pad terug."""
     doelmap = doelmap or map_()
-    os.makedirs(doelmap, exist_ok=True)
+    if not os.path.isdir(doelmap):
+        os.makedirs(doelmap, exist_ok=True)
+        _eigenaar(doelmap)
     nu = datetime.now()
     with tempfile.TemporaryDirectory() as tmp:
         kopie = os.path.join(tmp, "benoemingen.sqlite")
@@ -304,6 +306,9 @@ def automatisch(con, nu: datetime | None = None) -> str | None:
         ruim_op(int(db.instelling(con, "backup_bewaren", STANDAARD["backup_bewaren"])))
         db.zet_instelling(con, "backup_laatste", nu.isoformat(timespec="seconds"))
         db.zet_instelling(con, "backup_laatste_fout", "")
+        from . import extern  # hier, om een kringverwijzing te voorkomen
+
+        extern.na_automatische_backup(con, pad, nu)
         return pad
     except Exception as e:  # noqa: BLE001 - de planner mag niet stoppen
         db.zet_instelling(con, "backup_laatste", nu.isoformat(timespec="seconds"))

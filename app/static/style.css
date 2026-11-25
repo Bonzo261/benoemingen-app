@@ -52,7 +52,7 @@ ul.meldingen li.fout::before{background:var(--bad)} ul.meldingen li.let_op::befo
 .regel{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end;margin:6px 0}
 label{display:grid;gap:3px;font-size:13px;font-weight:600;color:var(--muted)}
 label.vink{display:flex;gap:6px;align-items:center;color:var(--ink);font-weight:500}
-input[type=text],input[type=password],input[type=date],input[type=number],select,textarea{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:7px 9px;min-width:0}
+input[type=text],input[type=password],input[type=url],input[type=time],input[type=date],input[type=number],select,textarea{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:7px 9px;min-width:0}
 textarea{min-height:70px;width:100%}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 input.smal{width:80px}
@@ -122,3 +122,4 @@ table.berekening tr.gekozen td{background:#e6f4ea;font-weight:600}
 table.berekening tr.gelijk td{background:#fff4d6}
 table.berekening tr.dim td{color:var(--muted)}
 footer .versie{display:block;margin-top:4px;opacity:.75}
+.extern-groep[hidden]{display:none}

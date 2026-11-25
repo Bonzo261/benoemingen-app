@@ -1,4 +1,5 @@
-{% extends "base.html" %}{% block titel %}Back-up en herstel{% endblock %}
+{% extends "base.html" %}{% block titel %}Back-up en herstel<script src="{{ P }}/static/extern.js"></script>
+{% endblock %}
 {% block inhoud %}
 <div class="kruimel"><a href="{{ P }}/beheer">Beheer</a></div>
 <h1>Back-up en herstel</h1>
@@ -37,6 +38,7 @@
       <tr><td>{{ b.gemaakt.strftime('%d-%m-%Y %H:%M') }}</td><td>{{ SOORTEN.get(b.soort, b.soort) }}{% if b.versleuteld %} <span class="label">versleuteld</span>{% endif %}</td>
         <td class="num">{{ '%.1f'|format(b.bytes / 1048576) }} MB</td>
         <td><div class="regel"><a href="{{ P }}/beheer/backup/{{ b.naam }}">downloaden</a>
+          {% if ext.ingesteld and b.versleuteld %}<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="extern_upload"><input type="hidden" name="naam" value="{{ b.naam }}"><button class="klein" type="submit">naar externe opslag</button></form>{% endif %}
           <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="verwijderen"><input type="hidden" name="naam" value="{{ b.naam }}"><button class="klein" type="submit">verwijderen</button></form></div></td></tr>
     {% else %}<tr><td colspan="4" class="dim">Nog geen back-ups.</td></tr>{% endfor %}
     </table>
@@ -54,6 +56,86 @@
   <p class="hint">Werkt de app niet meer? Terugzetten kan ook vanaf de opdrachtregel: <span class="mono">docker exec &lt;container&gt; python -m app.backup herstel /data/backups/&lt;bestand&gt; --ja</span></p>
 </div>
 </div>
+
+<h2 id="extern">Externe opslag</h2>
+<div class="paneel">
+  {% if ext.ingesteld %}
+  <p><b>{{ ext.omschrijving }}</b>, map <span class="mono">{{ ext.map }}</span>.
+    Automatisch kopiëren: <b>{{ 'aan' if ext.aan else 'uit' }}</b>.
+    {% if ext.laatste %}Laatste kopie: {{ ext.laatste[:16]|replace('T', ' ') }}.{% endif %}
+    {% if ext.laatste_fout %}<br><span class="fout-tekst">Mislukt: {{ ext.laatste_fout }}</span>{% endif %}</p>
+  {% if ext.aan and not inst.versleuteld %}<div class="melding fout" role="alert">De automatische back-ups zijn niet versleuteld, dus ze gaan niet naar externe opslag. Stel <span class="mono">BENOEMINGEN_BACKUP_WACHTWOORD</span> in.</div>{% endif %}
+  <div class="regel">
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button name="actie" value="extern_test" type="submit">Verbinding testen</button></form>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button name="actie" value="{{ 'extern_uit' if ext.aan else 'extern_aan' }}" type="submit">{{ 'Automatisch kopiëren uitzetten' if ext.aan else 'Automatisch kopiëren aanzetten' }}</button></form>
+    <a class="knop" href="{{ P }}/beheer/backup?extern=1#extern">Back-ups in de externe opslag tonen</a>
+  </div>
+  {% if ext_fout %}<div class="melding fout" role="alert">{{ ext_fout }}</div>{% endif %}
+  {% if ext_lijst is not none %}
+  <div class="tabel"><table><tr><th>Gemaakt</th><th>Soort</th><th class="num">Grootte</th><th></th></tr>
+    {% for b in ext_lijst %}<tr><td>{{ b.gemaakt.strftime('%d-%m-%Y %H:%M') }}</td><td>{{ SOORTEN.get(b.soort, b.soort) }}</td><td class="num">{{ '%.1f'|format(b.bytes / 1048576) }} MB</td>
+      <td><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="extern_ophalen"><input type="hidden" name="naam" value="{{ b.naam }}"><button class="klein" type="submit">ophalen</button></form></td></tr>
+    {% else %}<tr><td colspan="4" class="dim">Nog geen back-ups in de externe opslag.</td></tr>{% endfor %}</table></div>
+  <p class="hint">Ophalen zet de back-up in de lijst hierboven; daarna kunt u hem terugzetten.</p>
+  {% endif %}
+  {% endif %}
+  <details {% if not ext.ingesteld %}open{% endif %}><summary>{{ 'Andere externe opslag instellen' if ext.ingesteld else 'Externe opslag instellen' }}</summary>
+  <p class="hint">Na elke automatische back-up zet de app een kopie in de externe opslag, en ruimt daar dezelfde oude automatische back-ups op als hier. Alleen <b>versleutelde</b> back-ups gaan naar buiten: de opslagdienst kan de inhoud niet lezen. Ga wel na of het bewaren van (versleutelde) persoonsgegevens bij deze dienst past binnen het beleid van uw organisatie. De inloggegevens staan alleen op deze server (<span class="mono">rclone.conf</span> in de datamap), niet in de back-ups.</p>
+  <form method="post" class="stack vol" id="extern-form"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="extern_bewaren">
+    <label>Soort opslag <select name="soort" id="extern-soort" required><option value="">Kies…</option>{% for k, t in EXT_SOORTEN.items() %}<option value="{{ k }}" {% if ext.soort == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+
+    <fieldset class="keuze extern-groep" data-soort="stack"><legend>STACK</legend>
+      <label>Naam van uw STACK (het deel vóór .stackstorage.com) <input type="text" name="stack__stack_naam" placeholder="gemeentejuinen"></label>
+      <div class="regel"><label>Gebruikersnaam <input type="text" name="stack__gebruiker" autocomplete="off"></label>
+        <label>Wachtwoord <input type="password" name="stack__wachtwoord" autocomplete="new-password"></label></div>
+      <p class="hint">Maak in STACK bij voorkeur een apart account of gebruik een app-wachtwoord.</p>
+    </fieldset>
+    <fieldset class="keuze extern-groep" data-soort="webdav"><legend>WebDAV</legend>
+      <label>WebDAV-adres <input type="url" name="webdav__url" placeholder="https://cloud.example.nl/remote.php/dav/files/gebruiker/"></label>
+      <label>Soort server <select name="webdav__vendor"><option value="nextcloud">Nextcloud</option><option value="owncloud">ownCloud</option><option value="sharepoint">SharePoint</option><option value="other">Anders</option></select></label>
+      <div class="regel"><label>Gebruikersnaam <input type="text" name="webdav__gebruiker" autocomplete="off"></label>
+        <label>Wachtwoord of app-wachtwoord <input type="password" name="webdav__wachtwoord" autocomplete="new-password"></label></div>
+    </fieldset>
+    <fieldset class="keuze extern-groep" data-soort="s3"><legend>S3-opslag</legend>
+      <div class="regel"><label>Aanbieder <select name="s3__provider"><option value="AWS">Amazon S3</option><option value="Wasabi">Wasabi</option><option value="Minio">MinIO</option><option value="Scaleway">Scaleway</option><option value="Other">Anders</option></select></label>
+        <label>Bucket <input type="text" name="s3__bucket"></label></div>
+      <div class="regel"><label>Endpoint (niet bij Amazon) <input type="text" name="s3__endpoint" placeholder="https://s3.example.nl"></label>
+        <label>Regio <input type="text" name="s3__regio" placeholder="eu-west-1"></label></div>
+      <div class="regel"><label>Access key <input type="text" name="s3__access_key" autocomplete="off"></label>
+        <label>Secret key <input type="password" name="s3__secret_key" autocomplete="new-password"></label></div>
+    </fieldset>
+    <fieldset class="keuze extern-groep" data-soort="sftp"><legend>SFTP</legend>
+      <div class="regel"><label>Server <input type="text" name="sftp__host"></label><label>Poort <input class="smal" type="number" name="sftp__poort" value="22"></label></div>
+      <div class="regel"><label>Gebruikersnaam <input type="text" name="sftp__gebruiker" autocomplete="off"></label>
+        <label>Wachtwoord <input type="password" name="sftp__wachtwoord" autocomplete="new-password"></label></div>
+    </fieldset>
+    {% for soort, naam in [('drive', 'Google Drive'), ('dropbox', 'Dropbox')] %}
+    <fieldset class="keuze extern-groep" data-soort="{{ soort }}"><legend>{{ naam }}</legend>
+      <p class="hint">{{ naam }} vraagt om inloggen in een browser. Dat doet u eenmalig op uw eigen computer:</p>
+      <ol class="hint"><li>Installeer rclone (rclone.org/downloads).</li>
+        <li>Voer uit: <span class="mono">rclone authorize "{{ soort }}"</span> en log in met het account waar de back-ups moeten komen.</li>
+        <li>Kopieer de regel die begint met <span class="mono">{"access_token"</span> en eindigt met <span class="mono">}</span>, en plak die hieronder.</li></ol>
+      <label>Token <textarea name="{{ soort }}__token" rows="3" spellcheck="false"></textarea></label>
+    </fieldset>
+    {% endfor %}
+    {% for soort in ['onedrive', 'rclone'] %}
+    <fieldset class="keuze extern-groep" data-soort="{{ soort }}"><legend>{{ 'OneDrive / SharePoint' if soort == 'onedrive' else 'Eigen rclone-configuratie' }}</legend>
+      <ol class="hint"><li>Installeer rclone op uw eigen computer (rclone.org/downloads).</li>
+        <li>Voer uit: <span class="mono">rclone config</span>, kies <i>New remote</i>{% if soort == 'onedrive' %}, type <span class="mono">onedrive</span>, log in en kies de juiste OneDrive of SharePoint-bibliotheek{% else %} en volg de stappen voor uw dienst{% endif %}.</li>
+        <li>Voer uit: <span class="mono">rclone config show &lt;naam&gt;</span> en plak de hele uitvoer hieronder (vanaf de regel <span class="mono">[naam]</span>).</li></ol>
+      <label>rclone-configuratie <textarea name="{{ soort }}__config" rows="6" spellcheck="false" class="mono"></textarea></label>
+    </fieldset>
+    {% endfor %}
+    <label>Map in de externe opslag <input type="text" name="map" value="{{ ext.map }}"></label>
+    <label class="vink"><input type="checkbox" name="aan" value="1" checked> Na elke automatische back-up een kopie naar deze opslag</label>
+    <button class="primair" type="submit">Opslaan en verbinding testen</button>
+  </form>
+  {% if ext.ingesteld %}
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="klein" name="actie" value="extern_verwijderen" type="submit">Instellingen voor externe opslag verwijderen</button></form>
+  {% endif %}
+  </details>
+</div>
 <h2>Logboek</h2>
 <div class="paneel tabel"><table>{% for l in log %}<tr><td>{{ l.op[:16] }}</td><td>{{ l.gebruikersnaam or 'systeem' }}</td><td>{{ l.actie }}</td></tr>{% else %}<tr><td class="dim">Nog niets.</td></tr>{% endfor %}</table></div>
+<script src="{{ P }}/static/extern.js"></script>
 {% endblock %}

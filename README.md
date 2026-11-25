@@ -156,6 +156,24 @@ docker exec <container> python -m app.backup lijst
 docker exec -e WW=... <container> python -m app.backup herstel /data/backups/<bestand> --wachtwoord-env WW --ja
 ```
 
+### Externe opslag
+
+Onder **Externe opslag** op dezelfde pagina stelt u een tweede plek in, buiten de server. Na elke automatische back-up zet de app daar een kopie, en ruimt er dezelfde oude automatische back-ups op. Het werkt via rclone, dat in het Docker-image zit (een vaste versie van rclone.org; bij het bouwen worden de handtekening van de ontwikkelaar en de controlesom gecontroleerd, anders stopt de bouw):
+
+| Soort | Wat u nodig hebt |
+|---|---|
+| STACK (TransIP) | de naam van uw STACK, gebruikersnaam en wachtwoord (bij voorkeur een apart account) |
+| WebDAV (Nextcloud, ownCloud, SharePoint) | het WebDAV-adres, gebruikersnaam en (app-)wachtwoord |
+| S3-opslag (Amazon, Wasabi, MinIO, Scaleway) | bucket, endpoint, regio, access key en secret key |
+| SFTP | server, gebruikersnaam en wachtwoord |
+| Google Drive, Dropbox | een token: voer op uw eigen computer `rclone authorize "drive"` (of `"dropbox"`) uit en plak de uitvoer |
+| OneDrive / SharePoint, andere diensten | een rclone-configuratie: maak op uw eigen computer een remote met `rclone config` en plak de uitvoer van `rclone config show <naam>` |
+
+- Alleen **versleutelde** back-ups gaan naar buiten. Stel daarom `BENOEMINGEN_BACKUP_WACHTWOORD` in; zonder wachtwoord meldt de app dat de kopie niet is gemaakt.
+- De inloggegevens staan alleen in `rclone.conf` in de datamap (alleen leesbaar voor de app), niet in de database en niet in de back-ups. Na een herinstallatie stelt u de externe opslag opnieuw in.
+- Met **Back-ups in de externe opslag tonen** ziet u wat er staat; met **ophalen** komt een back-up in de lijst, zodat u hem kunt terugzetten.
+- Ga na of het bewaren van (versleutelde) persoonsgegevens bij de gekozen dienst past binnen het beleid van uw organisatie.
+
 Een back-up bevat persoonsgegevens. Bewaar hem net zo zorgvuldig als de app zelf. Gegevens van een vernietigde zittingsperiode blijven in oudere back-ups staan tot die zijn opgeruimd.
 
 ## Versies

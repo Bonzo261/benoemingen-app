@@ -25,7 +25,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
 
-from . import aanduidingen, auth, backup, brieven, db, documenten, eml, opmaak, register, sjablonen, versie, voorbeeld
+from . import aanduidingen, auth, backup, brieven, db, documenten, eml, extern, opmaak, register, sjablonen, versie, voorbeeld
 
 HIER = os.path.dirname(__file__)
 
@@ -967,6 +967,33 @@ async def backup_pagina(request: Request):
         if actie == "verwijderen":
             backup.verwijder(str(f.get("naam", "")), con, g["id"])
             return terug("/beheer/backup", request, "De back-up is verwijderd.")
+        if actie == "extern_bewaren":
+            soort = str(f.get("soort", ""))
+            velden = {k: f.get(f"{soort}__{k}", "") for k in ("stack_naam", "url", "vendor", "gebruiker", "wachtwoord", "provider", "endpoint",
+                                                  "regio", "access_key", "secret_key", "bucket", "host", "poort", "token", "config")}
+            oms = extern.bewaar(con, soort, velden, str(f.get("map", "")), f.get("aan") == "1", g["id"])
+            try:
+                tekst = extern.test(con)
+                return terug("/beheer/backup", request, f"Externe opslag ingesteld ({oms}). {tekst}")
+            except extern.ExternFout as e:
+                return terug("/beheer/backup", request, f"Externe opslag opgeslagen ({oms}), maar de test mislukte: {e}", "let_op")
+        if actie == "extern_test":
+            return terug("/beheer/backup", request, extern.test(con))
+        if actie in ("extern_aan", "extern_uit"):
+            extern.zet_aan(con, actie == "extern_aan", g["id"])
+            return terug("/beheer/backup", request, "Automatisch kopiëren naar externe opslag staat " +
+                         ("aan." if actie == "extern_aan" else "uit."))
+        if actie == "extern_verwijderen":
+            extern.verwijder_instellingen(con, g["id"])
+            return terug("/beheer/backup", request, "De instellingen voor externe opslag zijn verwijderd. Back-ups die daar al "
+                         "staan, blijven staan.")
+        if actie == "extern_upload":
+            extern.upload(con, backup.pad_van(str(f.get("naam", ""))), g["id"])
+            return terug("/beheer/backup", request, "De back-up is naar de externe opslag gekopieerd.")
+        if actie == "extern_ophalen":
+            pad = extern.haal_op(con, str(f.get("naam", "")), g["id"])
+            return terug("/beheer/backup", request, f"{os.path.basename(pad)} is opgehaald en staat nu in de lijst. U kunt hem "
+                         "terugzetten.")
         if actie == "terugzetten":
             if str(f.get("bevestiging", "")).strip().upper() != "TERUGZETTEN":
                 raise backup.BackupFout("Typ TERUGZETTEN om te bevestigen dat de huidige gegevens worden vervangen.")
@@ -979,7 +1006,14 @@ async def backup_pagina(request: Request):
             request.session.clear()
             return render(request, "backup_teruggezet.html", con, m=m)
         raise HTTPException(400)
+    ext, ext_lijst, ext_fout = extern.instellingen(con), None, None
+    if request.query_params.get("extern") == "1" and ext["ingesteld"]:
+        try:
+            ext_lijst = extern.lijst(con)
+        except extern.ExternFout as e:
+            ext_fout = str(e)
     return render(request, "backup.html", con, lijst=backup.lijst(), inst=backup.instellingen(con), SOORTEN=backup.SOORTEN,
+                  ext=ext, ext_lijst=ext_lijst, ext_fout=ext_fout, EXT_SOORTEN=extern.SOORTEN,
                   log=con.execute("SELECT l.*, g.gebruikersnaam FROM logboek l LEFT JOIN gebruiker g ON g.id=l.gebruiker_id "
                                   "WHERE l.actie LIKE '%back-up%' ORDER BY l.id DESC LIMIT 15").fetchall())
 
