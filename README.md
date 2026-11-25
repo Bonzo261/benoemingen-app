@@ -132,9 +132,37 @@ Komt op de lijst van wie vertrekt niemand meer in aanmerking, dan toont de pagin
 
 Lijstengroepen (W 3) spelen bij een gemeenteraad met één kieskring niet; die komen met andere verkiezingen.
 
-## Versie
+## Back-up en herstel
 
-Onderaan elke pagina staat de versie: de korte commit-hash (gelijk aan de tag op Docker Hub) en de bouwdatum. Zo ziet u na het bijwerken in Plesk of de nieuwe versie draait.
+Bij **Beheer → Back-up en herstel** (alleen de appbeheerder):
+
+- **Back-up maken:** een zip met de hele database (zittingsperioden, documenten, sjablonen, registers, logo's, gebruikers en logboek) en een manifest. Met een wachtwoord (minstens 12 tekens) wordt de back-up versleuteld met AES-256 (`.bcsb`).
+- **Automatische back-up:** elke dag op een in te stellen tijd (standaard 02:30), met een maximaal aantal te bewaren automatische back-ups (standaard 14). Met de hand gemaakte back-ups blijven staan. De eerste automatische back-up komt direct na de eerste start.
+- **Terugzetten:** uit de lijst of door een bestand te uploaden, na bevestiging. De app controleert de back-up (controlesom, database, versie, appbeheerder aanwezig) en maakt eerst een veiligheidsback-up van de huidige stand. Een back-up van een nieuwere versie van de app wordt geweigerd; een oudere wordt na terugzetten bijgewerkt. Daarna moet iedereen opnieuw inloggen.
+
+Instellingen via omgevingsvariabelen:
+
+| Variabele | Betekenis |
+|---|---|
+| `BENOEMINGEN_BACKUP_MAP` | Map voor back-ups (standaard `/data/backups`). Koppel liever een aparte map of schijf, bijvoorbeeld `-v /srv/backups/benoemingen:/backups -e BENOEMINGEN_BACKUP_MAP=/backups`. |
+| `BENOEMINGEN_BACKUP_WACHTWOORD` | Wachtwoord waarmee automatische back-ups worden versleuteld. |
+| `BENOEMINGEN_BACKUP_PLANNER` | `0` zet de automatische back-up in de app uit (bijvoorbeeld als u alleen met cron werkt). |
+
+Vanaf de opdrachtregel, ook als de app niet meer werkt:
+
+```
+docker exec <container> python -m app.backup maak
+docker exec <container> python -m app.backup lijst
+docker exec -e WW=... <container> python -m app.backup herstel /data/backups/<bestand> --wachtwoord-env WW --ja
+```
+
+Een back-up bevat persoonsgegevens. Bewaar hem net zo zorgvuldig als de app zelf. Gegevens van een vernietigde zittingsperiode blijven in oudere back-ups staan tot die zijn opgeruimd.
+
+## Versies
+
+De app heeft een versienummer (`app/versie.py`, nu 1.7.0) en een overzicht van de wijzigingen (`app/WIJZIGINGEN.md`), te zien via de link onderaan elke pagina. Daar staat ook de korte commit-hash en de bouwdatum.
+
+Een nieuwe versie uitbrengen: verhoog het nummer en vul de wijzigingen aan in dezelfde pull request. Zet na het mergen een tag op main (`git tag v1.7.0 && git push origin v1.7.0`); de workflow publiceert het image dan ook als `bonzo261/benoemingen-app:1.7.0`. Zo kunt u in Plesk een vaste versie kiezen in plaats van `latest`.
 
 ## Register van aanduidingen en logo's
 

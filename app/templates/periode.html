@@ -157,6 +157,7 @@
   <p>Vernietigen verwijdert definitief alle gegevens van deze zittingsperiode: kandidaten, adressen, benoemingen, vacatures,
   documenten, de ingelezen EML-bestanden en het logboek. Dit kan niet ongedaan worden gemaakt. Download eerst wat u wilt
   bewaren. In het algemene logboek blijft alleen vastgelegd dat {{ p.verkiezing_id }} is vernietigd, wanneer en door wie.</p>
+  <p class="hint">Let op: back-ups van vóór het vernietigen bevatten de gegevens nog. Automatische back-ups verdwijnen vanzelf na het ingestelde aantal; verwijder met de hand gemaakte back-ups zelf bij Beheer → Back-up en herstel.</p>
   <form method="post" action="{{ P }}/periode/{{ p.id }}/vernietigen" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
     <label>Typ ter bevestiging de verkiezingscode <b>{{ p.verkiezing_id }}</b> <input type="text" name="bevestiging" required autocomplete="off"></label>
     <button class="primair" type="submit">Definitief vernietigen</button></form>

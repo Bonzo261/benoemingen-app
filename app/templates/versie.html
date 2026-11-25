@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block titel %}Versies{% endblock %}
+{% block inhoud %}
+<h1>Versies</h1>
+<p>Deze installatie draait versie <b>{{ VERSIE }}</b>.</p>
+{% for v in versies %}
+<div class="paneel">
+  <h2>{{ v.versie }}{% if v.versie == huidig %} <span class="label lid">deze versie</span>{% endif %}{% if v.datum %} <span class="hint">{{ v.datum }}</span>{% endif %}</h2>
+  <ul>{% for p in v.punten %}<li>{{ p|replace('`', '') }}</li>{% endfor %}</ul>
+</div>
+{% endfor %}
+{% endblock %}
