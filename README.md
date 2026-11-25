@@ -35,7 +35,6 @@ De app is een hulpmiddel. Het CSB blijft verantwoordelijk: controleer elke benoe
 - Alleen de gemeenteraad. PS, AB, TK, EK, EP en kiescolleges volgen in fase 3.
 - Bij lijstuitputting (W 3, W 4) is er geen opvolger: dat volgt in fase 2.
 - Geen loting.
-- Sjablonen uploaden kan niet in de app; dat gaat via de datamap.
 
 ## Starten met Docker
 
@@ -60,7 +59,7 @@ Voor de workflow zijn in GitHub twee secrets nodig: `DOCKERHUB_USERNAME` en `DOC
 
 Ga daarna naar http://127.0.0.1:8000. Bij het eerste bezoek maakt u het account van de applicatiebeheerder. Vervolgens maakt u bij **Beheer** een CSB, een orgaan, gebruikers en rechten aan.
 
-Alle gegevens staan in `./data`: de database, de sessiesleutel en eventuele eigen sjablonen. Maak van die map een back-up.
+Alle gegevens staan in `./data`: de database (met de sjablonen) en de sessiesleutel. Maak van die map een back-up.
 
 **Test zonder HTTPS** (bijvoorbeeld via een open poort, `http://server:8001`)? Zet dan `BENOEMINGEN_HTTPS=0`. Met `1` slaat de browser het sessiecookie over http niet op en werken inloggen en formulieren niet; de app toont dan bovenaan een melding.
 
@@ -112,15 +111,22 @@ Op de pagina van een zittingsperiode heeft elke benoeming een vinkje. Met *alle*
 - **Archiveren:** een beheerder van het orgaan archiveert een afgelopen zittingsperiode onder aan de pagina van de periode. Daarna kan niemand meer iets wijzigen; bekijken en downloaden kan nog wel. Weer actief maken kan ook.
 - **Vernietigen:** alleen een gearchiveerde periode kan worden vernietigd, na het intypen van de verkiezingscode. Alles van die periode wordt verwijderd: kandidaten, adressen, benoemingen, vacatures, documenten, EML-bestanden en logregels. De database overschrijft de verwijderde gegevens (`secure_delete`). In het logboek blijft één regel zonder persoonsgegevens over: welke verkiezing, wanneer en door wie. Back-ups van de datamap die u zelf hebt gemaakt, moet u apart opruimen.
 
-## Eigen sjablonen
+## Sjablonen
 
-Download bij **Sjablonen** een standaardsjabloon, pas het aan in Word en zet het in de datamap:
+Bij **Sjablonen** kiest u eerst het niveau: de hele installatie (alleen de appbeheerder), één CSB of één orgaan. Een sjabloon van een orgaan gaat voor dat van het CSB, en dat van het CSB voor dat van de installatie. Zonder eigen versie geldt de standaardtekst van de app.
 
-- `data/sjablonen/<naam>.docx` geldt voor de hele installatie;
-- `data/sjablonen/csb_<id>/<naam>.docx` geldt voor één CSB;
-- `data/sjablonen/orgaan_<id>/<naam>.docx` geldt voor één orgaan.
+Een sjabloon maakt of wijzigt u op twee manieren:
 
-Het meest specifieke sjabloon wint. Op de pagina Sjablonen staan alle velden. Een alinea die alleen uit een leeg veld bestaat, valt weg.
+- **In de app (sjabloongenerator).** Typ de tekst in de editor. De werkbalk zet een kop, tussenkop, opsomming, aankruisvak, vet of cursief, en voegt het briefhoofd, de ondertekening of een nieuwe pagina in. Rechts kiest u een veld uit een lijst per groep (CSB, orgaan, brief, benoemde, opengevallen plaats, tijdelijke vervanging); het veld komt op de plek van de cursor. *Voorbeeld bijwerken* toont de brief met de gegevens van een voorbeeldkandidaat, *Testdocument downloaden* geeft hetzelfde als Word-bestand. Onbekende velden worden rood gemarkeerd en niet opgeslagen.
+- **In Word.** Download het sjabloon, pas het aan en upload het als nieuwe versie. De app controleert het bestand en meldt velden die zij niet kent.
+
+Met *Nieuw sjabloon maken* voegt u een eigen brief toe, bijvoorbeeld een uitnodiging voor de beëdiging. U kiest de ontvanger: de benoemde (correspondentieadres of gemachtigde), het orgaan (griffie) of geen ontvanger. Een eigen sjabloon staat daarna in de documentkeuze bij de kandidaat en bij de bulkacties.
+
+Elke wijziging is een nieuwe versie. Een oudere versie kunt u terugzetten; *Eigen versie uitzetten* laat weer het niveau erboven gelden. Het logboek houdt bij wie wat heeft gewijzigd.
+
+De opmaak in de editor: elke regel is een alinea; `# kop`, `## tussenkop`, `- opsomming`, `[ ] aankruisvak`, `**vet**`, `*cursief*`, `---` voor een nieuwe pagina, `[briefhoofd]` en `[ondertekening]`. Velden staan tussen dubbele accolades, bijvoorbeeld `{{kandidaat_naam}}`. Een alinea die alleen uit een leeg veld bestaat, valt weg.
+
+Word-bestanden die u in een eerdere versie in de datamap hebt gezet (`data/sjablonen/...`), blijven werken. Een sjabloon in de app gaat daar op hetzelfde niveau voor.
 
 ## Testen
 

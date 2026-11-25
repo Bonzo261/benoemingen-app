@@ -39,6 +39,7 @@
           <option value="kennisgeving_orgaan">{{ SJABLONEN['kennisgeving_orgaan'] }}</option>
           {% set bs = besluit(b.id) %}{% if bs %}<option value="{{ bs }}" selected>{{ SJABLONEN[bs] }}</option>{% endif %}
           {% if b.id in tijdelijke_benoeming %}<option value="einde_vervanging">{{ SJABLONEN['einde_vervanging'] }}</option>{% endif %}
+          {% if eigen %}<optgroup label="Eigen sjablonen">{% for code, r in eigen.items() %}<option value="{{ code }}">{{ r[0] }}</option>{% endfor %}</optgroup>{% endif %}
         </select></label><button type="submit">Maken</button></form>
     {% endif %}
   </div>

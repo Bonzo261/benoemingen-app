@@ -191,6 +191,24 @@ CREATE TABLE IF NOT EXISTS tijdelijk_ontslag (
   op TEXT NOT NULL
 );
 
+-- Sjablonen per installatie, CSB of orgaan, met versies (zie sjablonen.py).
+CREATE TABLE IF NOT EXISTS sjabloon (
+  id INTEGER PRIMARY KEY,
+  code TEXT NOT NULL,
+  titel TEXT NOT NULL,
+  ontvanger TEXT NOT NULL DEFAULT 'geen',   -- benoemde, orgaan, geen
+  niveau TEXT NOT NULL CHECK (niveau IN ('installatie','csb','orgaan')),
+  csb_id INTEGER REFERENCES csb(id) ON DELETE CASCADE,
+  orgaan_id INTEGER REFERENCES orgaan(id) ON DELETE CASCADE,
+  versie INTEGER NOT NULL,
+  bron TEXT NOT NULL CHECK (bron IN ('upload','editor')),
+  tekst TEXT,                     -- bij de editor: de tekst in de eenvoudige opmaak
+  docx BLOB NOT NULL,
+  actief INTEGER NOT NULL DEFAULT 1,
+  door INTEGER REFERENCES gebruiker(id),
+  op TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS logboek (
   id INTEGER PRIMARY KEY,
   gebruiker_id INTEGER REFERENCES gebruiker(id),

@@ -1,0 +1,343 @@
+"""Eenvoudige opmaak voor sjablonen, en de standaardbrieven in die opmaak.
+
+Een sjabloon is gewone tekst. Elke regel is een alinea. Verder:
+
+    # Kop                  grote kop
+    ## Kop                 kleine kop
+    - tekst                opsommingsteken
+    [ ] tekst              keuzevakje (☐), bijvoorbeeld op een antwoordformulier
+    **vet**  *cursief*     binnen een regel
+    ---                    nieuwe pagina
+    [briefhoofd]           naam en adres van het CSB, adres van de ontvanger, datum, kenmerk, onderwerp
+    [ondertekening]        "De voorzitter van het centraal stembureau," met de naam van de voorzitter
+    {{veld}}               wordt bij het maken van het document ingevuld
+
+Een lege regel geeft wat extra ruimte. Een regel die alleen uit een veld bestaat en leeg blijft,
+valt weg (bijvoorbeeld de zin voor een gemachtigde als er geen gemachtigde is).
+"""
+from __future__ import annotations
+
+import html
+import io
+import re
+
+from docx import Document
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt
+
+VELD = re.compile(r"\{\{\s*([a-z0-9_]+)\s*\}\}")
+INLINE = re.compile(r"(\*\*.+?\*\*|\*[^*\s][^*]*?\*)")
+ONTVANGERS = {
+    "benoemde": "De benoemde (correspondentieadres of gemachtigde)",
+    "orgaan": "Het orgaan (griffie)",
+    "geen": "Geen ontvanger (besluit, proces-verbaal)",
+}
+
+# ------------------------------------------------------------------ standaardsjablonen
+
+STANDAARD = {
+    "kennisgeving_benoemde": {
+        "titel": "Kennisgeving van benoeming aan de benoemde (V 1)",
+        "ontvanger": "benoemde",
+        "tekst": """[briefhoofd]
+{{aanhef}},
+{{gemachtigde_zin}}
+{{reden_benoeming}} Ik geef u hierbij kennis van uw benoeming tot lid van {{orgaan_naam}}. U was kandidaat op lijst {{lijst_nr}} ({{lijst_naam}}).
+## Neemt u de benoeming aan?
+Laat dan uiterlijk op {{uiterste_datum}} schriftelijk weten dat u de benoeming aanneemt. Stuur uw bericht aan {{orgaan_voorzitter}}. U hebt hiervoor {{termijn_dagen}} dagen (artikel V 2 van de Kieswet).
+Stuur bij uw bericht mee:
+- een ondertekende verklaring met alle openbare betrekkingen die u bekleedt;
+- een gewaarmerkt uittreksel uit de basisregistratie personen met uw woonplaats, geboortedatum en geboorteplaats, als u niet al lid bent van dit orgaan (artikel V 3 van de Kieswet).
+## Neemt u de benoeming niet aan?
+Laat dit dan binnen dezelfde termijn schriftelijk weten aan de voorzitter van het centraal stembureau.
+Hebt u op {{uiterste_datum}} niets laten weten, dan geldt de benoeming als niet aangenomen (artikel V 2, tweede lid, van de Kieswet).
+Met vriendelijke groet,
+[ondertekening]
+---
+# Antwoordformulier benoeming
+Naam: {{kandidaat_naam}}, te {{kandidaat_woonplaats}}
+Benoemd tot lid van {{orgaan_naam}} (lijst {{lijst_nr}}, {{lijst_naam}}). Kenmerk {{kenmerk}}.
+[ ] Ik neem de benoeming aan. Ik stuur dit formulier met de stukken aan {{orgaan_voorzitter}}.
+[ ] Ik neem de benoeming niet aan. Ik stuur dit formulier aan de voorzitter van het centraal stembureau.
+
+Datum: ____________________      Handtekening: ______________________________
+*Uiterlijk op {{uiterste_datum}} ontvangen.*""",
+    },
+    "kennisgeving_orgaan": {
+        "titel": "Kennisgeving van benoeming aan het orgaan – geloofsbrief (V 1, derde lid)",
+        "ontvanger": "orgaan",
+        "tekst": """[briefhoofd]
+Geachte voorzitter,
+{{aanleiding}} Hierbij geef ik u kennis van de benoeming van {{kandidaat_naam}} te {{kandidaat_woonplaats}} tot lid van {{orgaan_naam}}. De benoemde was kandidaat op lijst {{lijst_nr}} ({{lijst_naam}}).
+{{tijdelijk_zin_orgaan}}
+Deze kennisgeving geldt als geloofsbrief van de benoemde (artikel V 1, derde lid, van de Kieswet).
+De benoemde moet uiterlijk op {{uiterste_datum}} laten weten of hij of zij de benoeming aanneemt. Wilt u mij laten weten of de benoeming is aangenomen en, na het onderzoek van de geloofsbrief, of de benoemde als lid is toegelaten (artikel V 2, derde lid, van de Kieswet)?
+Met vriendelijke groet,
+[ondertekening]""",
+    },
+}
+
+_BESLUIT = """**{{csb_naam}}**
+# <<titel>>
+De voorzitter van het centraal stembureau voor de verkiezing van de leden van {{orgaan_naam}};
+## Aanleiding
+<<aanleiding>>
+## {{kop_uitgesloten}}
+{{tekstblok_uitgesloten}}
+## Opvolger
+Volgens artikel W 1 van de Kieswet komt {{kandidaat_naam}} te {{kandidaat_woonplaats}} thans in aanmerking voor benoeming.
+## Besluit
+**De voorzitter van het centraal stembureau verklaart {{kandidaat_naam}} te {{kandidaat_woonplaats}} benoemd tot lid van {{orgaan_naam}}.**
+{{bekendmaking}}
+
+{{csb_plaats}}, {{datum}}
+[ondertekening]"""
+
+for _code, _titel, _sjt, _aanl in [
+    ("besluit_w1-1", "Benoemingsbesluit na niet aannemen benoeming (model W 1-1)",
+     "Benoemingsbesluit in verband met het niet aannemen van een benoeming",
+     "{{vertrokken_naam}} te {{vertrokken_woonplaats}}, kandidaat op lijst {{lijst_nr}} ({{lijst_naam}}), heeft de benoeming "
+     "tot lid van {{orgaan_naam}} niet aangenomen. Daardoor is een plaats open."),
+    ("besluit_w1-2", "Benoemingsbesluit na niet toelaten als lid (model W 1-2)",
+     "Benoemingsbesluit in verband met het niet toelaten van een benoemde als lid",
+     "{{vertrokken_naam}} te {{vertrokken_woonplaats}}, kandidaat op lijst {{lijst_nr}} ({{lijst_naam}}), is niet als lid "
+     "van {{orgaan_naam}} toegelaten. Daardoor is een plaats open."),
+    ("besluit_w1-3", "Benoemingsbesluit na openvallen plaats (model W 1-3)",
+     "Benoemingsbesluit in verband met het openvallen van een plaats",
+     "In {{orgaan_naam}} is met ingang van {{vacature_datum}} een plaats opengevallen, omdat {{vertrokken_naam}} te "
+     "{{vertrokken_woonplaats}}, gekozen op lijst {{lijst_nr}} ({{lijst_naam}}), {{vacature_reden}}."),
+]:
+    STANDAARD[_code] = {"titel": _titel, "ontvanger": "geen",
+                        "tekst": _BESLUIT.replace("<<titel>>", _sjt).replace("<<aanleiding>>", _aanl)}
+
+STANDAARD["besluit_x12"] = {
+    "titel": "Benoemingsbesluit tijdelijke vervanging (X 12)",
+    "ontvanger": "geen",
+    "tekst": """**{{csb_naam}}**
+# Benoemingsbesluit tijdelijke vervanging
+De voorzitter van het centraal stembureau voor de verkiezing van de leden van {{orgaan_naam}};
+## Aanleiding
+{{aanleiding}}
+## {{kop_uitgesloten}}
+{{tekstblok_uitgesloten}}
+## Vervanger
+Volgens artikel X 12 in samenhang met artikel W 1 van de Kieswet komt {{kandidaat_naam}} te {{kandidaat_woonplaats}}, kandidaat op lijst {{lijst_nr}} ({{lijst_naam}}), thans in aanmerking voor benoeming als vervanger.
+## Besluit
+**De voorzitter van het centraal stembureau verklaart {{kandidaat_naam}} te {{kandidaat_woonplaats}} benoemd tot lid van {{orgaan_naam}} ter vervanging van {{vervangen_naam}}.**
+Het lidmaatschap van de vervanger eindigt van rechtswege met ingang van {{vervanging_einde}} (artikel X 12, tweede lid, van de Kieswet). De benoemde moet binnen {{termijn_dagen}} dagen laten weten of hij of zij de benoeming aanneemt (artikel X 12, eerste lid).
+{{bekendmaking}}
+
+{{csb_plaats}}, {{datum}}
+[ondertekening]""",
+}
+
+STANDAARD["einde_vervanging"] = {
+    "titel": "Brief aan de vervanger over het einde van de tijdelijke vervanging (X 12, tweede lid)",
+    "ontvanger": "benoemde",
+    "tekst": """[briefhoofd]
+{{aanhef}},
+{{gemachtigde_zin}}
+Op {{benoeming_datum}} bent u benoemd tot lid van {{orgaan_naam}} ter vervanging van {{vervangen_naam}}, die tijdelijk ontslag had wegens {{tijdelijk_reden}}.
+Uw lidmaatschap eindigt van rechtswege met ingang van {{vervanging_einde}} (artikel X 12, tweede lid, van de Kieswet). U hoeft daarvoor zelf geen ontslag te nemen. Op die dag herleeft het lidmaatschap van {{vervangen_naam}} (artikel X 10 van de Kieswet).
+U blijft kandidaat op lijst {{lijst_nr}} ({{lijst_naam}}). Valt later een plaats open, dan kunt u opnieuw in aanmerking komen voor benoeming.
+Met vriendelijke groet,
+[ondertekening]""",
+}
+
+# Fictieve waarden voor het voorbeeld in de editor.
+VOORBEELDWAARDEN = {
+    "csb_naam": "Centraal stembureau voor de verkiezing van de gemeenteraad van Juinen",
+    "csb_adres": "Postbus 1\n9100 AA Juinen", "csb_plaats": "Juinen", "voorzitter": "J.A. Voorbeeld",
+    "orgaan_naam": "de gemeenteraad van Juinen", "orgaan_voorzitter": "de voorzitter van de gemeenteraad van Juinen",
+    "orgaan_adres": "Griffie\nPostbus 2\n9100 AB Juinen", "verkiezing_naam": "Gemeenteraad Juinen 2026",
+    "verkiezingsdatum": "18 maart 2026", "datum": "23 maart 2026", "uiterste_datum": "2 april 2026", "termijn_dagen": "10",
+    "kenmerk": "VOORBEELD-GR2026_Juinen-B0001", "onderwerp": "Benoeming tot lid van de gemeenteraad van Juinen",
+    "adresblok": "A. Brinkhorst\nMolenweg 3\n9101 AB Juinen", "aanhef": "Geachte mevrouw Brinkhorst", "gemachtigde_zin": "",
+    "kandidaat_naam": "A. Brinkhorst", "kandidaat_woonplaats": "Juinen", "lijst_nr": "1", "lijst_naam": "Lokaal Vooruit",
+    "reden_benoeming": "Het centraal stembureau heeft op 23 maart 2026 de uitslag vastgesteld van de verkiezing van de leden "
+                       "van de gemeenteraad van Juinen, gehouden op 18 maart 2026.",
+    "aanleiding": "Het centraal stembureau heeft op 23 maart 2026 de uitslag vastgesteld van de verkiezing van de leden van "
+                  "de gemeenteraad van Juinen, gehouden op 18 maart 2026.",
+    "vertrokken_naam": "S. Teeuwsen", "vertrokken_woonplaats": "Juinen", "vacature_reden": "heeft ontslag genomen",
+    "vacature_datum": "1 juni 2026", "kop_uitgesloten": "", "tekstblok_uitgesloten": "",
+    "bekendmaking": "Dit besluit wordt bekendgemaakt in het gemeenteblad (artikel W 7 van de Kieswet). Een afschrift gaat "
+                    "naar de gemeenteraad van Juinen.",
+    "vervangen_naam": "M. Veltkamp", "vervangen_woonplaats": "Juinen", "tijdelijk_reden": "ziekte",
+    "tijdelijk_ingang": "11 juni 2026", "vervanging_einde": "1 oktober 2026", "tijdelijk_zin_orgaan": "",
+    "benoeming_datum": "12 juni 2026",
+}
+
+# ------------------------------------------------------------------ naar Word
+
+
+def _document():
+    d = Document()
+    s = d.sections[0]
+    s.page_height, s.page_width = Cm(29.7), Cm(21.0)
+    s.left_margin = s.right_margin = Cm(2.5)
+    s.top_margin, s.bottom_margin = Cm(2.0), Cm(2.0)
+    st = d.styles["Normal"]
+    st.font.name = "Arial"
+    st.font.size = Pt(11)
+    st.paragraph_format.space_after = Pt(6)
+    st.paragraph_format.line_spacing = 1.15
+    for kop, grootte in (("Heading 1", 14), ("Heading 2", 11.5)):
+        h = d.styles[kop]
+        h.font.name = "Arial"
+        h.font.size = Pt(grootte)
+        h.font.color.rgb = None
+        rf = h.element.rPr.rFonts
+        for attr in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):
+            rf.attrib.pop(qn(attr), None)
+        h.paragraph_format.space_before = Pt(10)
+        h.paragraph_format.space_after = Pt(2)
+    voet = s.footer.paragraphs[0]
+    voet.text = "{{csb_naam}} · kenmerk {{kenmerk}}"
+    voet.runs[0].font.size = Pt(8)
+    # het lege eerste alineaatje van een nieuw document gebruiken we niet
+    return d
+
+
+def _inline(p, tekst):
+    """Voegt tekst toe met **vet** en *cursief*. Velden blijven binnen één stuk tekst."""
+    for deel in INLINE.split(tekst):
+        if not deel:
+            continue
+        if deel.startswith("**") and deel.endswith("**") and len(deel) > 4:
+            p.add_run(deel[2:-2]).bold = True
+        elif deel.startswith("*") and deel.endswith("*") and len(deel) > 2:
+            p.add_run(deel[1:-1]).italic = True
+        else:
+            p.add_run(deel)
+
+
+def _briefhoofd(d):
+    p = d.add_paragraph()
+    p.add_run("{{csb_naam}}").bold = True
+    d.add_paragraph().add_run("{{csb_adres}}").font.size = Pt(9)
+    d.add_paragraph()
+    d.add_paragraph("{{adresblok}}")
+    d.add_paragraph()
+    t = d.add_table(rows=3, cols=2)
+    for i, (a, b) in enumerate([("Datum", "{{datum}}"), ("Kenmerk", "{{kenmerk}}"), ("Onderwerp", "{{onderwerp}}")]):
+        t.cell(i, 0).text = a
+        t.cell(i, 1).text = b
+        t.cell(i, 0).width = Cm(3)
+        t.cell(i, 0).paragraphs[0].runs[0].font.size = Pt(9)
+    d.add_paragraph()
+
+
+def _ondertekening(d):
+    d.add_paragraph("De voorzitter van het centraal stembureau,")
+    d.add_paragraph()
+    d.add_paragraph("{{voorzitter}}")
+
+
+def naar_docx(tekst: str) -> bytes:
+    d = _document()
+    nieuwe_pagina = False
+    for regel in (tekst or "").replace("\r\n", "\n").split("\n"):
+        r = regel.rstrip()
+        if r.strip() == "---":
+            nieuwe_pagina = True
+            continue
+        if r.strip() == "[briefhoofd]":
+            _briefhoofd(d)
+            continue
+        if r.strip() == "[ondertekening]":
+            _ondertekening(d)
+            continue
+        if r.startswith("## "):
+            p = d.add_heading(level=2)
+            _inline(p, r[3:])
+        elif r.startswith("# "):
+            p = d.add_heading(level=1)
+            _inline(p, r[2:])
+        elif r.startswith("- "):
+            p = d.add_paragraph(style="List Bullet")
+            _inline(p, r[2:])
+        elif r.startswith("[ ] "):
+            p = d.add_paragraph()
+            _inline(p, "☐  " + r[4:])
+        else:
+            p = d.add_paragraph()
+            _inline(p, r)
+        if nieuwe_pagina:
+            p.paragraph_format.page_break_before = True
+            nieuwe_pagina = False
+    # eerste lege alinea (van het standaarddocument) weghalen als die er is
+    body = d.element.body
+    eerste = body[0] if len(body) else None
+    if eerste is not None and eerste.tag == qn("w:p") and not "".join(eerste.itertext()).strip():
+        body.remove(eerste)
+    buf = io.BytesIO()
+    d.save(buf)
+    return buf.getvalue()
+
+
+def velden_in(tekst: str) -> list[str]:
+    extra = []
+    if "[briefhoofd]" in tekst:
+        extra += ["csb_naam", "csb_adres", "adresblok", "datum", "kenmerk", "onderwerp"]
+    if "[ondertekening]" in tekst:
+        extra += ["voorzitter"]
+    return sorted(set(VELD.findall(tekst)) | set(extra) | {"csb_naam", "kenmerk"})
+
+
+# ------------------------------------------------------------------ voorbeeld als HTML
+
+
+def _html_inline(tekst, waarden):
+    uit = html.escape(tekst)
+    uit = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", uit)
+    uit = re.sub(r"\*([^*\s][^*]*?)\*", r"<em>\1</em>", uit)
+
+    def veld(m):
+        k = m.group(1)
+        if k in waarden:
+            return '<mark title="{{%s}}">%s</mark>' % (k, html.escape(str(waarden[k])).replace("\n", "<br>"))
+        return '<span class="onbekend-veld" title="Onbekend veld">{{%s}}</span>' % html.escape(k)
+    return re.sub(r"\{\{\s*([a-z0-9_]+)\s*\}\}", veld, uit)
+
+
+def naar_html(tekst: str, waarden: dict | None = None) -> str:
+    """Voorbeeld van het document, met de velden ingevuld (gemarkeerd)."""
+    w = VOORBEELDWAARDEN if waarden is None else waarden
+    delen = []
+    lijst_open = False
+    for regel in (tekst or "").replace("\r\n", "\n").split("\n"):
+        r = regel.rstrip()
+        if not r.startswith("- ") and lijst_open:
+            delen.append("</ul>")
+            lijst_open = False
+        alleen = VELD.fullmatch(r.strip())
+        if alleen and not str(w.get(alleen.group(1), "x")).strip():
+            continue  # valt weg, net als in het document
+        if r.strip() == "---":
+            delen.append('<hr class="pagina" title="Nieuwe pagina">')
+        elif r.strip() == "[briefhoofd]":
+            delen.append('<div class="vb-briefhoofd"><p><strong>%s</strong><br><small>%s</small></p><p>%s</p>'
+                         '<table><tr><td>Datum</td><td>%s</td></tr><tr><td>Kenmerk</td><td>%s</td></tr>'
+                         '<tr><td>Onderwerp</td><td>%s</td></tr></table></div>' % tuple(
+                             _html_inline("{{%s}}" % k, w) for k in ("csb_naam", "csb_adres", "adresblok", "datum", "kenmerk", "onderwerp")))
+        elif r.strip() == "[ondertekening]":
+            delen.append("<p>De voorzitter van het centraal stembureau,</p><p><br>%s</p>" % _html_inline("{{voorzitter}}", w))
+        elif r.startswith("## "):
+            delen.append("<h4>%s</h4>" % _html_inline(r[3:], w))
+        elif r.startswith("# "):
+            delen.append("<h3>%s</h3>" % _html_inline(r[2:], w))
+        elif r.startswith("- "):
+            if not lijst_open:
+                delen.append("<ul>")
+                lijst_open = True
+            delen.append("<li>%s</li>" % _html_inline(r[2:], w))
+        elif r.startswith("[ ] "):
+            delen.append("<p>☐ %s</p>" % _html_inline(r[4:], w))
+        elif not r.strip():
+            delen.append('<p class="leeg">&nbsp;</p>')
+        else:
+            delen.append("<p>%s</p>" % _html_inline(r, w))
+    if lijst_open:
+        delen.append("</ul>")
+    delen.append('<p class="vb-voet">%s</p>' % _html_inline("{{csb_naam}} · kenmerk {{kenmerk}}", w))
+    return "\n".join(delen)
