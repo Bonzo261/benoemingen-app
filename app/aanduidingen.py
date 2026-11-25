@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import csv
 import difflib
+import hashlib
 import io
 import json
 import re
@@ -329,6 +330,7 @@ def vernietig(con, aanduiding_id, bevestiging: str, gebruiker_id):
         raise RegisterFout(f"Typ ter bevestiging precies de aanduiding: {a['aanduiding']}")
     with db.transactie(con):
         con.execute("DELETE FROM aanduiding_log WHERE aanduiding_id=?", (aanduiding_id,))
+        con.execute("DELETE FROM deelname WHERE aanduiding_id=?", (aanduiding_id,))
         con.execute("DELETE FROM aanduiding WHERE id=?", (aanduiding_id,))
         log(con, a["orgaan_id"], gebruiker_id, "registratie vernietigd", None,
             {"nr": a["nr"], "aanduiding": a["aanduiding"], "geschrapt_op": a["geschrapt_op"], "grond": a["schrap_grond"]})
@@ -578,11 +580,13 @@ def publicatie_docx(con, orgaan_id, pub: dict) -> bytes:
     for a in pub["rijen"]:
         cel = t.add_row().cells
         groep = a["statutaire_naam"] + (f", {a['vestigingsplaats']}" if a["vestigingsplaats"] else "")
-        waarden = [str(a["nr"]), a["aanduiding"], groep, "ja" if a["logo"] is not None else ""]
+        waarden = [str(a["nr"]), a["aanduiding"], groep, ""]
         if pub["met_gemachtigden"]:
             waarden += [a["gemachtigde"], a["pv_gemachtigde"]]
         for i, w in enumerate(waarden):
             cel[i].text = w or ""
+        if a["logo"] is not None:
+            _plaats_logo(cel[3].paragraphs[0], a["logo"], Cm(1.3))
     breedtes = [1.1, 4.6, 3.9, 1.5, 3.0, 3.0] if pub["met_gemachtigden"] else [1.1, 7.0, 7.0, 1.9]
     t.autofit = False
     for i, kol in enumerate(t.columns):
@@ -598,6 +602,53 @@ def publicatie_docx(con, orgaan_id, pub: dict) -> bytes:
     d.add_paragraph(c["voorzitter"])
     buf = io.BytesIO()
     d.save(buf)
+    return buf.getvalue()
+
+
+def logo_voor_document(data: bytes) -> bytes | None:
+    """Logo als PNG of JPEG voor in een Word-bestand (andere formaten worden omgezet)."""
+    from PIL import Image
+
+    try:
+        im = Image.open(io.BytesIO(data))
+        if (im.format or "").upper() in ("PNG", "JPEG"):
+            return data
+        buf = io.BytesIO()
+        im.convert("RGBA" if im.mode in ("RGBA", "LA", "P") else "RGB").save(buf, "PNG")
+        return buf.getvalue()
+    except Exception:  # noqa: BLE001 - een onleesbaar logo komt er gewoon niet in
+        return None
+
+
+def _plaats_logo(paragraaf, data: bytes, breedte):
+    beeld = logo_voor_document(data)
+    if beeld is not None:
+        paragraaf.add_run().add_picture(io.BytesIO(beeld), width=breedte)
+
+
+def bestandsnaam_logo(a, nummer: str = "") -> str:
+    """Bijv. 03_lokaal_vooruit.jpg. Het nummer is het registernummer of het lijstnummer."""
+    ext = {"image/jpeg": "jpg", "image/png": "png"}.get(a["logo_mime"], (a["logo_naam"].rsplit(".", 1) + ["bin"])[1].lower())
+    slug = re.sub(r"[^a-z0-9]+", "_", normaliseer(a["aanduiding"])).strip("_")[:50] or "logo"
+    return f"{nummer}_{slug}.{ext}" if nummer else f"{slug}.{ext}"
+
+
+def logos_zip(con, orgaan_id, pub: dict) -> bytes:
+    """De geregistreerde logo's (originele bestanden) met een overzicht, bijvoorbeeld voor de website."""
+    import zipfile
+
+    buf = io.BytesIO()
+    regels = [["nr", "aanduiding", "bestand", "datum registratie logo", "sha256"]]
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for a in pub["rijen"]:
+            if a["logo"] is None:
+                continue
+            naam = bestandsnaam_logo(a, f"{a['nr']:02d}")
+            z.writestr(f"logos/{naam}", a["logo"])
+            regels.append([a["nr"], a["aanduiding"], naam, a["logo_besluit_datum"], hashlib.sha256(a["logo"]).hexdigest()])
+        tekst = io.StringIO()
+        csv.writer(tekst, delimiter=";").writerows(regels)
+        z.writestr("overzicht.csv", "\ufeff" + tekst.getvalue())
     return buf.getvalue()
 
 

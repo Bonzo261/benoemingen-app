@@ -400,6 +400,22 @@ check(b.get("/orgaan/1/register/publicatie?vorm=pdf")[:4] == b"%PDF", "publicati
 h = b.post(f"/aanduiding/{wid}", {"actie": "vernietigen", "bevestiging": "Weg Partij"})
 check("vernietigd" in melding(h)[1], "geschrapte registratie vernietigd")
 
+# logo's publiceren en pakket voor de drukker
+z = b.get("/orgaan/1/register/publicatie?vorm=logos")
+check(z[:2] == b"PK" and b"logos/" in z, "logo's als zip te publiceren")
+h = b.post("/orgaan/1/register/verkiezing", {"actie": "nieuw", "naam": "Gemeenteraadsverkiezing 2030", "datum": "2030-03-13"})
+check("is aangemaakt" in melding(h)[1], "aankomende verkiezing aangemaakt")
+plan_id = re.search(r'name="plan" value="(\d+)"', h).group(1)
+lv = con.execute("SELECT id FROM aanduiding WHERE aanduiding='Lokaal Vooruit' AND orgaan_id=1").fetchone()[0]
+h = b.post("/orgaan/1/register/verkiezing", {"actie": "bewaren", "plan": plan_id, f"mee_{lv}": "1", f"nr_{lv}": "1"})
+check("opgeslagen" in melding(h)[1] and "in orde" in h, "deelname en lijstnummer opgeslagen")
+h = b.upload("/orgaan/1/register/verkiezing", {"actie": "extra", "plan": plan_id, "naam": "Landelijke Partij", "lijstnummer": "2"},
+             [("lp.jpg", _buf.getvalue())], veldnaam="logo")
+check("toegevoegd" in melding(h)[1] and "buiten register" in h, "lijst buiten het register met logo toegevoegd")
+z = b.get(f"/orgaan/1/register/verkiezing/{plan_id}/drukker.zip")
+check(z[:2] == b"PK" and b"lijst_01_lokaal_vooruit" in z and b"lijst_02_landelijke_partij" in z, "pakket voor de drukker")
+check(b.get(f"/orgaan/1/register/verkiezing/{plan_id}/drukker.pdf")[:4] == b"%PDF", "overzicht logo's als PDF")
+
 # back-up en herstel
 h = b.get("/versie")
 check("1." in h and "Back-up en herstel" in h, "versiepagina met wijzigingen")

@@ -25,7 +25,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
 
-from . import aanduidingen, auth, backup, brieven, db, documenten, eml, extern, opmaak, register, sjablonen, versie, voorbeeld
+from . import aanduidingen, auth, backup, brieven, db, deelname, documenten, eml, extern, opmaak, register, sjablonen, versie, voorbeeld
 
 HIER = os.path.dirname(__file__)
 
@@ -143,7 +143,7 @@ def met_login(func):
                 return RedirectResponse(u("/inloggen?naar=" + quote(str(request.url.path))), status_code=303)
             request.state.con, request.state.g = con, g
             return await func(request)
-        except (register.RegisterFout, brieven.GeenAdres, sjablonen.SjabloonFout, aanduidingen.RegisterFout, backup.BackupFout,
+        except (register.RegisterFout, brieven.GeenAdres, sjablonen.SjabloonFout, aanduidingen.RegisterFout, backup.BackupFout, deelname.DeelnameFout,
                 ValueError) as e:
             ref = request.headers.get("referer") or "/"
             return terug(ref, request, str(e), "fout")
@@ -1203,6 +1203,9 @@ async def register_publicatie(request: Request):
     with db.transactie(con):
         aanduidingen.log(con, oid, g["id"], "publicatie register gemaakt", details={"vorm": vorm, "verkiezingsdatum": vd,
                                                                                      "aantal": len(pub["rijen"])})
+    if vorm == "logos":
+        return Response(aanduidingen.logos_zip(con, oid, pub), media_type="application/zip",
+                        headers={"Content-Disposition": f'attachment; filename="logos_{naam}.zip"'})
     if vorm == "csv":
         return Response(aanduidingen.publicatie_csv(pub), media_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{naam}.csv"'})
@@ -1213,6 +1216,69 @@ async def register_publicatie(request: Request):
             return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{naam}.pdf"'})
     return Response(docx, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                     headers={"Content-Disposition": f'attachment; filename="{naam}.docx"'})
+
+
+
+@met_login
+async def aankomende_verkiezing(request: Request):
+    con, g = request.state.con, request.state.g
+    oid = int(request.path_params["id"])
+    o, rol = _register_orgaan(request, oid)
+    if request.method == "POST":
+        vereis_orgaan(request, oid, "medewerker")
+        f = await formulier(request)
+        actie = f.get("actie")
+        if actie == "nieuw":
+            pid = deelname.nieuw_plan(con, oid, str(f.get("naam", "")), str(f.get("datum", "")), g["id"])
+            return terug(f"/orgaan/{oid}/register/verkiezing?plan={pid}", request,
+                         "De verkiezing is aangemaakt. Vink aan welke partijen meedoen en vul de lijstnummers in.")
+        p = deelname.plan(con, int(f.get("plan", 0) or 0), oid)
+        url = f"/orgaan/{oid}/register/verkiezing?plan={p['id']}"
+        if actie == "bewaren":
+            keuzes = {}
+            for a in con.execute("SELECT id FROM aanduiding WHERE orgaan_id=? AND status='geregistreerd'", (oid,)):
+                keuzes[a["id"]] = (f.get(f"mee_{a['id']}") == "1", f.get(f"nr_{a['id']}", ""))
+            for d in con.execute("SELECT id FROM deelname WHERE plan_id=? AND aanduiding_id IS NULL", (p["id"],)):
+                keuzes[("extra", d["id"])] = f.get(f"extra_nr_{d['id']}", "")
+            deelname.bewaar(con, p, keuzes, g["id"])
+            return terug(url, request, "De deelnemende partijen en lijstnummers zijn opgeslagen.")
+        if actie == "extra":
+            up = f.get("logo")
+            data = await up.read() if hasattr(up, "read") else b""
+            w = deelname.extra(con, p, str(f.get("naam", "")), str(f.get("lijstnummer", "")), data,
+                               os.path.basename(getattr(up, "filename", "") or ""), g["id"])
+            return terug(url, request, "De lijst is toegevoegd." + (" Let op, het logo: " + " ".join(w) if w else ""),
+                         "let_op" if w else "ok")
+        if actie == "extra_weg":
+            deelname.verwijder_extra(con, p, int(f.get("deelname_id", 0) or 0), g["id"])
+            return terug(url, request, "De lijst is verwijderd.")
+        if actie == "plan_weg":
+            deelname.verwijder_plan(con, p, g["id"])
+            return terug(f"/orgaan/{oid}/register/verkiezing", request, "De verkiezing is verwijderd.")
+        raise HTTPException(400)
+    lijst = deelname.plannen(con, oid)
+    kies = request.query_params.get("plan")
+    p = next((x for x in lijst if str(x["id"]) == kies), lijst[0] if lijst else None)
+    gegevens = deelname.regels(con, p) if p else None
+    return render(request, "aankomende_verkiezing.html", con, o=o, rol=rol, plannen=lijst, p=None, plan=p, g_=gegevens)
+
+
+@met_login
+async def drukker_download(request: Request):
+    con, g = request.state.con, request.state.g
+    oid = int(request.path_params["id"])
+    _register_orgaan(request, oid)
+    p = deelname.plan(con, int(request.path_params["plan"]), oid)
+    slug = re.sub(r"[^a-z0-9]+", "_", p["naam"].lower()).strip("_") or "verkiezing"
+    if request.path_params["vorm"] == "zip":
+        return Response(deelname.drukker_zip(con, p, g["id"]), media_type="application/zip",
+                        headers={"Content-Disposition": f'attachment; filename="logos_drukker_{slug}.zip"'})
+    docx = deelname.overzicht_docx(con, p)
+    pdf = documenten.naar_pdf(docx)
+    if pdf:
+        return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="logos_{slug}.pdf"'})
+    return Response(docx, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    headers={"Content-Disposition": f'attachment; filename="logos_{slug}.docx"'})
 
 
 @met_login
@@ -1550,6 +1616,8 @@ def maak_app():
         Route("/orgaan/{oid:int}/register/nieuw", aanduiding_bewerk, methods=["GET", "POST"]),
         Route("/orgaan/{id:int}/register/inlezen", register_inlezen, methods=["GET", "POST"]),
         Route("/orgaan/{id:int}/register/publicatie", register_publicatie),
+        Route("/orgaan/{id:int}/register/verkiezing", aankomende_verkiezing, methods=["GET", "POST"]),
+        Route("/orgaan/{id:int}/register/verkiezing/{plan:int}/drukker.{vorm:str}", drukker_download),
         Route("/orgaan/{id:int}/register/voorbeeld.csv", register_voorbeeldbestand),
         Route("/orgaan/{id:int}/register/testbestand.{vorm:str}", register_testbestand),
         Route("/orgaan/{id:int}/register/testgegevens", register_testgegevens, methods=["POST"]),

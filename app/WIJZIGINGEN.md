@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.9.0 – 25-11-2026
+- Logo's publiceren: het overzicht van het register (Word en PDF) toont de logo's, en de logobestanden zijn als zip te downloaden.
+- Aankomende verkiezing: vastleggen welke partijen meedoen, met lijstnummer, ook lijsten die niet in het eigen register staan.
+- Pakket voor de drukker: de logo's als ongewijzigde originelen, genoemd naar lijstnummer, met een overzicht (PDF, Word, CSV) en de controle op de logo-eisen.
+
 ## 1.8.0 – 25-11-2026
 - Back-ups naar externe opslag: STACK (TransIP), WebDAV (Nextcloud, ownCloud, SharePoint), S3-opslag, SFTP, Google Drive, Dropbox, OneDrive en andere diensten via rclone.
 - Alleen versleutelde back-ups gaan naar buiten; oude automatische kopieën worden daar ook opgeruimd.

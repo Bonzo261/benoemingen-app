@@ -1,0 +1,68 @@
+{% extends "base.html" %}{% block titel %}Aankomende verkiezing – {{ o.naam }}{% endblock %}
+{% block inhoud %}
+{% set mag_wijzigen = rol in ('medewerker', 'beheerder') %}
+<div class="kruimel"><a href="{{ P }}/">Overzicht</a> › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a> › <a href="{{ P }}/orgaan/{{ o.id }}/register">Register van aanduidingen</a></div>
+<h1>Aankomende verkiezing en logo's voor de drukker</h1>
+
+<div class="regel">
+  {% if plannen %}
+  <form method="get" class="regel"><label>Verkiezing <select name="plan">{% for x in plannen %}<option value="{{ x.id }}" {% if plan and x.id == plan.id %}selected{% endif %}>{{ x.naam }} ({{ x.datum|kort }})</option>{% endfor %}</select></label><button type="submit">Tonen</button></form>
+  {% endif %}
+  {% if mag_wijzigen %}
+  <details {% if not plannen %}open{% endif %}><summary>Nieuwe verkiezing</summary>
+    <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="nieuw">
+      <label>Naam <input type="text" name="naam" placeholder="Gemeenteraadsverkiezing 2030" required></label>
+      <label>Dag van stemming <input type="date" name="datum" required></label>
+      <button class="primair" type="submit">Aanmaken</button></form>
+  </details>
+  {% endif %}
+</div>
+
+{% if plan %}
+{% set g = g_ %}
+<div class="paneel">
+  <p><b>{{ plan.naam }}</b>, dag van stemming {{ plan.datum|datum }}. Registraties met een verzoek na {{ g.uiterste|kort }} gelden nog niet voor deze verkiezing.</p>
+  <p class="hint">Vink aan welke partijen een kandidatenlijst hebben ingeleverd en vul het lijstnummer in zodra de lijsten zijn genummerd. Een lijst die niet in dit register staat (bijvoorbeeld door doorwerking van een landelijke registratie) voegt u onderaan toe, eventueel met logo.</p>
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="bewaren"><input type="hidden" name="plan" value="{{ plan.id }}">
+  <div class="tabel"><table>
+    <tr><th>Doet mee</th><th>Lijstnummer</th><th>Aanduiding</th><th>Logo</th><th>Controle</th></tr>
+    {% for r in g.regels %}
+    <tr class="{{ '' if r.mee else 'dim' }}">
+      <td>{% if r.soort == 'register' %}<input type="checkbox" name="mee_{{ r.id }}" value="1" {% if r.mee %}checked{% endif %} {% if not mag_wijzigen %}disabled{% endif %} aria-label="{{ r.naam }} doet mee">{% else %}<span class="label">buiten register</span>{% endif %}</td>
+      <td><input class="smal" type="number" min="1" name="{{ 'nr_' ~ r.id if r.soort == 'register' else 'extra_nr_' ~ r.id }}" value="{{ r.lijstnummer or '' }}" {% if not mag_wijzigen %}disabled{% endif %} aria-label="Lijstnummer {{ r.naam }}"></td>
+      <td>{% if r.soort == 'register' %}<a href="{{ P }}/aanduiding/{{ r.id }}">{{ r.a.nr }}. {{ r.naam }}</a>{% else %}{{ r.naam }}{% endif %}</td>
+      <td>{% if r.logo is not none %}{% if r.soort == 'register' %}<img class="logo-klein" src="{{ P }}/aanduiding/{{ r.id }}/logo" alt="Logo {{ r.naam }}">{% else %}logo{% endif %}{% else %}<span class="dim">geen</span>{% endif %}</td>
+      <td>{% if r.mee %}{% if r.waarschuwingen %}<ul class="meldingen">{% for w in r.waarschuwingen %}<li class="let_op">{{ w }}</li>{% endfor %}</ul>{% else %}<span class="label lid">in orde</span>{% endif %}{% endif %}</td>
+    </tr>{% endfor %}
+  </table></div>
+  {% if mag_wijzigen %}<button class="primair" type="submit">Opslaan</button>{% endif %}
+  </form>
+  {% if mag_wijzigen %}
+  {% for r in g.regels if r.soort == 'extra' %}
+  <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="extra_weg"><input type="hidden" name="plan" value="{{ plan.id }}"><input type="hidden" name="deelname_id" value="{{ r.id }}">
+    <button class="klein" type="submit">{{ r.naam }} verwijderen</button></form>
+  {% endfor %}
+  <details><summary>Lijst toevoegen die niet in dit register staat</summary>
+    <form method="post" enctype="multipart/form-data" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="extra"><input type="hidden" name="plan" value="{{ plan.id }}">
+      <div class="regel"><label>Aanduiding <input type="text" name="naam" required></label><label>Lijstnummer <input class="smal" type="number" min="1" name="lijstnummer"></label></div>
+      <label>Logo (niet verplicht) <input type="file" name="logo" accept="image/jpeg,image/png"></label>
+      <button type="submit">Toevoegen</button></form>
+  </details>
+  {% endif %}
+</div>
+
+<h2>Voor de drukker</h2>
+<div class="paneel">
+  <p>{{ g.mee|length }} deelnemende lijst(en), waarvan {{ g.mee|length - g.zonder_logo|length }} met een logo.
+    {% set fouten = g.mee|selectattr('waarschuwingen')|list %}{% if fouten %}<span class="fout-tekst">Bij {{ fouten|length }} lijst(en) staat een opmerking; kijk die na voordat u het pakket verstuurt.</span>{% endif %}</p>
+  <p class="hint">Het pakket bevat de logo's als originele, ongewijzigde bestanden met het lijstnummer in de naam (bijv. lijst_01_lokaal_vooruit.jpg), een overzicht in PDF, Word en CSV met afmetingen, resolutie, controlesom en de controle op de eisen, en een leesmij.</p>
+  <div class="regel">
+    <a class="knop primair" href="{{ P }}/orgaan/{{ o.id }}/register/verkiezing/{{ plan.id }}/drukker.zip">Pakket voor de drukker (zip)</a>
+    <a class="knop" href="{{ P }}/orgaan/{{ o.id }}/register/verkiezing/{{ plan.id }}/drukker.pdf">Alleen het overzicht (PDF)</a>
+  </div>
+</div>
+{% if mag_wijzigen %}
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="plan_weg"><input type="hidden" name="plan" value="{{ plan.id }}"><button class="klein" type="submit">Deze verkiezing verwijderen</button></form>
+{% endif %}
+{% endif %}
+{% endblock %}

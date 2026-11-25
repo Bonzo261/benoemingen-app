@@ -247,6 +247,30 @@ CREATE TABLE IF NOT EXISTS aanduiding_log (
   details TEXT NOT NULL DEFAULT '{}'
 );
 
+-- Een aankomende verkiezing van het orgaan, om vast te leggen welke partijen meedoen (bijv. voor de drukker).
+CREATE TABLE IF NOT EXISTS verkiezing_plan (
+  id INTEGER PRIMARY KEY,
+  orgaan_id INTEGER NOT NULL REFERENCES orgaan(id),
+  naam TEXT NOT NULL,
+  datum TEXT NOT NULL,                 -- dag van stemming
+  aangemaakt TEXT NOT NULL
+);
+
+-- Partij die meedoet aan een aankomende verkiezing: uit het register, of een lijst die er niet in staat
+-- (bijvoorbeeld door doorwerking van een landelijke registratie), dan met eigen naam en eventueel eigen logo.
+CREATE TABLE IF NOT EXISTS deelname (
+  id INTEGER PRIMARY KEY,
+  plan_id INTEGER NOT NULL REFERENCES verkiezing_plan(id),
+  aanduiding_id INTEGER REFERENCES aanduiding(id),
+  naam TEXT NOT NULL DEFAULT '',
+  lijstnummer INTEGER,
+  logo BLOB,
+  logo_naam TEXT NOT NULL DEFAULT '',
+  logo_mime TEXT NOT NULL DEFAULT '',
+  toelichting TEXT NOT NULL DEFAULT '',
+  UNIQUE (plan_id, aanduiding_id)
+);
+
 CREATE TABLE IF NOT EXISTS register_instelling (
   orgaan_id INTEGER PRIMARY KEY REFERENCES orgaan(id),
   formaten TEXT NOT NULL DEFAULT 'jpeg',
@@ -349,7 +373,7 @@ MIGRATIES = [
 
 # Verhoog bij elke wijziging van het schema. Een back-up met een hoger nummer komt van een nieuwere versie van de
 # app en kan niet worden teruggezet.
-SCHEMA_VERSIE = 8
+SCHEMA_VERSIE = 9
 
 
 def init(con: sqlite3.Connection):

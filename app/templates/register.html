@@ -38,6 +38,12 @@
 </div>
 {% endif %}
 
+<h2>Aankomende verkiezing en drukker</h2>
+<div class="paneel">
+  <p>Leg vast welke partijen meedoen aan de volgende verkiezing, met hun lijstnummer. Daarmee maakt de app een pakket met de logo's voor de drukker van het stembiljet.</p>
+  <a class="knop" href="{{ P }}/orgaan/{{ o.id }}/register/verkiezing">Deelnemende partijen en logo's voor de drukker</a>
+</div>
+
 <h2>Geregistreerde aanduidingen</h2>
 <div class="regel">
   {% if rol in ('medewerker', 'beheerder') %}<a class="knop primair" href="{{ P }}/orgaan/{{ o.id }}/register/nieuw">Aanduiding registreren</a>
@@ -67,7 +73,8 @@
     <p class="hint">Een overzicht van de geregistreerde aanduidingen, bijvoorbeeld voor de website of als bijlage bij de bekendmaking. Vult u de dag van stemming in, dan vermeldt het overzicht alleen registraties waarvan het verzoek uiterlijk op de 42e dag vóór de kandidaatstelling binnen was.</p>
     <label>Dag van stemming (niet verplicht) <input type="date" name="verkiezingsdatum"></label>
     <label>Gemachtigden <select name="gemachtigden"><option value="1">Namen van de gemachtigden vermelden</option><option value="0">Zonder gemachtigden</option></select></label>
-    <div class="regel"><button name="vorm" value="docx" type="submit">Word</button><button name="vorm" value="pdf" type="submit">PDF</button><button name="vorm" value="csv" type="submit">CSV (voor Excel)</button></div>
+    <div class="regel"><button name="vorm" value="docx" type="submit">Word</button><button name="vorm" value="pdf" type="submit">PDF</button><button name="vorm" value="csv" type="submit">CSV (voor Excel)</button><button name="vorm" value="logos" type="submit">Logo's (zip)</button></div>
+    <p class="hint">Word en PDF tonen de logo's in het overzicht. De zip bevat de geregistreerde logobestanden zelf, bijvoorbeeld voor op de website.</p>
   </form>
 </div>
 <div>

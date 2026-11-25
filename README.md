@@ -121,6 +121,12 @@ Op de pagina van een kandidaat staat onder **Voor opvolging** het blok *Verklari
 
 Het bestand blijft bewaard en is te downloaden. De kandidaat kan de verklaring altijd intrekken; leg dat vast met *Intrekken*, dan komt de kandidaat weer in aanmerking. Alles staat in het logboek. Bij vernietigen van de zittingsperiode worden ook de verklaringen verwijderd.
 
+## Logo's publiceren en pakket voor de drukker
+
+- **Publiceren:** het overzicht van het register in Word en PDF toont de geregistreerde logo's. Met *Logo's (zip)* downloadt u de logobestanden zelf, met een overzicht, bijvoorbeeld voor de website.
+- **Aankomende verkiezing:** onder *Deelnemende partijen en logo's voor de drukker* maakt u een verkiezing aan (naam en dag van stemming), vinkt u aan welke partijen meedoen en vult u na de nummering de lijstnummers in. Een lijst die niet in het eigen register staat (bijvoorbeeld door doorwerking van een landelijke registratie) voegt u toe met naam, lijstnummer en eventueel logo. De app waarschuwt bij een ontbrekend of dubbel lijstnummer, een registratie die nog niet geldt voor deze verkiezing en een logo dat niet aan de ingestelde eisen voldoet.
+- **Pakket voor de drukker (zip):** de logo's als ongewijzigde originelen, genoemd naar lijstnummer (`lijst_01_lokaal_vooruit.jpg`), een overzicht in PDF, Word en CSV met afmetingen, resolutie, controlesom en controle, en een leesmij. Lijsten zonder logo staan in het overzicht als "geen logo".
+
 ## Lijstuitputting en loting (W 4, W 5)
 
 Komt op de lijst van wie vertrekt niemand meer in aanmerking, dan toont de pagina van de opengevallen plaats het blok **Lijstuitputting**:
