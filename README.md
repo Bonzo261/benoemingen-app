@@ -54,6 +54,8 @@ Ga daarna naar http://127.0.0.1:8000. Bij het eerste bezoek maakt u het account 
 
 Alle gegevens staan in `./data`: de database, de sessiesleutel en eventuele eigen sjablonen. Maak van die map een back-up.
 
+**Test zonder HTTPS** (bijvoorbeeld via een open poort, `http://server:8001`)? Zet dan `BENOEMINGEN_HTTPS=0`. Met `1` slaat de browser het sessiecookie over http niet op en werken inloggen en formulieren niet; de app toont dan bovenaan een melding.
+
 **HTTPS:** zet de app achter een reverse proxy met HTTPS, zoals Caddy, nginx of Traefik, en zet in `docker-compose.yml` `BENOEMINGEN_HTTPS: "1"`. De app bevat persoonsgegevens: maak haar niet zonder HTTPS bereikbaar buiten de eigen machine.
 
 ## In een submap draaien (bijvoorbeeld e-ks.nl/benoemingen)
