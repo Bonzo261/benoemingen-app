@@ -6,9 +6,9 @@
   <h2>Centrale stembureaus en organen</h2>
   {% for c in csbs %}
   <div class="paneel">
-    <h3><a href="/csb/{{ c.id }}">{{ c.korte_naam }}</a></h3>
+    <h3><a href="{{ P }}/csb/{{ c.id }}">{{ c.korte_naam }}</a></h3>
     <div class="hint">{{ c.naam }}</div>
-    <ul>{% for o in organen if o.csb_id == c.id %}<li><a href="/orgaan/{{ o.id }}">{{ o.naam }}</a> <span class="label">{{ o.soort }}</span></li>{% else %}<li class="dim">Nog geen orgaan.</li>{% endfor %}</ul>
+    <ul>{% for o in organen if o.csb_id == c.id %}<li><a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a> <span class="label">{{ o.soort }}</span></li>{% else %}<li class="dim">Nog geen orgaan.</li>{% endfor %}</ul>
     <details><summary>Orgaan toevoegen</summary>
       <form method="post" class="stack">
         <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="orgaan"><input type="hidden" name="csb_id" value="{{ c.id }}">
