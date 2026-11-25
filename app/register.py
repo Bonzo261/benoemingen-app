@@ -349,6 +349,19 @@ def _einde_vervanger(con, k, datum, waarom, gebruiker_id):
     return False
 
 
+def registreer_besluit_bulk(con, benoeming_ids: list[int], uitkomst: str, datum: str, gebruiker_id: int):
+    """Dezelfde stap voor meerdere benoemingen. Geeft (aantal gelukt, [fouten per persoon])."""
+    gelukt, fouten = 0, []
+    for bid in benoeming_ids:
+        try:
+            registreer_besluit_benoemde(con, bid, uitkomst, datum, gebruiker_id)
+            gelukt += 1
+        except RegisterFout as e:
+            k = con.execute("SELECT k.* FROM benoeming b JOIN kandidaat k ON k.id=b.kandidaat_id WHERE b.id=?", (bid,)).fetchone()
+            fouten.append(f"{_naam(k) if k else bid}: {e}")
+    return gelukt, fouten
+
+
 def registreer_vertrek(con, kandidaat_id: int, reden: str, datum: str, gebruiker_id: int, toelichting=""):
     """Een lid (ook een vervanger, of een lid met tijdelijk ontslag) houdt op lid te zijn.
     Geeft het id van de nieuwe vacature terug, of None als er geen plaats te vervullen is."""

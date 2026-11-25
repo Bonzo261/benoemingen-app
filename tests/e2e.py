@@ -189,18 +189,32 @@ bid_o = re.search(r'action="/benoeming/(\d+)"', h).group(1)
 h = m.post(f"/benoeming/{bid_o}", {"actie": "document", "sjabloon": "besluit_w1-1"})
 check("document is gemaakt" in melding(h)[1], "besluit W 1-1 gemaakt")
 
-# iedereen aannemen en toelaten
-h = m.get("/periode/1")
-for kid_ in sorted(set(re.findall(r'href="/kandidaat/(\d+)">[^<]+</a>(?: <span class="waarschuwing">geen adres</span>)?</td><td>\d+</td>\s*<td>', h))):
-    pass
+# iedereen in één keer aannemen en toelaten (bulk)
 import sqlite3  # noqa: E402
 con = sqlite3.connect(os.path.join(os.environ.get("BENOEMINGEN_DATA", "/tmp/bdata"), "benoemingen.sqlite"))
-open_ids = [r[0] for r in con.execute("SELECT id FROM benoeming WHERE status='open'")]
-for x in open_ids:
-    m.post(f"/benoeming/{x}", {"actie": "aangenomen", "datum": "2026-03-26"})
-    m.post(f"/benoeming/{x}", {"actie": "toegelaten", "datum": "2026-03-26"})
+h = m.get("/periode/1")
+open_ids = re.findall(r'name="benoeming" value="(\d+)" data-status="open"', h)
+check(len(open_ids) == 23, "23 open benoemingen met een vinkje")
+h = m.post("/periode/1/bulk", {"bulk": "status", "uitkomst": "toegelaten", "datum": "2026-03-26", "benoeming": open_ids})
+check(melding(h)[0] == "let_op" and "0 van 23" in melding(h)[1], "toelaten vóór aannemen: overgeslagen met reden")
+h = m.post("/periode/1/bulk", {"bulk": "status", "uitkomst": "aangenomen", "datum": "2026-03-26", "benoeming": open_ids})
+check("23 van 23 benoemingen bijgewerkt" in melding(h)[1], "23 benoemingen in één keer aangenomen")
+h = m.post("/periode/1/bulk", {"bulk": "status", "uitkomst": "toegelaten", "datum": "2026-03-26", "benoeming": open_ids})
+check("23 van 23 benoemingen bijgewerkt" in melding(h)[1], "23 benoemingen in één keer toegelaten")
 h = m.get("/")
 check(">23 / 23<" in h, "23 van 23 leden op het dashboard")
+# documenten in bulk en downloaden
+h = m.post("/periode/1/bulk", {"bulk": "documenten", "sjabloon": "kennisgeving_orgaan", "benoeming": open_ids[:5]})
+check("5 documenten gemaakt" in melding(h)[1] and "zojuist gemaakte documenten zijn al geselecteerd" in h,
+      "5 geloofsbrieven in één keer gemaakt en geselecteerd")
+gekozen = re.findall(r'name="d" value="(\d+)" checked', h)
+check(len(gekozen) == 5, "de 5 nieuwe documenten staan aangevinkt")
+qs = "&".join(f"d={x}" for x in gekozen)
+import io as _io2, zipfile as _zf2  # noqa: E401
+z = _zf2.ZipFile(_io2.BytesIO(m.get(f"/periode/1/download?vorm=zip&{qs}")))
+check(sum(n.startswith("word/") for n in z.namelist()) == 5, "zip met 5 Word-documenten")
+pdf = m.get(f"/periode/1/download?vorm=pdf&{qs}")
+check(pdf[:4] == b"%PDF", "één PDF om af te drukken")
 
 # ontslag na de eerste vergadering -> 28 dagen, W 1-3
 kid1 = con.execute("SELECT k.id FROM kandidaat k JOIN lijst l ON l.id=k.lijst_id WHERE l.nr=2 AND k.positie=1").fetchone()[0]

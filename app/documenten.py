@@ -138,6 +138,41 @@ def naar_pdf(docx: bytes, timeout: int = 90) -> bytes | None:
             return f.read()
 
 
+def naar_pdf_veel(docxs: list[bytes], timeout: int = 600) -> list[bytes | None]:
+    """Zet meerdere documenten in één keer om naar PDF (één LibreOffice-start). Zonder LibreOffice: None per document."""
+    soffice = shutil.which("soffice") or shutil.which("libreoffice")
+    if not soffice or not docxs:
+        return [None] * len(docxs)
+    with tempfile.TemporaryDirectory() as tmp:
+        namen = []
+        for i, data in enumerate(docxs):
+            pad = os.path.join(tmp, f"d{i:04d}.docx")
+            with open(pad, "wb") as f:
+                f.write(data)
+            namen.append(pad)
+        try:
+            subprocess.run([soffice, "--headless", "--norestore", f"-env:UserInstallation=file://{tmp}/lo",
+                            "--convert-to", "pdf", "--outdir", tmp, *namen], check=True, timeout=timeout, capture_output=True)
+        except (subprocess.SubprocessError, OSError):
+            return [None] * len(docxs)
+        uit = []
+        for pad in namen:
+            pdf = pad[:-5] + ".pdf"
+            uit.append(open(pdf, "rb").read() if os.path.exists(pdf) else None)
+        return uit
+
+
+def voeg_pdfs_samen(pdfs: list[bytes]) -> bytes:
+    """Eén PDF om af te drukken. Elk document begint op een nieuwe pagina."""
+    from pypdf import PdfWriter
+    w = PdfWriter()
+    for data in pdfs:
+        w.append(io.BytesIO(data))
+    buf = io.BytesIO()
+    w.write(buf)
+    return buf.getvalue()
+
+
 def veldenlijst() -> dict:
     """Uitleg van de velden, voor wie een eigen sjabloon maakt."""
     return {
