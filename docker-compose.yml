@@ -1,7 +1,9 @@
 services:
   benoemingen:
-    build: .
-    image: benoemingen-csb:fase1
+    # Kant-en-klare image van Docker Hub (gebouwd door GitHub Actions bij elke push naar main).
+    # Zelf bouwen uit de broncode kan ook: zet "image" uit en "build: ." aan.
+    image: bonzo261/benoemingen-app:latest
+    # build: .
     container_name: benoemingen
     restart: unless-stopped
     ports:

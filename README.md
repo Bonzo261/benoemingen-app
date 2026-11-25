@@ -31,9 +31,24 @@ De app is een hulpmiddel. Het CSB blijft verantwoordelijk: controleer elke benoe
 
 ## Starten met Docker
 
+De image staat op Docker Hub als `bonzo261/benoemingen-app`. GitHub Actions maakt hem bij elke push naar `main`, nadat de tests zijn geslaagd (`.github/workflows/docker.yml`). De image is er voor amd64 en arm64.
+
 ```bash
-docker compose up -d --build
+docker login            # alleen nodig als de Docker Hub-repository privé is
+docker compose pull
+docker compose up -d
 ```
+
+Bijwerken naar de nieuwste versie: `docker compose pull && docker compose up -d`. Uw gegevens in `./data` blijven staan.
+
+Liever zelf bouwen uit de broncode? Zet in `docker-compose.yml` de regel `image:` uit en `build: .` aan, en start met `docker compose up -d --build`.
+
+**Tags:**
+- `latest` is de laatste versie van `main`;
+- een tag met de commit-hash (bijvoorbeeld `e923e46`) is één vaste versie;
+- bij een git-tag als `v1.0.0` komt er ook een tag `1.0.0`.
+
+Voor de workflow zijn in GitHub twee secrets nodig: `DOCKERHUB_USERNAME` en `DOCKERHUB_TOKEN` (een Docker Hub-token met Read & Write).
 
 Ga daarna naar http://127.0.0.1:8000. Bij het eerste bezoek maakt u het account van de applicatiebeheerder. Vervolgens maakt u bij **Beheer** een CSB, een orgaan, gebruikers en rechten aan.
 
@@ -71,6 +86,7 @@ Het meest specifieke sjabloon wint. Op de pagina Sjablonen staan alle velden. Ee
 
 ```bash
 python3 testdata/maak_testdata.py      # fictieve testset GR Juinen (23 zetels)
+pip install -r requirements-dev.txt
 python3 -m pytest tests                # kerntests
 BENOEMINGEN_DATA=/tmp/bdata uvicorn app.main:app --port 8765 &
 BENOEMINGEN_DATA=/tmp/bdata python3 tests/e2e.py http://127.0.0.1:8765
