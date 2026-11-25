@@ -1,0 +1,87 @@
+{% extends "base.html" %}{% block titel %}Register van aanduidingen – {{ o.naam }}{% endblock %}
+{% block inhoud %}
+<div class="kruimel"><a href="{{ P }}/">Overzicht</a> › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a></div>
+<h1>Register van aanduidingen</h1>
+<p class="hint">{{ o.csb_naam }} houdt dit register bij voor de verkiezing van de leden van {{ o.naam }}{% if ARTIKEL.get(o.soort) %} ({{ ARTIKEL[o.soort] }} van de Kieswet){% endif %}.
+  Besluiten over registratie en schrapping worden bekendgemaakt; het register zelf hoeft niet te worden gepubliceerd, maar dat mag wel.</p>
+{% if waarschuwingen %}<div class="paneel"><h3>Waarschuwingen bij het inlezen</h3><ul class="meldingen">{% for w in waarschuwingen %}<li class="let_op">{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+
+{% if ctl %}
+<h2>Controle na de verkiezing</h2>
+<div class="paneel">
+  <form method="get" class="regel"><label>Verkiezing <select name="periode">{% for p in periodes %}<option value="{{ p.id }}" {% if p.id == ctl.periode.id %}selected{% endif %}>{{ p.verkiezing_naam }} ({{ p.verkiezingsdatum|kort }})</option>{% endfor %}</select></label><button type="submit">Tonen</button></form>
+  <p class="hint">De app vergelijkt het register met de kandidatenlijsten van deze verkiezing. Een aanduiding wordt geschrapt als bij de laatste verkiezing geen geldige kandidatenlijst met die aanduiding is ingeleverd (zevende lid, onder d). Een partij die meedeed maar geen zetel haalde, blijft staan.
+    {% if ctl.uiterste %}Registraties met een verzoek na {{ ctl.uiterste|kort }} golden nog niet voor deze verkiezing.{% endif %}</p>
+  {% if ctl.regels %}
+  <table>
+    <tr><th>Nr.</th><th>Aanduiding</th><th>Uitkomst</th><th>Advies</th></tr>
+    {% for r in ctl.regels %}
+    <tr><td class="num">{{ r.a.nr }}</td><td><a href="{{ P }}/aanduiding/{{ r.a.id }}">{{ r.a.aanduiding }}</a></td>
+      <td><span class="label {{ {'meegedaan': 'lid', 'schrappen': 'niet_aangenomen', 'controleren': 'benoemd', 'te_laat': ''}[r.soort] }}">{{ {'meegedaan': 'meegedaan', 'schrappen': 'niet meegedaan', 'controleren': 'nakijken', 'te_laat': 'gold nog niet'}[r.soort] }}</span></td>
+      <td>{{ r.advies }}{% if r.waarborgsom %}<div class="hint">{{ r.waarborgsom }}</div>{% endif %}
+        {% if r.soort == 'schrappen' and rol in ('medewerker', 'beheerder') %}<div><a href="{{ P }}/aanduiding/{{ r.a.id }}?schrap=d#schrappen">Schrapping vastleggen</a></div>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="dim">Er staan geen geregistreerde aanduidingen in het register.</p>{% endif %}
+  {% if ctl.onbekend %}<p class="hint">Lijsten zonder registratie in dit register (bijvoorbeeld door doorwerking van een landelijke of provinciale registratie, of zonder aanduiding): {% for l in ctl.onbekend %}{{ l.nr }}. {{ l.naam }}{% if not loop.last %}; {% endif %}{% endfor %}.</p>{% endif %}
+</div>
+{% endif %}
+
+<h2>Geregistreerde aanduidingen</h2>
+<div class="regel">
+  {% if rol in ('medewerker', 'beheerder') %}<a class="knop primair" href="{{ P }}/orgaan/{{ o.id }}/register/nieuw">Aanduiding registreren</a>
+  <a class="knop" href="{{ P }}/orgaan/{{ o.id }}/register/inlezen">Bestaand register inlezen</a>{% endif %}
+  <span class="hint">Tonen:</span>
+  {% for k, t in [('geregistreerd', 'geregistreerd'), ('geschrapt', 'geschrapt'), ('alle', 'alle')] %}{% if toon == k %}<b>{{ t }}</b>{% else %}<a href="?toon={{ k }}">{{ t }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}
+</div>
+<div class="paneel tabel">
+  <table>
+    <tr><th class="num">Nr.</th><th>Aanduiding</th><th>Gemachtigde</th><th>Geregistreerd</th><th>Logo</th><th>Waarborgsom</th><th>Status</th></tr>
+    {% for r in rijen %}
+    <tr><td class="num">{{ r.nr }}</td>
+      <td><a href="{{ P }}/aanduiding/{{ r.id }}">{{ r.aanduiding }}</a>{% if r.statutaire_naam and r.statutaire_naam != r.aanduiding %}<div class="hint">{{ r.statutaire_naam }}</div>{% endif %}</td>
+      <td>{{ r.gemachtigde }}{% if r.pv_gemachtigde %}<div class="hint">plv. {{ r.pv_gemachtigde }}</div>{% endif %}</td>
+      <td>{{ r.besluit_datum|kort or '–' }}</td>
+      <td>{% if r.heeft_logo %}<img class="logo-klein" src="{{ P }}/aanduiding/{{ r.id }}/logo" alt="Logo {{ r.aanduiding }}">{% else %}<span class="dim">–</span>{% endif %}</td>
+      <td>{% if r.waarborgsom_terug %}terug {{ r.waarborgsom_terug|kort }}{% elif r.waarborgsom_betaald %}betaald {{ r.waarborgsom_betaald|kort }}{% else %}<span class="dim">–</span>{% endif %}</td>
+      <td>{% if r.status == 'geschrapt' %}<span class="label niet_aangenomen">geschrapt {{ r.geschrapt_op|kort }}{% if r.schrap_grond %} ({{ r.schrap_grond }}){% endif %}</span>{% else %}<span class="label lid">geregistreerd</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="7" class="dim">Geen registraties{% if toon != 'alle' %} met deze status{% endif %}.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="twee">
+<div>
+  <h2>Publicatie</h2>
+  <form method="get" action="{{ P }}/orgaan/{{ o.id }}/register/publicatie" class="paneel stack">
+    <p class="hint">Een overzicht van de geregistreerde aanduidingen, bijvoorbeeld voor de website of als bijlage bij de bekendmaking. Vult u de dag van stemming in, dan vermeldt het overzicht alleen registraties waarvan het verzoek uiterlijk op de 42e dag vóór de kandidaatstelling binnen was.</p>
+    <label>Dag van stemming (niet verplicht) <input type="date" name="verkiezingsdatum"></label>
+    <label>Gemachtigden <select name="gemachtigden"><option value="1">Namen van de gemachtigden vermelden</option><option value="0">Zonder gemachtigden</option></select></label>
+    <div class="regel"><button name="vorm" value="docx" type="submit">Word</button><button name="vorm" value="pdf" type="submit">PDF</button><button name="vorm" value="csv" type="submit">CSV (voor Excel)</button></div>
+  </form>
+</div>
+<div>
+  <h2>Eisen aan het logo</h2>
+  <form method="post" class="paneel stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <p class="hint">Bij het opslaan van een logo controleert de app deze eisen. Voldoet het logo niet, dan krijgt u een waarschuwing; het logo wordt wel opgeslagen. De eisen verschillen per verkiezing: neem ze over uit de regeling of de instructie van de Kiesraad. 0 = geen eis. Standaard: JPEG, {{ standaard_eisen.dpi }} dpi, {{ standaard_eisen.min_breedte }}–{{ standaard_eisen.max_breedte }} pixels breed, hoogstens {{ standaard_eisen.max_hoogte }} pixels hoog.</p>
+    <div class="regel">
+      <label>Bestandsformaten <input type="text" name="formaten" value="{{ eisen.formaten }}" {% if rol != 'beheerder' %}disabled{% endif %}></label>
+      <label>Resolutie (dpi) <input class="smal" type="number" name="dpi" value="{{ eisen.dpi }}" min="0" {% if rol != 'beheerder' %}disabled{% endif %}></label>
+    </div>
+    <div class="regel">
+      <label>Breedte minimaal (px) <input class="smal" type="number" name="min_breedte" value="{{ eisen.min_breedte }}" min="0" {% if rol != 'beheerder' %}disabled{% endif %}></label>
+      <label>Breedte hoogstens (px) <input class="smal" type="number" name="max_breedte" value="{{ eisen.max_breedte }}" min="0" {% if rol != 'beheerder' %}disabled{% endif %}></label>
+      <label>Hoogte hoogstens (px) <input class="smal" type="number" name="max_hoogte" value="{{ eisen.max_hoogte }}" min="0" {% if rol != 'beheerder' %}disabled{% endif %}></label>
+    </div>
+    {% if rol == 'beheerder' %}<button type="submit">Eisen opslaan</button>{% endif %}
+  </form>
+</div>
+</div>
+
+<h2>Logboek register</h2>
+<div class="paneel tabel">
+  <table><tr><th>Wanneer</th><th>Wie</th><th>Wat</th></tr>
+  {% for l in log %}{% set d = json.loads(l.details) %}<tr><td>{{ l.op[:16]|replace('T', ' ') }}</td><td>{{ l.gebruikersnaam or '–' }}</td><td>{{ l.wat }}{% if d.aanduiding %}: {{ d.aanduiding }}{% endif %}</td></tr>
+  {% else %}<tr><td colspan="3" class="dim">Nog niets.</td></tr>{% endfor %}</table>
+</div>
+{% endblock %}

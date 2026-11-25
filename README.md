@@ -122,6 +122,18 @@ Op de pagina van een kandidaat staat onder **Voor opvolging** het blok *Verklari
 
 Het bestand blijft bewaard en is te downloaden. De kandidaat kan de verklaring altijd intrekken; leg dat vast met *Intrekken*, dan komt de kandidaat weer in aanmerking. Alles staat in het logboek. Bij vernietigen van de zittingsperiode worden ook de verklaringen verwijderd.
 
+## Register van aanduidingen en logo's
+
+Per orgaan staat onder **Register van aanduidingen** (pagina van het orgaan) het register van partijnamen dat het centraal stembureau bijhoudt (artikel G 3 van de Kieswet voor de gemeenteraad, G 2 voor provinciale staten, G 2a voor het waterschap, G 1 voor de Tweede Kamer).
+
+- **Registreren:** na goedkeuring van het verzoek vult u de aanduiding, de politieke groepering, de gemachtigde en de plaatsvervangend gemachtigde, de datums van verzoek en besluit, de bekendmaking en de waarborgsom in. Een logo kan erbij.
+- **Waarschuwingen, geen blokkades:** een aanduiding van meer dan 35 tekens, een naam die al in het register staat of erop lijkt, of een logo dat niet aan de ingestelde eisen voldoet (formaat, dpi, breedte en hoogte in pixels) geeft een waarschuwing. Opslaan gaat altijd door. De logo-eisen stelt de beheerder per orgaan in.
+- **Bestaand register inlezen:** upload een Excel- (.xlsx) of CSV-bestand in uw eigen indeling. De app stelt voor welke kolom wat bevat; u past dat zo nodig aan. Bestaande aanduidingen worden overgeslagen of aangevuld. Er is een voorbeeldbestand.
+- **Besluiten:** besluit tot registratie en besluit tot schrapping in Word en PDF, met beroepstermijn (G 5). De teksten zijn sjablonen en aan te passen bij **Sjablonen**.
+- **Publicatie:** overzicht van het register in Word, PDF of CSV, desgewenst zonder namen van gemachtigden. Met de dag van stemming erbij vermeldt het alleen de registraties die voor die verkiezing gelden (verzoek uiterlijk op de 42e dag vóór de kandidaatstelling).
+- **Controle na de verkiezing:** na het inlezen van de EML-bestanden vergelijkt de app het register met de kandidatenlijsten. Per partij: meegedaan, niet meegedaan (advies: schrappen op grond van het zevende lid, onder d), nakijken (samengestelde aanduiding) of gold nog niet (verzoek te laat). De melding staat ook op de pagina van de periode. Schrappen blijft een besluit van het CSB.
+- **Schrappen en vernietigen:** schrapping vastleggen met grond en datum; ongedaan maken kan. Is de schrapping onherroepelijk, dan kan de beheerder het verzoek en de stukken vernietigen. Er blijft één logregel zonder persoonsgegevens.
+
 ## Sjablonen
 
 Bij **Sjablonen** kiest u eerst het niveau: de hele installatie (alleen de appbeheerder), één CSB of één orgaan. Een sjabloon van een orgaan gaat voor dat van het CSB, en dat van het CSB voor dat van de installatie. Zonder eigen versie geldt de standaardtekst van de app.

@@ -107,3 +107,12 @@ fieldset.keuze{border:1px solid var(--line);border-radius:4px;padding:8px 12px;m
 fieldset.keuze legend{font-size:13px;font-weight:600;color:var(--muted);padding:0 4px}
 fieldset.keuze select{margin-left:24px}
 .paneel table + details,.paneel details + details{margin-top:12px}
+/* register van aanduidingen */
+img.logo-klein{max-height:28px;max-width:90px;background:#fff;border:1px solid var(--line);padding:2px}
+.logo-voorbeeld{background:#fff;border:1px solid var(--line);padding:12px;display:inline-block;margin-bottom:6px}
+.logo-voorbeeld img{max-width:100%;height:auto;display:block}
+label.breed{flex:1 1 260px}
+label.breed input{width:100%}
+table.toewijzing th{vertical-align:bottom;min-width:140px}
+table.toewijzing select{font-size:12.5px;width:100%;margin-top:4px}
+.stack.vol{max-width:none}

@@ -176,6 +176,60 @@ CREATE TABLE IF NOT EXISTS document (
   op TEXT NOT NULL
 );
 
+-- Register van aanduidingen (partijnamen) en logo's, per orgaan (artikel G 1, G 2, G 2a of G 3).
+CREATE TABLE IF NOT EXISTS aanduiding (
+  id INTEGER PRIMARY KEY,
+  orgaan_id INTEGER NOT NULL REFERENCES orgaan(id),
+  nr INTEGER NOT NULL,
+  aanduiding TEXT NOT NULL,
+  statutaire_naam TEXT NOT NULL DEFAULT '',
+  vestigingsplaats TEXT NOT NULL DEFAULT '',
+  adres TEXT NOT NULL DEFAULT '',
+  kvk TEXT NOT NULL DEFAULT '',
+  gemachtigde TEXT NOT NULL DEFAULT '',
+  gemachtigde_adres TEXT NOT NULL DEFAULT '',
+  gemachtigde_contact TEXT NOT NULL DEFAULT '',
+  pv_gemachtigde TEXT NOT NULL DEFAULT '',
+  pv_gemachtigde_adres TEXT NOT NULL DEFAULT '',
+  verzoek_datum TEXT NOT NULL DEFAULT '',
+  besluit_datum TEXT NOT NULL DEFAULT '',
+  publicatie TEXT NOT NULL DEFAULT '',
+  waarborgsom_betaald TEXT NOT NULL DEFAULT '',
+  waarborgsom_terug TEXT NOT NULL DEFAULT '',
+  logo BLOB,
+  logo_naam TEXT NOT NULL DEFAULT '',
+  logo_mime TEXT NOT NULL DEFAULT '',
+  logo_besluit_datum TEXT NOT NULL DEFAULT '',
+  logo_eigenschappen TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'geregistreerd' CHECK (status IN ('geregistreerd','geschrapt')),
+  geschrapt_op TEXT NOT NULL DEFAULT '',
+  schrap_grond TEXT NOT NULL DEFAULT '',
+  schrap_toelichting TEXT NOT NULL DEFAULT '',
+  toelichting TEXT NOT NULL DEFAULT '',
+  aangemaakt TEXT NOT NULL,
+  gewijzigd TEXT NOT NULL,
+  UNIQUE (orgaan_id, nr)
+);
+
+CREATE TABLE IF NOT EXISTS aanduiding_log (
+  id INTEGER PRIMARY KEY,
+  orgaan_id INTEGER NOT NULL REFERENCES orgaan(id),
+  aanduiding_id INTEGER,
+  gebruiker_id INTEGER REFERENCES gebruiker(id),
+  op TEXT NOT NULL,
+  wat TEXT NOT NULL,
+  details TEXT NOT NULL DEFAULT '{}'
+);
+
+CREATE TABLE IF NOT EXISTS register_instelling (
+  orgaan_id INTEGER PRIMARY KEY REFERENCES orgaan(id),
+  formaten TEXT NOT NULL DEFAULT 'jpeg',
+  dpi INTEGER NOT NULL DEFAULT 300,
+  min_breedte INTEGER NOT NULL DEFAULT 220,
+  max_breedte INTEGER NOT NULL DEFAULT 443,
+  max_hoogte INTEGER NOT NULL DEFAULT 112
+);
+
 -- Ondertekende verklaring van een kandidaat dat hij of zij niet in aanmerking wil komen (model W 2).
 CREATE TABLE IF NOT EXISTS verklaring (
   id INTEGER PRIMARY KEY,
