@@ -98,6 +98,14 @@ systemctl daemon-reload && systemctl enable --now benoemingen
 
 De gegevens staan dan in `/var/lib/benoemingen`.
 
+## Meerdere benoemingen tegelijk
+
+Op de pagina van een zittingsperiode heeft elke benoeming een vinkje. Met *alle*, *open* of *aangenomen* selecteert u snel een groep.
+
+- **Status wijzigen:** zet de geselecteerde benoemingen in één keer op aangenomen, toegelaten, niet aangenomen of niet toegelaten, met één datum. Wie niet in de juiste stap zit, wordt overgeslagen en staat in de melding. Toelaten kan bijvoorbeeld pas na aannemen.
+- **Documenten maken:** maak voor alle geselecteerde benoemingen hetzelfde document. Bij "Benoemingsbesluit" kiest de app per benoeming zelf W 1-1, W 1-2, W 1-3 of X 12. Benoemden zonder adres worden overgeslagen en genoemd.
+- **Downloaden:** onder *Documenten* staan de zojuist gemaakte documenten al aangevinkt. U downloadt ze als zip (Word en PDF), of als één PDF om af te drukken.
+
 ## Voorbeeld, archiveren en vernietigen
 
 - **Voorbeeld Juinen:** bij **Beheer** laadt de knop *Voorbeeld Juinen laden* de fictieve gemeenteraad van Juinen in een apart CSB "Voorbeeld Juinen", met de termijnen vanaf vandaag. Zo kunt u de app en de sjablonen proberen. Documenten krijgen het kenmerk `VOORBEELD-`.

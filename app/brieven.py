@@ -168,3 +168,41 @@ def besluitsjabloon(con, benoeming_id: int) -> str | None:
     if v["soort"] == "tijdelijk":
         return "besluit_x12"
     return {"niet_aangenomen": "besluit_w1-1", "niet_toegelaten": "besluit_w1-2"}.get(v["reden"], "besluit_w1-3")
+
+
+BULK_SJABLONEN = {
+    "kennisgeving_benoemde": "Kennisgeving aan de benoemde",
+    "kennisgeving_orgaan": "Geloofsbrief aan het orgaan",
+    "besluit": "Benoemingsbesluit (W 1-1, W 1-2, W 1-3 of X 12, per benoeming)",
+    "einde_vervanging": "Brief einde tijdelijke vervanging",
+}
+
+
+def maak_bulk(con, benoeming_ids: list[int], keuze: str, gebruiker_id: int, pdf: bool = True):
+    """Maakt voor elke benoeming het gekozen document. Geeft (document-ids, [reden waarom overgeslagen])."""
+    if keuze not in BULK_SJABLONEN:
+        raise ValueError("Kies welk document u wilt maken.")
+    gemaakt, overgeslagen = [], []
+    for bid in benoeming_ids:
+        b = con.execute("SELECT b.*, k.voorletters, k.tussenvoegsel, k.achternaam FROM benoeming b "
+                        "JOIN kandidaat k ON k.id=b.kandidaat_id WHERE b.id=?", (bid,)).fetchone()
+        sj = keuze
+        if keuze == "besluit":
+            sj = besluitsjabloon(con, bid)
+            if sj is None:
+                overgeslagen.append(f"{_naam(b)}: bij een benoeming na de uitslag hoort geen benoemingsbesluit")
+                continue
+        try:
+            gemaakt.append(maak(con, bid, sj, gebruiker_id, pdf=False))
+        except GeenAdres as e:
+            overgeslagen.append(str(e))  # de melding noemt de naam al
+        except ValueError as e:
+            overgeslagen.append(f"{_naam(b)}: {e}")
+    if pdf and gemaakt:
+        rijen = con.execute(f"SELECT id, docx FROM document WHERE id IN ({','.join('?' * len(gemaakt))})", gemaakt).fetchall()
+        pdfs = documenten.naar_pdf_veel([r["docx"] for r in rijen])
+        with db.transactie(con):
+            for r, data in zip(rijen, pdfs):
+                if data:
+                    con.execute("UPDATE document SET pdf=? WHERE id=?", (data, r["id"]))
+    return gemaakt, overgeslagen

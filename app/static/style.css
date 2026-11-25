@@ -49,7 +49,7 @@ ul.meldingen{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px;font-si
 ul.meldingen li{padding-left:16px;position:relative}
 ul.meldingen li::before{content:"";position:absolute;left:2px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--muted)}
 ul.meldingen li.fout::before{background:var(--bad)} ul.meldingen li.let_op::before{background:var(--warn)}
-form.regel{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end;margin:6px 0}
+.regel{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end;margin:6px 0}
 label{display:grid;gap:3px;font-size:13px;font-weight:600;color:var(--muted)}
 label.vink{display:flex;gap:6px;align-items:center;color:var(--ink);font-weight:500}
 input[type=text],input[type=password],input[type=date],input[type=number],select,textarea{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:7px 9px;min-width:0}
@@ -77,3 +77,4 @@ footer{max-width:1180px;margin:0 auto;padding:0 24px 30px;color:var(--muted);fon
 .sleepvak.over{border-color:var(--accent);background:var(--accent-soft)}
 .sleepvak.bezig{opacity:.6}
 ul.meldingen li.ok::before{background:var(--ok)}
+.bulkbalk{display:grid;gap:6px;padding:10px 12px;margin:0 0 10px;background:var(--paper);border:1px solid var(--line);border-radius:5px}

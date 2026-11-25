@@ -601,8 +601,80 @@ async def periode(request: Request):
     heeft_uitslag_benoemingen = con.execute("SELECT 1 FROM benoeming WHERE periode_id=? AND soort='uitslag'", (pid,)).fetchone() is not None
     return render(request, "periode.html", con, p=p, o=o, rol=rol, lijsten=lijsten, per_lijst=per_lijst, benoemingen=benoemingen,
                   van_rechtswege=van_rechtswege, vervangingen=vervangingen,
+                  laatste=set(request.session.pop("laatste_documenten", [])), BULK_SJABLONEN=brieven.BULK_SJABLONEN,
                   vacatures=vacatures, bestanden=bestanden, adres_ids=adres_ids, documenten=docs, heeft_uitslag=heeft_uitslag_benoemingen,
                   mag=mag_fn(rol, p), is_beheerder=auth.mag(rol, "beheerder"), hash_groepen=eml.hash_groepen)
+
+
+def _ids(f, naam):
+    return [int(x) for x in f.getlist(naam) if str(x).isdigit()]
+
+
+@met_login
+async def bulk(request: Request):
+    """Dezelfde stap of hetzelfde document voor meerdere benoemingen tegelijk."""
+    con, g = request.state.con, request.state.g
+    pid = int(request.path_params["id"])
+    p, o, rol = periode_en_orgaan(request, pid, "medewerker")
+    vereis_wijzigbaar(p)
+    f = await formulier(request)
+    ids = _ids(f, "benoeming")
+    if ids:
+        eigen = {r[0] for r in con.execute(f"SELECT id FROM benoeming WHERE periode_id=? AND id IN ({','.join('?' * len(ids))})",
+                                           [pid, *ids])}
+        ids = [i for i in ids if i in eigen]
+    if not ids:
+        raise register.RegisterFout("Selecteer eerst een of meer benoemingen.")
+    if f.get("bulk") == "status":
+        uitkomst = str(f.get("uitkomst", ""))
+        if uitkomst not in ("aangenomen", "toegelaten", "niet_aangenomen", "niet_toegelaten"):
+            raise register.RegisterFout("Kies de nieuwe status.")
+        gelukt, fouten = register.registreer_besluit_bulk(con, ids, uitkomst, datum_veld(f, "datum"), g["id"])
+        tekst = f"{gelukt} van {len(ids)} benoemingen bijgewerkt naar '{STATUS[uitkomst]}'."
+        if fouten:
+            tekst += " Niet bijgewerkt: " + "; ".join(fouten)
+        if uitkomst in ("niet_aangenomen", "niet_toegelaten") and gelukt:
+            tekst += " Er zijn plaatsen open; zie 'Open plaatsen'."
+        return terug(f"/periode/{pid}", request, tekst, "let_op" if fouten else "ok")
+    if f.get("bulk") == "documenten":
+        gemaakt, overgeslagen = brieven.maak_bulk(con, ids, str(f.get("sjabloon", "")), g["id"])
+        request.session["laatste_documenten"] = gemaakt
+        tekst = f"{len(gemaakt)} documenten gemaakt; ze staan hieronder geselecteerd om te downloaden."
+        if overgeslagen:
+            tekst += " Niet gemaakt: " + "; ".join(overgeslagen)
+        return terug(f"/periode/{pid}#documenten", request, tekst, "let_op" if overgeslagen else "ok")
+    raise HTTPException(400)
+
+
+@met_login
+async def download_documenten(request: Request):
+    """Geselecteerde documenten als zip (Word en PDF) of als één PDF om af te drukken."""
+    con = request.state.con
+    pid = int(request.path_params["id"])
+    p, o, rol = periode_en_orgaan(request, pid)
+    ids = [int(x) for x in request.query_params.getlist("d") if x.isdigit()]
+    if not ids:
+        raise register.RegisterFout("Selecteer eerst een of meer documenten.")
+    docs = con.execute(f"SELECT * FROM document WHERE periode_id=? AND id IN ({','.join('?' * len(ids))}) ORDER BY id",
+                       [pid, *ids]).fetchall()
+    if not docs:
+        raise HTTPException(404)
+    naam = f"{p['verkiezing_id']}_documenten"
+    if request.query_params.get("vorm") == "pdf":
+        pdfs = [d["pdf"] for d in docs if d["pdf"]]
+        if not pdfs:
+            raise register.RegisterFout("Van deze documenten is geen PDF (LibreOffice ontbreekt).")
+        data = documenten.voeg_pdfs_samen(pdfs)
+        db.log(con, request.state.g["id"], pid, "documenten gedownload als één PDF", {"aantal": len(pdfs)})
+        return Response(data, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{naam}.pdf"'})
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for d in docs:
+            z.writestr(f"word/{d['bestandsnaam']}.docx", d["docx"])
+            if d["pdf"]:
+                z.writestr(f"pdf/{d['bestandsnaam']}.pdf", d["pdf"])
+    db.log(con, request.state.g["id"], pid, "documenten gedownload als zip", {"aantal": len(docs)})
+    return Response(buf.getvalue(), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{naam}.zip"'})
 
 
 @met_login
@@ -721,16 +793,16 @@ async def alle_kennisgevingen(request: Request):
     p, o, rol = periode_en_orgaan(request, pid, "medewerker")
     vereis_wijzigbaar(p)
     await formulier(request)
-    gemaakt, overgeslagen = 0, []
-    for b in con.execute("SELECT b.* FROM benoeming b WHERE b.periode_id=? AND b.soort='uitslag'", (pid,)).fetchall():
-        for sj in ("kennisgeving_benoemde", "kennisgeving_orgaan"):
-            if con.execute("SELECT 1 FROM document WHERE benoeming_id=? AND sjabloon=?", (b["id"], sj)).fetchone():
-                continue
-            try:
-                brieven.maak(con, b["id"], sj, g["id"])
-                gemaakt += 1
-            except brieven.GeenAdres as e:
-                overgeslagen.append(str(e))
+    gemaakt, overgeslagen = [], []
+    for sj in ("kennisgeving_benoemde", "kennisgeving_orgaan"):
+        ids = [r[0] for r in con.execute(
+            "SELECT b.id FROM benoeming b WHERE b.periode_id=? AND b.soort='uitslag' AND NOT EXISTS "
+            "(SELECT 1 FROM document d WHERE d.benoeming_id=b.id AND d.sjabloon=?) ORDER BY b.id", (pid, sj))]
+        g_, o_ = brieven.maak_bulk(con, ids, sj, g["id"])
+        gemaakt += g_
+        overgeslagen += o_
+    request.session["laatste_documenten"] = gemaakt
+    gemaakt = len(gemaakt)
     tekst = f"{gemaakt} documenten gemaakt."
     if overgeslagen:
         tekst += " Niet gemaakt: " + " ".join(sorted(set(overgeslagen)))
@@ -900,6 +972,8 @@ def maak_app():
         Route("/periode/{id:int}/kennisgevingen", alle_kennisgevingen, methods=["POST"]),
         Route("/periode/{id:int}/logboek", logboek),
         Route("/periode/{id:int}/vernietigen", vernietigen, methods=["POST"]),
+        Route("/periode/{id:int}/bulk", bulk, methods=["POST"]),
+        Route("/periode/{id:int}/download", download_documenten),
         Route("/kandidaat/{id:int}", kandidaat, methods=["GET", "POST"]),
         Route("/benoeming/{id:int}", benoeming, methods=["POST"]),
         Route("/vacature/{id:int}", vacature, methods=["GET", "POST"]),

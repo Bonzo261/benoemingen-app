@@ -1,4 +1,5 @@
-{% extends "base.html" %}{% block titel %}{{ p.verkiezing_naam }}{% endblock %}
+{% extends "base.html" %}{% block titel %}{{ p.verkiezing_naam }}<script src="{{ P }}/static/bulk.js" defer></script>
+{% endblock %}
 {% block inhoud %}
 <div class="kruimel"><a href="{{ P }}/">Overzicht</a> › {{ o.csb_naam }} › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a></div>
 <h1>{{ p.verkiezing_naam }}{% if p.status != 'actief' %} <span class="label">archief</span>{% endif %}</h1>
@@ -56,12 +57,36 @@
 <h2>Benoemingen</h2>
 <div class="paneel tabel">
 {% if benoemingen %}
-<table><tr><th>Benoemde</th><th>Lijst</th><th>Soort</th><th>Datum</th><th>Aannemen uiterlijk</th><th>Status</th></tr>
-{% for b in benoemingen %}<tr><td><a href="{{ P }}/kandidaat/{{ b.kid }}">{{ knaam(b) }}</a>{% if b.kid not in adres_ids %} <span class="waarschuwing">geen adres</span>{% endif %}</td><td>{{ b.nr }}</td>
+<form method="post" action="{{ P }}/periode/{{ p.id }}/bulk" data-bulk>
+<input type="hidden" name="csrf" value="{{ csrf }}">
+{% if mag('medewerker') %}
+<div class="bulkbalk">
+  <span class="hint">Selecteer: <button type="button" class="klein" data-kies="alle">alle</button>
+    <button type="button" class="klein" data-kies="open">open</button>
+    <button type="button" class="klein" data-kies="aangenomen">aangenomen</button>
+    <button type="button" class="klein" data-kies="geen">geen</button> · <span data-teller>0</span> geselecteerd</span>
+  <div class="regel">
+    <label>Status wijzigen <select name="uitkomst">
+      <option value="aangenomen">Benoeming aangenomen</option><option value="toegelaten">Toegelaten als lid</option>
+      <option value="niet_aangenomen">Niet aangenomen / geen bericht</option><option value="niet_toegelaten">Niet toegelaten</option></select></label>
+    <label>Datum <input type="date" name="datum" value="{{ vandaag() }}"></label>
+    <button type="submit" name="bulk" value="status">Status wijzigen</button>
+  </div>
+  <div class="regel">
+    <label>Document maken <select name="sjabloon">{% for code, t in BULK_SJABLONEN.items() %}<option value="{{ code }}">{{ t }}</option>{% endfor %}</select></label>
+    <button type="submit" name="bulk" value="documenten">Documenten maken</button>
+  </div>
+  <p class="hint">Bij "toegelaten" moet de benoeming eerst zijn aangenomen. Wie niet in de juiste stap zit, wordt overgeslagen en staat in de melding.</p>
+</div>
+{% endif %}
+<table><tr>{% if mag('medewerker') %}<th><input type="checkbox" data-alles aria-label="Alles selecteren"></th>{% endif %}<th>Benoemde</th><th>Lijst</th><th>Soort</th><th>Datum</th><th>Aannemen uiterlijk</th><th>Status</th></tr>
+{% for b in benoemingen %}<tr>{% if mag('medewerker') %}<td><input type="checkbox" name="benoeming" value="{{ b.id }}" data-status="{{ b.status }}" aria-label="{{ knaam(b) }}"></td>{% endif %}
+  <td><a href="{{ P }}/kandidaat/{{ b.kid }}">{{ knaam(b) }}</a>{% if b.kid not in adres_ids %} <span class="waarschuwing">geen adres</span>{% endif %}</td><td>{{ b.nr }}</td>
   <td>{{ 'na de uitslag' if b.soort == 'uitslag' else 'opengevallen plaats' }}</td><td>{{ b.datum|kort }}</td>
   <td>{{ b.uiterste_datum|kort }} <span class="dim">({{ b.termijn_dagen }} dagen)</span>{% if b.status == 'open' and b.uiterste_datum < vandaag() %} <span class="fout-tekst">verstreken</span>{% endif %}</td>
   <td><span class="label {{ b.status }}">{{ STATUS[b.status] }}</span></td></tr>{% endfor %}
 </table>
+</form>
 {% else %}<p class="dim">Nog geen benoemingen.</p>{% endif %}
 </div>
 
@@ -83,8 +108,22 @@
 
 <h2 id="documenten">Documenten</h2>
 <div class="paneel tabel">
-{% if documenten %}<table><tr><th>Document</th><th>Gemaakt</th><th></th></tr>
-{% for d in documenten %}<tr><td>{{ d.titel }}</td><td class="dim">{{ d.op }}</td><td><a href="{{ P }}/document/{{ d.id }}.docx">Word</a>{% if d.heeft_pdf %} · <a href="{{ P }}/document/{{ d.id }}.pdf">PDF</a>{% endif %}</td></tr>{% endfor %}</table>
+{% if documenten %}
+<form method="get" action="{{ P }}/periode/{{ p.id }}/download" data-bulk>
+<div class="bulkbalk">
+  <span class="hint">Selecteer: <button type="button" class="klein" data-kies="alle">alle</button>
+    <button type="button" class="klein" data-kies="geen">geen</button> · <span data-teller>0</span> geselecteerd</span>
+  <div class="regel">
+    <button type="submit" name="vorm" value="zip">Download als zip (Word en PDF)</button>
+    <button type="submit" name="vorm" value="pdf">Download als één PDF om af te drukken</button>
+  </div>
+  {% if laatste %}<p class="hint">De {{ laatste|length }} zojuist gemaakte documenten zijn al geselecteerd.</p>{% endif %}
+</div>
+<table><tr><th><input type="checkbox" data-alles aria-label="Alles selecteren"></th><th>Document</th><th>Gemaakt</th><th></th></tr>
+{% for d in documenten %}<tr><td><input type="checkbox" name="d" value="{{ d.id }}" {% if d.id in laatste %}checked{% endif %} aria-label="{{ d.titel }}"></td>
+  <td>{{ d.titel }}</td><td class="dim">{{ d.op }}</td><td><a href="{{ P }}/document/{{ d.id }}.docx">Word</a>{% if d.heeft_pdf %} · <a href="{{ P }}/document/{{ d.id }}.pdf">PDF</a>{% endif %}</td></tr>{% endfor %}
+</table>
+</form>
 {% else %}<p class="dim">Nog geen documenten.</p>{% endif %}
 </div>
 
@@ -114,4 +153,5 @@
   {% endif %}
 </div>
 {% endif %}
+<script src="{{ P }}/static/bulk.js" defer></script>
 {% endblock %}
