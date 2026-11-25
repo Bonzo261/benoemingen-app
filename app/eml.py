@@ -1,13 +1,12 @@
 """Inlezen van EML_NL-bestanden: 110a, 230b, 230c, 510d en 520.
 
-De parsers zijn ruim: ze lezen de bestanden van OSV2020, van nieuwere
-kandidaatstellingsprogrammatuur, van Abacus en van testprogramma's.
-Onbekende elementen worden genegeerd.
+De parsers zijn ruim: ze lezen zowel de bestanden van OSV2020 als die van e-KS,
+Abacus en de testapps in dit project. Onbekende elementen worden genegeerd.
 
 Belangrijk bij de 230c:
 - het correspondentieadres staat in Candidate/Contact/MailingAddress;
 - QualifyingAddress is de woonplaats van de kandidatenlijst en is GEEN postadres;
-- een kandidaat in het buitenland heeft (in de nieuwere opbouw) geen eigen Contact, maar een
+- een kandidaat in het buitenland heeft (bij e-KS) geen eigen Contact, maar een
   gemachtigde: Agent Role="H10" met naam en Contact/MailingAddress;
 - staat dezelfde persoon in een volgende kieskring, dan staat hij er alleen met
   zijn korte code (ShortCode) in.
