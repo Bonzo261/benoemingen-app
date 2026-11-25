@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block titel %}Uitslag inlezen{% endblock %}
 {% block inhoud %}
-<div class="kruimel"><a href="/">Overzicht</a> › <a href="/orgaan/{{ o.id }}">{{ o.naam }}</a></div>
+<div class="kruimel"><a href="{{ P }}/">Overzicht</a> › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a></div>
 <h1>Uitslag inlezen</h1>
 {% if stap == 1 %}
 <form method="post" enctype="multipart/form-data" class="paneel stack">
@@ -53,7 +53,7 @@
 </form>
 {% else %}
 <div class="melding fout">Los eerst de fouten op en upload de bestanden opnieuw.</div>
-<a class="knop" href="/orgaan/{{ o.id }}/inlezen">Opnieuw kiezen</a>
+<a class="knop" href="{{ P }}/orgaan/{{ o.id }}/inlezen">Opnieuw kiezen</a>
 {% endif %}
 {% endif %}
 {% endblock %}

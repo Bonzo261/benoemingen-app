@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% block titel %}{{ c.korte_naam }}{% endblock %}
 {% block inhoud %}
-<div class="kruimel"><a href="/">Overzicht</a></div>
+<div class="kruimel"><a href="{{ P }}/">Overzicht</a></div>
 <h1>{{ c.korte_naam }}</h1>
 <form method="post" class="stack paneel">
   <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -13,5 +13,5 @@
   <button class="primair" type="submit">Opslaan</button>
 </form>
 <h2>Organen</h2>
-<ul>{% for o in organen %}<li><a href="/orgaan/{{ o.id }}">{{ o.naam }}</a></li>{% endfor %}</ul>
+<ul>{% for o in organen %}<li><a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a></li>{% endfor %}</ul>
 {% endblock %}

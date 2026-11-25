@@ -11,7 +11,8 @@ import urllib.parse
 import urllib.request
 import uuid
 
-BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8765"
+BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8765").rstrip("/")
+PFX = urllib.parse.urlparse(BASE).path  # bijv. /benoemingen als de app in een submap draait
 TD = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "testdata")
 
 
@@ -27,6 +28,9 @@ class Browser:
         self.url = r.geturl()
         if r.headers.get_content_type() == "text/html":
             t = body.decode()
+            self.ruw = t
+            if PFX:  # links in de pagina beginnen met de submap; voor de controles hieronder halen we die weg
+                t = t.replace(f'="{PFX}/', '="/')
             m = re.search(r'name="csrf" value="([^"]+)"', t)
             if m:
                 self.csrf = m.group(1)
@@ -70,6 +74,9 @@ h = b.post("/installeren", {"gebruikersnaam": "beheer", "naam": "Appbeheerder", 
 check("minstens 12" in h, "te kort wachtwoord geweigerd")
 h = b.post("/installeren", {"gebruikersnaam": "beheer", "naam": "Appbeheerder", "wachtwoord": "geheim-wachtwoord-1", "wachtwoord2": "geheim-wachtwoord-1"})
 check("/beheer" in b.url, "applicatiebeheerder aangemaakt")
+if PFX:
+    check(f'href="{PFX}/static/style.css"' in b.ruw and f'action="{PFX}/uitloggen"' in b.ruw and b.url.startswith(BASE + "/"),
+          f"links en doorverwijzingen gebruiken de submap {PFX}")
 
 # drie CSB's: gemeente Juinen (GR), provincie bij dezelfde gemeente (PS), Kiesraad
 for kn, nm in [("CSB Juinen", "Centraal stembureau voor de verkiezing van de gemeenteraad van Juinen"),
