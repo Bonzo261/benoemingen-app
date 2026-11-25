@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block titel %}Back-up teruggezet{% endblock %}
+{% block inhoud %}
+<h1>Back-up teruggezet</h1>
+<div class="paneel">
+  <p>De gegevens zijn teruggezet naar de stand van <b>{{ m.gemaakt[:16]|replace('T', ' ') }}</b> (app-versie {{ m.app_versie }}).</p>
+  <p>De vorige stand is bewaard als <span class="mono">{{ m.veiligheidsbackup }}</span>.</p>
+  <p>U bent uitgelogd, omdat de gebruikers uit de back-up komen. Log opnieuw in met een account uit de back-up.</p>
+  <a class="knop primair" href="{{ P }}/inloggen">Inloggen</a>
+</div>
+{% endblock %}

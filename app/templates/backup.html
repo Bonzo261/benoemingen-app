@@ -1,0 +1,59 @@
+{% extends "base.html" %}{% block titel %}Back-up en herstel{% endblock %}
+{% block inhoud %}
+<div class="kruimel"><a href="{{ P }}/beheer">Beheer</a></div>
+<h1>Back-up en herstel</h1>
+<p class="hint">Een back-up bevat alle gegevens van deze installatie: zittingsperioden, documenten, sjablonen, registers, logo's, gebruikers en logboek. Daarmee ook persoonsgegevens: bewaar back-ups even zorgvuldig als de app zelf, bij voorkeur versleuteld en op een andere plek dan de server.</p>
+<div class="twee">
+<div>
+  <h2>Nu een back-up maken</h2>
+  <form method="post" class="paneel stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="maken">
+    <label>Wachtwoord (niet verplicht, minstens 12 tekens) <input type="password" name="wachtwoord" autocomplete="new-password"></label>
+    <p class="hint">Met een wachtwoord wordt de back-up versleuteld (AES-256). Zonder het wachtwoord is hij niet terug te zetten: bewaar het goed.</p>
+    <button class="primair" type="submit">Back-up maken</button>
+  </form>
+
+  <h2>Automatische back-up</h2>
+  <form method="post" class="paneel stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="instellingen">
+    <label class="vink"><input type="checkbox" name="aan" value="1" {% if inst.backup_aan == '1' %}checked{% endif %}> Elke dag automatisch een back-up maken</label>
+    <div class="regel">
+      <label>Tijd <input type="time" name="tijd" value="{{ inst.backup_tijd }}" required></label>
+      <label>Aantal te bewaren <input class="smal" type="number" name="bewaren" min="1" max="365" value="{{ inst.backup_bewaren }}" required></label>
+    </div>
+    <p class="hint">
+      Laatste automatische back-up: {{ inst.laatste[:16]|replace('T', ' ') if inst.laatste else 'nog geen' }}.
+      {% if inst.laatste_fout %}<br><span class="fout-tekst">Mislukt: {{ inst.laatste_fout }}</span>{% endif %}
+      <br>Map: <span class="mono">{{ inst.map }}</span>{% if inst.map.startswith('/data') %} (in het datavolume; koppel liever een aparte map via <span class="mono">BENOEMINGEN_BACKUP_MAP</span>){% endif %}.
+      <br>Versleuteld: {% if inst.versleuteld %}ja, met het wachtwoord uit <span class="mono">BENOEMINGEN_BACKUP_WACHTWOORD</span>{% else %}nee. Stel <span class="mono">BENOEMINGEN_BACKUP_WACHTWOORD</span> in om automatische back-ups te versleutelen{% endif %}.
+      <br>Oudere automatische back-ups worden opgeruimd; met de hand gemaakte blijven staan.
+    </p>
+    <button type="submit">Opslaan</button>
+  </form>
+</div>
+<div>
+  <h2>Back-ups</h2>
+  <div class="paneel tabel">
+    <table><tr><th>Gemaakt</th><th>Soort</th><th class="num">Grootte</th><th></th></tr>
+    {% for b in lijst %}
+      <tr><td>{{ b.gemaakt.strftime('%d-%m-%Y %H:%M') }}</td><td>{{ SOORTEN.get(b.soort, b.soort) }}{% if b.versleuteld %} <span class="label">versleuteld</span>{% endif %}</td>
+        <td class="num">{{ '%.1f'|format(b.bytes / 1048576) }} MB</td>
+        <td><div class="regel"><a href="{{ P }}/beheer/backup/{{ b.naam }}">downloaden</a>
+          <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="verwijderen"><input type="hidden" name="naam" value="{{ b.naam }}"><button class="klein" type="submit">verwijderen</button></form></div></td></tr>
+    {% else %}<tr><td colspan="4" class="dim">Nog geen back-ups.</td></tr>{% endfor %}
+    </table>
+  </div>
+
+  <h2>Terugzetten</h2>
+  <form method="post" enctype="multipart/form-data" class="paneel stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="terugzetten">
+    <p><b class="fout-tekst">Terugzetten vervangt alle huidige gegevens</b> door die uit de back-up, ook gebruikers en wachtwoorden. Vooraf maakt de app automatisch een back-up van de huidige stand (bij een versleutelde back-up met hetzelfde wachtwoord). Daarna moet iedereen opnieuw inloggen.</p>
+    <label>Back-up uit de lijst <select name="naam"><option value="">Kies…</option>{% for b in lijst %}<option value="{{ b.naam }}">{{ b.gemaakt.strftime('%d-%m-%Y %H:%M') }} – {{ SOORTEN.get(b.soort, b.soort) }}{% if b.versleuteld %} (versleuteld){% endif %}</option>{% endfor %}</select></label>
+    <label>of een bestand uploaden <input type="file" name="bestand" accept=".zip,.bcsb"></label>
+    <label>Wachtwoord (alleen bij een versleutelde back-up) <input type="password" name="wachtwoord" autocomplete="off"></label>
+    <label>Typ ter bevestiging: <b>TERUGZETTEN</b> <input type="text" name="bevestiging" required autocomplete="off"></label>
+    <button class="primair" type="submit">Back-up terugzetten</button>
+  </form>
+  <p class="hint">Werkt de app niet meer? Terugzetten kan ook vanaf de opdrachtregel: <span class="mono">docker exec &lt;container&gt; python -m app.backup herstel /data/backups/&lt;bestand&gt; --ja</span></p>
+</div>
+</div>
+<h2>Logboek</h2>
+<div class="paneel tabel"><table>{% for l in log %}<tr><td>{{ l.op[:16] }}</td><td>{{ l.gebruikersnaam or 'systeem' }}</td><td>{{ l.actie }}</td></tr>{% else %}<tr><td class="dim">Nog niets.</td></tr>{% endfor %}</table></div>
+{% endblock %}

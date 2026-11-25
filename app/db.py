@@ -176,6 +176,12 @@ CREATE TABLE IF NOT EXISTS document (
   op TEXT NOT NULL
 );
 
+-- Instellingen van de installatie (sleutel/waarde), bijvoorbeeld voor de automatische back-up.
+CREATE TABLE IF NOT EXISTS instelling (
+  sleutel TEXT PRIMARY KEY,
+  waarde TEXT NOT NULL
+);
+
 -- Lijstuitputting: de plaats gaat naar een andere lijst (W 4, eerste lid) of blijft onbezet (W 4, tweede lid).
 CREATE TABLE IF NOT EXISTS zetel_overgang (
   id INTEGER PRIMARY KEY,
@@ -341,11 +347,28 @@ MIGRATIES = [
 ]
 
 
+# Verhoog bij elke wijziging van het schema. Een back-up met een hoger nummer komt van een nieuwere versie van de
+# app en kan niet worden teruggezet.
+SCHEMA_VERSIE = 8
+
+
 def init(con: sqlite3.Connection):
     con.executescript(SCHEMA)
     for tabel, kolom, definitie in MIGRATIES:
         if kolom not in {r["name"] for r in con.execute(f"PRAGMA table_info({tabel})")}:
             con.execute(f"ALTER TABLE {tabel} ADD COLUMN {kolom} {definitie}")
+    if con.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSIE:
+        con.execute(f"PRAGMA user_version = {SCHEMA_VERSIE}")
+
+
+def instelling(con, sleutel: str, standaard: str = "") -> str:
+    r = con.execute("SELECT waarde FROM instelling WHERE sleutel=?", (sleutel,)).fetchone()
+    return r["waarde"] if r else standaard
+
+
+def zet_instelling(con, sleutel: str, waarde) -> None:
+    con.execute("INSERT INTO instelling (sleutel, waarde) VALUES (?,?) ON CONFLICT(sleutel) DO UPDATE SET waarde=excluded.waarde",
+                (sleutel, str(waarde)))
 
 
 @contextmanager

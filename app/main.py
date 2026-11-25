@@ -1,6 +1,8 @@
 """Webapp Benoemingen CSB (Starlette)."""
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import io
 import json
 import os
@@ -23,7 +25,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
 
-from . import aanduidingen, auth, brieven, db, documenten, eml, opmaak, register, sjablonen, voorbeeld
+from . import aanduidingen, auth, backup, brieven, db, documenten, eml, opmaak, register, sjablonen, versie, voorbeeld
 
 HIER = os.path.dirname(__file__)
 
@@ -54,15 +56,7 @@ def http_terwijl_https(request: Request) -> bool:
 
 
 templates = Jinja2Templates(directory=os.path.join(HIER, "templates"))
-def _versie() -> str:
-    v = os.environ.get("BENOEMINGEN_VERSIE", "") or "ontwikkel"
-    if re.fullmatch(r"[0-9a-f]{40}", v):
-        v = v[:7]
-    datum = os.environ.get("BENOEMINGEN_BOUWDATUM", "")[:10]
-    return v + (f" ({datum[8:10]}-{datum[5:7]}-{datum[:4]})" if len(datum) == 10 else "")
-
-
-VERSIE = _versie()
+VERSIE = versie.volledig()
 templates.env.globals["P"] = PREFIX
 templates.env.globals["VERSIE"] = VERSIE
 templates.env.globals["http_terwijl_https"] = http_terwijl_https
@@ -149,7 +143,8 @@ def met_login(func):
                 return RedirectResponse(u("/inloggen?naar=" + quote(str(request.url.path))), status_code=303)
             request.state.con, request.state.g = con, g
             return await func(request)
-        except (register.RegisterFout, brieven.GeenAdres, sjablonen.SjabloonFout, aanduidingen.RegisterFout, ValueError) as e:
+        except (register.RegisterFout, brieven.GeenAdres, sjablonen.SjabloonFout, aanduidingen.RegisterFout, backup.BackupFout,
+                ValueError) as e:
             ref = request.headers.get("referer") or "/"
             return terug(ref, request, str(e), "fout")
         finally:
@@ -950,6 +945,61 @@ async def verklaring_download(request: Request):
 
 
 
+
+# ------------------------------------------------------------------ back-up en herstel
+
+@met_login
+async def backup_pagina(request: Request):
+    con, g = request.state.con, request.state.g
+    vereis_appbeheerder(request)
+    if request.method == "POST":
+        f = await formulier(request)
+        actie = f.get("actie")
+        if actie == "maken":
+            ww = str(f.get("wachtwoord", ""))
+            if ww and len(ww) < 12:
+                raise backup.BackupFout("Kies een wachtwoord van minstens 12 tekens, of laat het leeg.")
+            pad = backup.maak(con, "handmatig", ww, gebruiker_id=g["id"])
+            return terug("/beheer/backup", request, f"De back-up {os.path.basename(pad)} is gemaakt. Download hem hieronder.")
+        if actie == "instellingen":
+            backup.bewaar_instellingen(con, f.get("aan") == "1", str(f.get("tijd", "")), str(f.get("bewaren", "")), g["id"])
+            return terug("/beheer/backup", request, "De instellingen voor de automatische back-up zijn opgeslagen.")
+        if actie == "verwijderen":
+            backup.verwijder(str(f.get("naam", "")), con, g["id"])
+            return terug("/beheer/backup", request, "De back-up is verwijderd.")
+        if actie == "terugzetten":
+            if str(f.get("bevestiging", "")).strip().upper() != "TERUGZETTEN":
+                raise backup.BackupFout("Typ TERUGZETTEN om te bevestigen dat de huidige gegevens worden vervangen.")
+            up = f.get("bestand")
+            if hasattr(up, "read") and getattr(up, "filename", ""):
+                data = await up.read()
+            else:
+                data = open(backup.pad_van(str(f.get("naam", ""))), "rb").read()
+            m = backup.herstel(con, data, str(f.get("wachtwoord", "")), g["id"])
+            request.session.clear()
+            return render(request, "backup_teruggezet.html", con, m=m)
+        raise HTTPException(400)
+    return render(request, "backup.html", con, lijst=backup.lijst(), inst=backup.instellingen(con), SOORTEN=backup.SOORTEN,
+                  log=con.execute("SELECT l.*, g.gebruikersnaam FROM logboek l LEFT JOIN gebruiker g ON g.id=l.gebruiker_id "
+                                  "WHERE l.actie LIKE '%back-up%' ORDER BY l.id DESC LIMIT 15").fetchall())
+
+
+@met_login
+async def backup_download(request: Request):
+    con, g = request.state.con, request.state.g
+    vereis_appbeheerder(request)
+    naam = request.path_params["naam"]
+    pad = backup.pad_van(naam)
+    db.log(con, g["id"], None, "back-up gedownload", {"bestand": naam})
+    return Response(open(pad, "rb").read(), media_type="application/octet-stream",
+                    headers={"Content-Disposition": f'attachment; filename="{naam}"', "Cache-Control": "no-store"})
+
+
+@met_login
+async def versie_pagina(request: Request):
+    return render(request, "versie.html", request.state.con, versies=versie.wijzigingen(), huidig=versie.VERSIE)
+
+
 # ------------------------------------------------------------------ register van aanduidingen
 
 def _register_orgaan(request, oid, minimaal="lezer"):
@@ -1456,6 +1506,9 @@ def maak_app():
         Route("/uitloggen", uitloggen, methods=["POST"]),
         Route("/wachtwoord", wachtwoord, methods=["GET", "POST"]),
         Route("/beheer", beheer, methods=["GET", "POST"]),
+        Route("/beheer/backup", backup_pagina, methods=["GET", "POST"]),
+        Route("/beheer/backup/{naam:str}", backup_download),
+        Route("/versie", versie_pagina),
         Route("/csb/{id:int}", csb_instellingen, methods=["GET", "POST"]),
         Route("/orgaan/{id:int}", orgaan, methods=["GET", "POST"]),
         Route("/orgaan/{id:int}/inlezen", inlezen, methods=["GET", "POST"]),
@@ -1489,7 +1542,18 @@ def maak_app():
         Mount("/static", StaticFiles(directory=os.path.join(HIER, "static")), name="static"),
     ]
     secure = HTTPS_AAN
-    return Starlette(routes=routes, exception_handlers={HTTPException: fout},
+    @contextlib.asynccontextmanager
+    async def levensloop(app):
+        taak = None
+        if os.environ.get("BENOEMINGEN_BACKUP_PLANNER", "1") != "0":
+            taak = asyncio.create_task(backup.planner())
+        try:
+            yield
+        finally:
+            if taak is not None:
+                taak.cancel()
+
+    return Starlette(routes=routes, exception_handlers={HTTPException: fout}, lifespan=levensloop,
                      middleware=[Middleware(Submap, prefix=PREFIX), Middleware(Beveiligingskoppen),
                                  Middleware(SessionMiddleware, secret_key=secret_key(), session_cookie="benoemingen",
                                             path=PREFIX or "/", max_age=8 * 3600, same_site="strict", https_only=secure)])
