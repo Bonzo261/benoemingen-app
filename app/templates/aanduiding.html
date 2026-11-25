@@ -1,0 +1,125 @@
+{% extends "base.html" %}{% block titel %}{{ a.aanduiding if a else 'Aanduiding registreren' }}{% endblock %}
+{% block inhoud %}
+{% set mag_wijzigen = rol in ('medewerker', 'beheerder') %}
+<div class="kruimel"><a href="{{ P }}/">Overzicht</a> › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a> › <a href="{{ P }}/orgaan/{{ o.id }}/register">Register van aanduidingen</a></div>
+<h1>{% if a %}{{ a.nr }}. {{ a.aanduiding }} {% if a.status == 'geschrapt' %}<span class="label niet_aangenomen">geschrapt</span>{% else %}<span class="label lid">geregistreerd</span>{% endif %}{% else %}Aanduiding registreren{% endif %}</h1>
+{% if waarschuwingen %}<div class="paneel"><ul class="meldingen">{% for w in waarschuwingen %}<li class="let_op">{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+<div class="twee">
+<div>
+  <h2>Gegevens</h2>
+  <form method="post" enctype="multipart/form-data" class="paneel stack" id="gegevens">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="opslaan">
+    {% if not a %}<p class="hint">Vul de gegevens in nadat het centraal stembureau het verzoek heeft goedgekeurd. Waarschuwingen (zoals een te lange of gelijkende naam) houden het opslaan niet tegen.</p>{% endif %}
+    <div class="regel">
+      <label>Nr. <input class="smal" type="number" name="nr" min="1" value="{{ a.nr if a else volgend }}" {% if not mag_wijzigen %}disabled{% endif %}></label>
+      <label class="breed">Aanduiding (hoogstens {{ MAX_TEKENS }} tekens) <input type="text" name="aanduiding" id="aanduiding" value="{{ a.aanduiding if a else '' }}" required data-max="{{ MAX_TEKENS }}" {% if not mag_wijzigen %}disabled{% endif %}>
+        <span class="hint" id="tekens" aria-live="polite"></span></label>
+    </div>
+    <fieldset class="keuze"><legend>Politieke groepering</legend>
+      <label>Statutaire naam <input type="text" name="statutaire_naam" value="{{ a.statutaire_naam if a else '' }}" {% if not mag_wijzigen %}disabled{% endif %}></label>
+      <div class="regel">
+        <label>Vestigingsplaats <input type="text" name="vestigingsplaats" value="{{ a.vestigingsplaats if a else '' }}" {% if not mag_wijzigen %}disabled{% endif %}></label>
+        <label>KvK-nummer <input type="text" name="kvk" value="{{ a.kvk if a else '' }}" {% if not mag_wijzigen %}disabled{% endif %}></label>
+      </div>
+      <label>Adres <textarea name="adres" {% if not mag_wijzigen %}disabled{% endif %}>{{ a.adres if a else '' }}</textarea></label>
+    </fieldset>
+    <fieldset class="keuze"><legend>Gemachtigden</legend>
+      <div class="regel">
+        <label>Gemachtigde <input type="text" name="gemachtigde" value="{{ a.gemachtigde if a else '' }}" {% if not mag_wijzigen %}disabled{% endif %}></label>
+        <label>E-mail of telefoon <input type="text" name="gemachtigde_contact" value="{{ a.gemachtigde_contact if a else '' }}" {% if not mag_wijzigen %}disabled{% endif %}></label>
+      </div>
+      <label>Adres gemachtigde <textarea name="gemachtigde_adres" {% if not mag_wijzigen %}disabled{% endif %}>{{ a.gemachtigde_adres if a else '' }}</textarea></label>
+      <label>Plaatsvervangend gemachtigde <input type="text" name="pv_gemachtigde" value="{{ a.pv_gemachtigde if a else '' }}" {% if not mag_wijzigen %}disabled{% endif %}></label>
+      <label>Adres plaatsvervangend gemachtigde <textarea name="pv_gemachtigde_adres" {% if not mag_wijzigen %}disabled{% endif %}>{{ a.pv_gemachtigde_adres if a else '' }}</textarea></label>
+    </fieldset>
+    <fieldset class="keuze"><legend>Besluit en waarborgsom</legend>
+      <div class="regel">
+        <label>Verzoek ontvangen op <input type="date" name="verzoek_datum" value="{{ a.verzoek_datum if a else '' }}" {% if not mag_wijzigen %}disabled{% endif %}></label>
+        <label>Besluit tot registratie <input type="date" name="besluit_datum" value="{{ a.besluit_datum if a else vandaag() }}" {% if not mag_wijzigen %}disabled{% endif %}></label>
+      </div>
+      <label>Vindplaats bekendmaking <input type="text" name="publicatie" value="{{ a.publicatie if a else '' }}" placeholder="bijv. Gemeenteblad 2025, 123456" {% if not mag_wijzigen %}disabled{% endif %}></label>
+      <div class="regel">
+        <label>Waarborgsom betaald op <input type="date" name="waarborgsom_betaald" value="{{ a.waarborgsom_betaald if a else '' }}" {% if not mag_wijzigen %}disabled{% endif %}></label>
+        <label>Terugbetaald op <input type="date" name="waarborgsom_terug" value="{{ a.waarborgsom_terug if a else '' }}" {% if not mag_wijzigen %}disabled{% endif %}></label>
+      </div>
+      {% if WAARBORGSOM.get(o.soort) %}<p class="hint">Waarborgsom volgens de Kieswet: € {{ WAARBORGSOM[o.soort] }}. Controleer het bedrag voor de verkiezing waarvoor u registreert.</p>{% endif %}
+    </fieldset>
+    {% if not a %}
+    <fieldset class="keuze"><legend>Logo (niet verplicht)</legend>
+      <label>Logobestand <input type="file" name="logo" accept="image/jpeg,image/png"></label>
+      <label>Logo geregistreerd op <input type="date" name="logo_besluit_datum"></label>
+    </fieldset>
+    {% endif %}
+    <label>Toelichting <textarea name="toelichting" {% if not mag_wijzigen %}disabled{% endif %}>{{ a.toelichting if a else '' }}</textarea></label>
+    {% if mag_wijzigen %}<button class="primair" type="submit">{{ 'Opslaan' if a else 'In het register opnemen' }}</button>{% endif %}
+  </form>
+</div>
+<div>
+{% if a %}
+  <h2>Logo</h2>
+  <div class="paneel">
+    {% if a.logo %}
+      <div class="logo-voorbeeld"><img src="{{ P }}/aanduiding/{{ a.id }}/logo" alt="Logo van {{ a.aanduiding }}"></div>
+      {% if logo_eig %}<p class="hint">{{ logo_eig.formaat }} · {{ logo_eig.breedte }} × {{ logo_eig.hoogte }} pixels · {{ logo_eig.dpi or '?' }} dpi · {{ logo_eig.kleur }} · {{ (logo_eig.bytes / 1024)|round(1) }} kB
+        {% if a.logo_besluit_datum %}· geregistreerd op {{ a.logo_besluit_datum|kort }}{% endif %}</p>{% endif %}
+      {% if logo_w %}<ul class="meldingen">{% for w in logo_w %}<li class="let_op">{{ w }}</li>{% endfor %}</ul>{% else %}<p class="melding ok">Voldoet aan de ingestelde eisen.</p>{% endif %}
+      <p><a href="{{ P }}/aanduiding/{{ a.id }}/logo?download=1">Logo downloaden</a></p>
+    {% else %}<p class="dim">Geen logo geregistreerd.</p>{% endif %}
+    {% if mag_wijzigen %}
+    <form method="post" enctype="multipart/form-data" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="logo">
+      <label>{{ 'Ander logo' if a.logo else 'Logo' }} <input type="file" name="logo" accept="image/jpeg,image/png" required></label>
+      <label>Logo geregistreerd op <input type="date" name="logo_besluit_datum" value="{{ a.logo_besluit_datum or vandaag() }}"></label>
+      <p class="hint">Eisen: {{ eisen.formaten|upper }}{% if eisen.dpi %}, {{ eisen.dpi }} dpi{% endif %}{% if eisen.min_breedte or eisen.max_breedte %}, {{ eisen.min_breedte }}–{{ eisen.max_breedte }} pixels breed{% endif %}{% if eisen.max_hoogte %}, hoogstens {{ eisen.max_hoogte }} pixels hoog{% endif %}. Een logo dat niet voldoet, wordt wel opgeslagen, met een waarschuwing.</p>
+      <button type="submit">Logo opslaan</button></form>
+    {% if a.logo %}<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="klein" name="actie" value="logo_weg" type="submit">Logo verwijderen</button></form>{% endif %}
+    {% endif %}
+  </div>
+
+  <h2>Besluiten</h2>
+  <div class="paneel">
+    {% if mag_wijzigen %}
+    <p>Besluit tot registratie: <a href="{{ P }}/aanduiding/{{ a.id }}/besluit?soort=registratie">Word</a> · <a href="{{ P }}/aanduiding/{{ a.id }}/besluit?soort=registratie&amp;vorm=pdf">PDF</a></p>
+    {% if a.status == 'geschrapt' %}<p>Besluit tot schrapping: <a href="{{ P }}/aanduiding/{{ a.id }}/besluit?soort=schrapping">Word</a> · <a href="{{ P }}/aanduiding/{{ a.id }}/besluit?soort=schrapping&amp;vorm=pdf">PDF</a></p>{% endif %}
+    <p class="hint">De tekst van de besluiten past u aan bij <a href="{{ P }}/sjablonen">Sjablonen</a>.</p>
+    {% else %}<p class="dim">Alleen medewerkers kunnen besluiten maken.</p>{% endif %}
+  </div>
+
+  <h2 id="schrappen">Schrappen</h2>
+  <div class="paneel">
+  {% if a.status == 'geschrapt' %}
+    <p>Geschrapt op <b>{{ a.geschrapt_op|datum }}</b>{% if a.schrap_grond %}, op grond van {{ ARTIKEL.get(o.soort, 'het register-artikel') }}, zevende lid, onder {{ a.schrap_grond }}: {{ SCHRAPGRONDEN[a.schrap_grond] }}{% endif %}.</p>
+    {% if a.schrap_toelichting %}<p class="hint">{{ a.schrap_toelichting }}</p>{% endif %}
+    {% if mag_wijzigen %}
+    <details><summary>Schrapping ongedaan maken</summary>
+      <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="herstellen">
+        <label>Toelichting <input type="text" name="toelichting" placeholder="bijv. beroep gegrond verklaard"></label>
+        <button class="klein" type="submit">Weer als geregistreerd opnemen</button></form></details>
+    {% endif %}
+    {% if rol == 'beheerder' %}
+    <details><summary>Verzoek en stukken vernietigen</summary>
+      <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="vernietigen">
+        <p class="hint">Doe dit pas als het besluit tot schrapping onherroepelijk is (achtste lid). Alle gegevens, het logo en de logregels van deze registratie worden verwijderd. In het logboek blijft één regel over, zonder persoonsgegevens.</p>
+        <label>Typ ter bevestiging de aanduiding: <b>{{ a.aanduiding }}</b> <input type="text" name="bevestiging" required autocomplete="off"></label>
+        <button class="primair" type="submit">Definitief vernietigen</button></form></details>
+    {% endif %}
+  {% elif mag_wijzigen %}
+    <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="schrappen">
+      <label>Grond ({{ ARTIKEL.get(o.soort, 'register-artikel') }}, zevende lid) <select name="grond" required>
+        <option value="">Kies…</option>
+        {% for k, t in SCHRAPGRONDEN.items() %}<option value="{{ k }}" {% if request.query_params.get('schrap') == k %}selected{% endif %}>{{ k }}. {{ t }}</option>{% endfor %}
+      </select></label>
+      <label>Geschrapt met ingang van <input type="date" name="datum" value="{{ vandaag() }}" required></label>
+      <label>Toelichting <input type="text" name="toelichting" placeholder="bijv. geen kandidatenlijst ingeleverd bij GR 2026"></label>
+      <button type="submit">Schrapping vastleggen</button></form>
+  {% else %}<p class="dim">Geregistreerd.</p>{% endif %}
+  </div>
+
+  <h2>Geschiedenis</h2>
+  <div class="paneel tabel"><table>
+    {% for l in log %}<tr><td>{{ l.op[:16] }}</td><td>{{ l.gebruikersnaam or '–' }}</td><td>{{ l.wat }}</td></tr>{% else %}<tr><td class="dim">Nog niets.</td></tr>{% endfor %}
+  </table></div>
+{% endif %}
+</div>
+</div>
+<script src="{{ P }}/static/register.js"></script>
+{% endblock %}

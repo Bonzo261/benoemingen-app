@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block titel %}Register inlezen – {{ o.naam }}{% endblock %}
+{% block inhoud %}
+<div class="kruimel"><a href="{{ P }}/">Overzicht</a> › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a> › <a href="{{ P }}/orgaan/{{ o.id }}/register">Register van aanduidingen</a></div>
+<h1>Bestaand register inlezen</h1>
+{% if stap == 1 %}
+<form method="post" enctype="multipart/form-data" class="paneel stack">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <p>Upload het register zoals u het nu bijhoudt: een Excel-bestand (.xlsx) of een CSV-bestand. Elke regel is één aanduiding; de eerste regel bevat de kolomnamen. In de volgende stap geeft u aan welke kolom wat bevat.</p>
+  <p class="hint">Geen vaste indeling nodig. Heeft u nog geen bestand, gebruik dan het <a href="{{ P }}/orgaan/{{ o.id }}/register/voorbeeld.csv">voorbeeldbestand</a>. Logo's voegt u daarna per aanduiding toe.</p>
+  <label>Bestand (.xlsx of .csv) <input type="file" name="bestand" accept=".xlsx,.csv,.txt" required></label>
+  <button class="primair" type="submit">Verder</button>
+</form>
+{% else %}
+<form method="post" class="paneel stack vol">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="stap" value="toewijzen"><input type="hidden" name="token" value="{{ token }}">
+  <p><b>{{ bestandsnaam }}</b>: {{ aantal }} regels. Kies per kolom wat erin staat. De app heeft een voorstel gedaan op basis van de kolomnamen; kolommen op "niet gebruiken" worden overgeslagen.</p>
+  <div class="tabel"><table class="toewijzing">
+    <tr>{% for k in kop %}<th>{{ k }}<br>
+      <select name="kolom{{ loop.index0 }}" aria-label="Veld voor kolom {{ k }}"><option value="">niet gebruiken</option>
+        {% set i = loop.index0 %}{% for v, t in velden %}<option value="{{ v }}" {% if toewijzing.get(i) == v %}selected{% endif %}>{{ t }}</option>{% endfor %}
+      </select></th>{% endfor %}</tr>
+    {% for r in rijen %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+  </table></div>
+  {% if aantal > rijen|length %}<p class="hint">De eerste {{ rijen|length }} van {{ aantal }} regels.</p>{% endif %}
+  <label>Aanduidingen die al in het register staan <select name="bestaand">
+    <option value="overslaan">overslaan</option><option value="bijwerken">lege velden aanvullen uit het bestand</option></select></label>
+  <p class="hint">Datums mogen als 31-12-2025 of 2025-12-31. Staat in de kolom status "geschrapt" of is er een datum van schrapping, dan komt de aanduiding als geschrapt in het register. Waarschuwingen (zoals een te lange naam) houden het inlezen niet tegen.</p>
+  <div class="regel"><button class="primair" type="submit">Inlezen</button> <a href="{{ P }}/orgaan/{{ o.id }}/register/inlezen">Ander bestand</a></div>
+</form>
+{% endif %}
+{% endblock %}

@@ -90,6 +90,16 @@
 {% else %}<p class="dim">Nog geen benoemingen.</p>{% endif %}
 </div>
 
+{% if ctl.aantal_schrappen or ctl.aantal_controleren %}
+<h2>Register van aanduidingen</h2>
+<div class="paneel">
+  <p><b>{{ ctl.aantal_schrappen }}</b> geregistreerde partij(en) deden niet mee aan deze verkiezing{% if ctl.aantal_controleren %}, en <b>{{ ctl.aantal_controleren }}</b> moet(en) worden nagekeken{% endif %}.</p>
+  <ul class="meldingen">{% for r in ctl.regels if r.soort in ('schrappen', 'controleren') %}
+    <li class="{{ 'fout' if r.soort == 'schrappen' else 'let_op' }}"><a href="{{ P }}/aanduiding/{{ r.a.id }}">{{ r.a.nr }}. {{ r.a.aanduiding }}</a>: {{ r.advies }}</li>
+  {% endfor %}</ul>
+  <a class="knop" href="{{ P }}/orgaan/{{ o.id }}/register?periode={{ p.id }}">Naar het register</a>
+</div>
+{% endif %}
 <h2>Lijsten en rangschikking</h2>
 <p class="hint">Volgorde per lijst: eerst de kandidaten met ten minste de voorkeurdrempel (op aantal stemmen), daarna de lijstvolgorde. De bovenste kandidaten zijn gekozen; de rest is de volgorde voor opvolging (artikel W 1, P 19).</p>
 {% for l in lijsten %}

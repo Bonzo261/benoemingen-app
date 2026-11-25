@@ -170,6 +170,45 @@ Handtekening:
 Stuur de ondertekende verklaring aan {{csb_naam}}, {{csb_adres_regel}}. Vermeld het kenmerk {{kenmerk}}.""",
 }
 
+_BEROEP = """## Beroep
+Ieder wiens belang rechtstreeks bij dit besluit is betrokken, kan beroep instellen bij de Afdeling bestuursrechtspraak van de Raad van State. Het beroepschrift moet binnen zes dagen na de dagtekening van {{publicatieblad}} waarin dit besluit is bekendgemaakt, zijn ingediend (artikel G 5 van de Kieswet)."""
+
+STANDAARD["besluit_registratie_aanduiding"] = {
+    "titel": "Besluit registratie aanduiding (register van aanduidingen)",
+    "ontvanger": "geen",
+    "tekst": """# Besluit registratie aanduiding
+**{{csb_naam}}**
+Het centraal stembureau voor de verkiezing van de leden van {{orgaan_naam}},
+gelet op {{artikel_register}} van de Kieswet;
+gezien het verzoek van de politieke groepering {{groepering}}, ontvangen op {{verzoek_datum}};
+overwegende dat het verzoek voldoet aan de eisen van de Kieswet en dat er geen grond is om de registratie te weigeren;
+## Besluit
+De aanduiding **{{aanduiding}}** te registreren onder nummer {{aanduiding_nr}} in het register van aanduidingen voor de verkiezing van de leden van {{orgaan_naam}}.
+{{logo_zin}}
+Als gemachtigde is aangewezen {{gemachtigde}}{{pv_gemachtigde_zin}}.
+Van dit besluit wordt mededeling gedaan aan de gemachtigde. Het wordt bekendgemaakt in {{publicatieblad}}.
+""" + _BEROEP + """
+{{csb_plaats}}, {{besluit_datum}}
+[ondertekening]""",
+}
+
+STANDAARD["besluit_schrapping_aanduiding"] = {
+    "titel": "Besluit schrapping aanduiding (register van aanduidingen)",
+    "ontvanger": "geen",
+    "tekst": """# Besluit schrapping aanduiding
+**{{csb_naam}}**
+Het centraal stembureau voor de verkiezing van de leden van {{orgaan_naam}},
+gelet op {{artikel_register}}, zevende lid, onder {{schrap_letter}}, van de Kieswet;
+overwegende dat {{schrap_grond}};
+## Besluit
+De aanduiding **{{aanduiding}}** (nummer {{aanduiding_nr}}) met ingang van {{geschrapt_op}} te schrappen uit het register van aanduidingen voor de verkiezing van de leden van {{orgaan_naam}}.
+Het verzoek tot registratie en de bijbehorende stukken worden vernietigd zodra dit besluit onherroepelijk is.
+Dit besluit wordt bekendgemaakt in {{publicatieblad}}.
+""" + _BEROEP + """
+{{csb_plaats}}, {{datum}}
+[ondertekening]""",
+}
+
 VOORBEELDWAARDEN = {
     "csb_naam": "Centraal stembureau voor de verkiezing van de gemeenteraad van Juinen",
     "csb_adres": "Postbus 1\n9100 AA Juinen", "csb_plaats": "Juinen", "voorzitter": "J.A. Voorbeeld",
@@ -192,6 +231,14 @@ VOORBEELDWAARDEN = {
     "benoeming_datum": "12 juni 2026",
     "kandidaat_voorletters": "A.", "kandidaat_achternaam": "Brinkhorst", "voormalig_lid": "S. Teeuwsen",
     "csb_adres_regel": "Postbus 1, 9100 AA Juinen",
+    "aanduiding": "Lokaal Vooruit", "aanduiding_nr": "4", "statutaire_naam": "Vereniging Lokaal Vooruit Juinen",
+    "groepering": "Vereniging Lokaal Vooruit Juinen, gevestigd te Juinen",
+    "vestigingsplaats": "Juinen", "gemachtigde": "A. de Vries", "pv_gemachtigde_zin": ", met als plaatsvervangend gemachtigde B. Jansen",
+    "verzoek_datum": "1 december 2025", "besluit_datum": "8 december 2025", "artikel_register": "artikel G 3",
+    "publicatieblad": "het gemeenteblad", "logo_zin": "", "geschrapt_op": "25 maart 2026", "schrap_letter": "d",
+    "schrap_grond": "bij de verkiezing van de leden van de gemeenteraad van Juinen van 18 maart 2026 geen geldige kandidatenlijst "
+                    "is ingeleverd waarboven de aanduiding Lokaal Vooruit is geplaatst",
+    "laatste_verkiezing": "de verkiezing van de leden van de gemeenteraad van Juinen van 18 maart 2026",
 }
 
 # ------------------------------------------------------------------ naar Word

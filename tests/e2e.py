@@ -1,7 +1,7 @@
 """Doorloop de app via HTTP, zoals een gebruiker. Start eerst de app:
 
     BENOEMINGEN_DATA=/tmp/bdata uvicorn app.main:app --port 8765
-    python3 tests/e2e.py http://127.0.0.1:8765
+    BENOEMINGEN_DATA=/tmp/bdata python3 tests/e2e.py http://127.0.0.1:8765
 """
 import http.cookiejar
 import os
@@ -339,4 +339,37 @@ rid = re.search(r'href="/verklaring/(\d+)"', h).group(1)
 check(b.get(f"/verklaring/{rid}")[:4] == b"%PDF", "geüploade verklaring te downloaden")
 h = b.post(f"/kandidaat/{kw2}", {"actie": "w2_intrekken", "verklaring_id": rid, "datum": "2026-06-05"})
 check("ingetrokken" in melding(h)[1] and "voor alle plaatsen (W 2, eerste lid, onder f): <b>nee</b>" in h, "verklaring ingetrokken")
+
+# register van aanduidingen
+from PIL import Image as _Img  # noqa: E402
+_buf = _io2.BytesIO()
+_Img.new("RGB", (300, 100), "white").save(_buf, "JPEG", dpi=(300, 300))
+h = b.get("/orgaan/1/register")
+check("Register van aanduidingen" in h and "Controle na de verkiezing" in h, "registerpagina met controle")
+h = b.upload("/orgaan/1/register/nieuw", {"actie": "opslaan", "nr": "", "aanduiding": "Lokaal Vooruit", "gemachtigde": "A. de Vries",
+                                         "pv_gemachtigde": "B. Jansen", "verzoek_datum": "2025-12-01", "besluit_datum": "2025-12-08",
+                                         "logo_besluit_datum": "2025-12-08"}, [("logo.jpg", _buf.getvalue())], veldnaam="logo")
+check("opgenomen" in melding(h)[1] and "Voldoet aan de ingestelde eisen" in h, "aanduiding met logo geregistreerd")
+aid = re.search(r'/aanduiding/(\d+)/logo', h).group(1)
+check(b.get(f"/aanduiding/{aid}/logo")[:3] == b"\xff\xd8\xff", "logo te bekijken")
+csv_ = "Partijnaam;Gemachtigde;Datum verzoek\nWeg Partij;C. Pieters;01-12-2021\nVeel Te Lange Partijnaam Voor Het Stembiljet Juinen;D. Smit;01-12-2021\n".encode()
+h = b.upload("/orgaan/1/register/inlezen", {}, [("register.csv", csv_)], veldnaam="bestand")
+check('value="aanduiding" selected' in h and "Weg Partij" in h, "inlezen: kolommen herkend")
+token = re.search(r'name="token" value="([^"]+)"', h).group(1)
+h = b.post("/orgaan/1/register/inlezen", {"stap": "toewijzen", "token": token, "kolom0": "aanduiding", "kolom1": "gemachtigde",
+                                          "kolom2": "verzoek_datum", "bestaand": "overslaan"})
+check("2 registraties toegevoegd" in melding(h)[1] and "tekens" in h, "register ingelezen, waarschuwing te lange naam zonder blokkade")
+check("niet meegedaan" in h and "Weg Partij" in h, "controle: niet-deelnemende partij gesignaleerd")
+h = b.get("/periode/1")
+check("geregistreerde partij(en) deden niet mee" in h, "advies over schrappen op de pagina van de periode")
+wid = con.execute("SELECT id FROM aanduiding WHERE aanduiding='Weg Partij'").fetchone()[0]
+h = b.post(f"/aanduiding/{wid}", {"actie": "schrappen", "grond": "d", "datum": "2026-03-25", "toelichting": "geen lijst GR 2026"})
+check("geschrapt" in melding(h)[1], "aanduiding geschrapt")
+check(b.get(f"/aanduiding/{wid}/besluit?soort=schrapping&vorm=pdf")[:4] == b"%PDF", "besluit tot schrapping als PDF")
+check(b.get(f"/aanduiding/{aid}/besluit?soort=registratie")[:2] == b"PK", "besluit tot registratie als Word")
+pub = b.get("/orgaan/1/register/publicatie?vorm=csv&verkiezingsdatum=2026-03-18&gemachtigden=1").decode("utf-8")
+check("Lokaal Vooruit" in pub and "Weg Partij" not in pub, "publicatie (CSV) zonder geschrapte partij")
+check(b.get("/orgaan/1/register/publicatie?vorm=pdf")[:4] == b"%PDF", "publicatie als PDF")
+h = b.post(f"/aanduiding/{wid}", {"actie": "vernietigen", "bevestiging": "Weg Partij"})
+check("vernietigd" in melding(h)[1], "geschrapte registratie vernietigd")
 print("Alles goed.")
