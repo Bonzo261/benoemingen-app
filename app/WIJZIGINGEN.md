@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 1.10.0 – 26-11-2026
+- Nieuwe reden bij *Plaats valt open*: benoemd tot wethouder (artikel 13, tweede lid, Gemeentewet). Het besluit W 1-3 noemt die reden.
+- Onverenigbare functie per kandidaat (wethouder, burgemeester, ambtenaar van de gemeente en andere). Dit is geen reden om iemand bij de opvolging over te slaan: een oud-raadslid dat wethouder is, wordt zonder verklaring W 2 gewoon opnieuw benoemd.
+- Waarschuwing op de vacaturepagina en bij de toelating: de functie moet zijn neergelegd voordat de raad toelaat (artikel V 4 Kieswet). Na een verkiezing geldt de tijdelijke combinatie van artikel 13, tweede lid, onder a.
+- De kennisgeving aan de benoemde en de geloofsbrief krijgen een alinea over de functie (velden `onverenigbaar_zin` en `onverenigbaar_zin_orgaan`).
+- Bij *Toegelaten* vervalt de functie vanzelf; dit komt in het logboek.
+
 ## 1.9.0 – 25-11-2026
 - Logo's publiceren: het overzicht van het register (Word en PDF) toont de logo's, en de logobestanden zijn als zip te downloaden.
 - Aankomende verkiezing: vastleggen welke partijen meedoen, met lijstnummer, ook lijsten die niet in het eigen register staan.

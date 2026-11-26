@@ -368,12 +368,15 @@ MIGRATIES = [
     ("kandidaat", "vervanger_van", "INTEGER REFERENCES tijdelijk_ontslag(id)"),  # lid als tijdelijk vervanger
     ("document", "kandidaat_id", "INTEGER REFERENCES kandidaat(id)"),  # document bij een kandidaat (verklaring W 2)
     ("document", "vacature_id", "INTEGER REFERENCES vacature(id)"),  # besluit W 4, proces-verbaal loting
+    # functie die onverenigbaar is met het lidmaatschap (art. 13 Gemeentewet), bijv. wethouder; geen W 2-grond
+    ("kandidaat", "onverenigbaar", "TEXT NOT NULL DEFAULT ''"),
+    ("kandidaat", "onverenigbaar_toelichting", "TEXT NOT NULL DEFAULT ''"),
 ]
 
 
 # Verhoog bij elke wijziging van het schema. Een back-up met een hoger nummer komt van een nieuwere versie van de
 # app en kan niet worden teruggezet.
-SCHEMA_VERSIE = 9
+SCHEMA_VERSIE = 10
 
 
 def init(con: sqlite3.Connection):

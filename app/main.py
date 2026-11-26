@@ -64,6 +64,9 @@ templates.env.globals["HTTPS_UITLEG"] = HTTPS_UITLEG
 templates.env.filters["datum"] = documenten.lange_datum
 templates.env.filters["kort"] = lambda s: (f"{s[8:10]}-{s[5:7]}-{s[0:4]}" if s and len(s) >= 10 else (s or ""))
 templates.env.globals["REDENEN"] = register.REDENEN_VACATURE
+templates.env.globals["ONVERENIGBAAR"] = register.ONVERENIGBAAR
+templates.env.globals["onverenigbaar"] = register.onverenigbaar
+templates.env.globals["onverenigbaar_melding"] = register.onverenigbaar_melding
 templates.env.globals["SJABLONEN"] = documenten.SJABLONEN
 templates.env.globals["vandaag"] = lambda: date.today().isoformat()
 templates.env.globals["weekend"] = register.weekend_of_feestdag
@@ -730,6 +733,9 @@ async def kandidaat(request: Request):
             return terug(f"/kandidaat/{kid}", request, "Het adres is vastgelegd.")
         if actie in ("wil_niet", "niet_benoembaar", "overleden"):
             register.zet_vlag(con, kid, actie, f.get("waarde") == "1", g["id"], str(f.get("toelichting", "")))
+            return terug(f"/kandidaat/{kid}", request, "Opgeslagen.")
+        if actie == "onverenigbaar":
+            register.zet_onverenigbaar(con, kid, str(f.get("functie", "")), str(f.get("toelichting", "")), g["id"])
             return terug(f"/kandidaat/{kid}", request, "Opgeslagen.")
         if actie == "vertrek":
             vid = register.registreer_vertrek(con, kid, str(f.get("reden")), datum_veld(f, "datum"), g["id"], str(f.get("toelichting", "")))
