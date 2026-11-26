@@ -184,6 +184,7 @@ VELDGROEPEN = [
                                    "logo_zin", "geschrapt_op", "schrap_letter", "schrap_grond", "laatste_verkiezing"]),
     ("Tijdelijke vervanging", ["vervangen_naam", "vervangen_woonplaats", "tijdelijk_reden", "tijdelijk_ingang",
                                "vervanging_einde", "tijdelijk_zin_orgaan"]),
+    ("Onverenigbare functie", ["onverenigbare_functie", "onverenigbaar_zin", "onverenigbaar_zin_orgaan"]),
 ]
 
 
@@ -230,6 +231,9 @@ def veldenlijst() -> dict:
         "tijdelijk_ingang": "Ingangsdatum van het tijdelijk ontslag, voluit",
         "vervanging_einde": "Dag waarop de vervanging van rechtswege eindigt, voluit",
         "tijdelijk_zin_orgaan": "Zin voor de geloofsbrief bij een tijdelijke vervanging (leeg = alinea vervalt)",
+        "onverenigbare_functie": "Functie van de benoemde die onverenigbaar is met het lidmaatschap, bijv. wethouder (leeg = geen)",
+        "onverenigbaar_zin": "Alinea voor de benoemde over de onverenigbare functie (leeg = alinea vervalt)",
+        "onverenigbaar_zin_orgaan": "Alinea voor het orgaan (geloofsbrief) over de onverenigbare functie (leeg = alinea vervalt)",
         "benoeming_datum": "Datum van het benoemingsbesluit (in de brief over het einde van de vervanging)",
         "vertrokken_lijst_nr": "Nummer van de lijst waarop de vertrokken persoon is gekozen",
         "vertrokken_lijst_naam": "Aanduiding van die lijst",

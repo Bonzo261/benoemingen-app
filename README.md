@@ -121,6 +121,11 @@ Op de pagina van een kandidaat staat onder **Voor opvolging** het blok *Verklari
 
 Het bestand blijft bewaard en is te downloaden. De kandidaat kan de verklaring altijd intrekken; leg dat vast met *Intrekken*, dan komt de kandidaat weer in aanmerking. Alles staat in het logboek. Bij vernietigen van de zittingsperiode worden ook de verklaringen verwijderd.
 
+## Wethouder en andere onverenigbare functies
+- Wordt een raadslid wethouder, kies dan bij *Plaats valt open* de reden **Benoemd tot wethouder**. De app legt vast dat hij of zij wethouder is.
+- Bij de kandidaat staat onder *Voor opvolging* het blok **Onverenigbare functie**; daar kan de functie ook met de hand worden vastgelegd of weggehaald.
+- Een onverenigbare functie is geen grond uit artikel W 2. Komt de kandidaat aan de beurt, dan wordt hij of zij benoemd; de app waarschuwt en zet een alinea in de kennisgeving en de geloofsbrief. Neemt de kandidaat de benoeming aan, dan moet de functie vóór de toelating zijn neergelegd (artikel V 4 Kieswet). Bij *Toegelaten* vervalt de functie.
+
 ## Logo's publiceren en pakket voor de drukker
 
 - **Publiceren:** het overzicht van het register in Word en PDF toont de geregistreerde logo's. Met *Logo's (zip)* downloadt u de logobestanden zelf, met een overzicht, bijvoorbeeld voor de website.

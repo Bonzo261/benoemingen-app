@@ -48,6 +48,7 @@ Laat dan uiterlijk op {{uiterste_datum}} schriftelijk weten dat u de benoeming a
 Stuur bij uw bericht mee:
 - een ondertekende verklaring met alle openbare betrekkingen die u bekleedt;
 - een gewaarmerkt uittreksel uit de basisregistratie personen met uw woonplaats, geboortedatum en geboorteplaats, als u niet al lid bent van dit orgaan (artikel V 3 van de Kieswet).
+{{onverenigbaar_zin}}
 ## Neemt u de benoeming niet aan?
 Laat dit dan binnen dezelfde termijn schriftelijk weten aan de voorzitter van het centraal stembureau.
 Hebt u op {{uiterste_datum}} niets laten weten, dan geldt de benoeming als niet aangenomen (artikel V 2, tweede lid, van de Kieswet).
@@ -70,6 +71,7 @@ Datum: ____________________      Handtekening: ______________________________
 Geachte voorzitter,
 {{aanleiding}} Hierbij geef ik u kennis van de benoeming van {{kandidaat_naam}} te {{kandidaat_woonplaats}} tot lid van {{orgaan_naam}}. De benoemde was kandidaat op lijst {{lijst_nr}} ({{lijst_naam}}).
 {{tijdelijk_zin_orgaan}}
+{{onverenigbaar_zin_orgaan}}
 Deze kennisgeving geldt als geloofsbrief van de benoemde (artikel V 1, derde lid, van de Kieswet).
 De benoemde moet uiterlijk op {{uiterste_datum}} laten weten of hij of zij de benoeming aanneemt. Wilt u mij laten weten of de benoeming is aangenomen en, na het onderzoek van de geloofsbrief, of de benoemde als lid is toegelaten (artikel V 2, derde lid, van de Kieswet)?
 Met vriendelijke groet,
@@ -266,7 +268,7 @@ VOORBEELDWAARDEN = {
     "bekendmaking": "Dit besluit wordt bekendgemaakt in het gemeenteblad (artikel W 7 van de Kieswet). Een afschrift gaat "
                     "naar de gemeenteraad van Juinen.",
     "vervangen_naam": "M. Veltkamp", "vervangen_woonplaats": "Juinen", "tijdelijk_reden": "ziekte",
-    "tijdelijk_ingang": "11 juni 2026", "vervanging_einde": "1 oktober 2026", "tijdelijk_zin_orgaan": "",
+    "tijdelijk_ingang": "11 juni 2026", "vervanging_einde": "1 oktober 2026", "tijdelijk_zin_orgaan": "", "onverenigbaar_zin": "", "onverenigbaar_zin_orgaan": "", "onverenigbare_functie": "",
     "benoeming_datum": "12 juni 2026",
     "kandidaat_voorletters": "A.", "kandidaat_achternaam": "Brinkhorst", "voormalig_lid": "S. Teeuwsen",
     "csb_adres_regel": "Postbus 1, 9100 AA Juinen",

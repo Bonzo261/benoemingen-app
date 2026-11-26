@@ -32,6 +32,22 @@ REDENEN_VACATURE = {
     "einde_lidmaatschap": "is geen lid meer (artikel X 1 van de Kieswet)",
     "tijdelijk_ontslag": "heeft tijdelijk ontslag (artikel X 10 van de Kieswet)",
     "vervanger_weg": "is als tijdelijk vervanger in een vaste plaats benoemd",
+    "wethouder": "is benoemd tot wethouder en wordt geacht ontslag te nemen als lid van de raad "
+                 "(artikel 13, tweede lid, van de Gemeentewet)",
+}
+
+# Functies die onverenigbaar zijn met het raadslidmaatschap (artikel 13, eerste lid, Gemeentewet). Dit is geen grond
+# om iemand bij de opvolging over te slaan (W 2 noemt het niet): de kandidaat wordt benoemd en moet de functie
+# neerleggen voordat de raad hem of haar toelaat (artikel V 4, eerste lid, Kieswet). De lijst is een hulp; "anders"
+# laat een eigen omschrijving toe.
+ONVERENIGBAAR = {
+    "wethouder": "wethouder",
+    "burgemeester": "burgemeester",
+    "ambtenaar": "ambtenaar in dienst van de gemeente of werkzaam ten behoeve van de gemeente",
+    "gedeputeerde": "gedeputeerde",
+    "rekenkamer": "lid van de rekenkamer",
+    "minister": "minister of staatssecretaris",
+    "anders": "andere onverenigbare functie",
 }
 
 
@@ -328,6 +344,11 @@ def registreer_besluit_benoemde(con, benoeming_id: int, uitkomst: str, datum: st
                 if zittende_vervanger:
                     _einde_vervanger(con, k, datum, "is in een vaste plaats benoemd", gebruiker_id)
                 con.execute("UPDATE kandidaat SET status='lid', vervanger_van=NULL WHERE id=?", (k["id"],))
+            if k["onverenigbaar"]:
+                # De raad heeft toegelaten, dus heeft vastgesteld dat de functie is neergelegd (V 4, eerste lid).
+                con.execute("UPDATE kandidaat SET onverenigbaar='', onverenigbaar_toelichting='' WHERE id=?", (k["id"],))
+                db.log(con, gebruiker_id, b["periode_id"], "onverenigbare functie vervallen bij toelating",
+                       {"kandidaat": _naam(k), "functie": onverenigbaar(k)})
         elif uitkomst in ("niet_aangenomen", "niet_toegelaten"):
             if not zittende_vervanger:
                 con.execute("UPDATE kandidaat SET status=? WHERE id=?", (uitkomst, k["id"]))
@@ -368,7 +389,7 @@ def registreer_besluit_bulk(con, benoeming_ids: list[int], uitkomst: str, datum:
 def registreer_vertrek(con, kandidaat_id: int, reden: str, datum: str, gebruiker_id: int, toelichting=""):
     """Een lid (ook een vervanger, of een lid met tijdelijk ontslag) houdt op lid te zijn.
     Geeft het id van de nieuwe vacature terug, of None als er geen plaats te vervullen is."""
-    if reden not in ("ontslag", "overlijden", "einde_lidmaatschap"):
+    if reden not in ("ontslag", "overlijden", "einde_lidmaatschap", "wethouder"):
         raise RegisterFout("Onbekende reden.")
     k = con.execute("SELECT * FROM kandidaat WHERE id=?", (kandidaat_id,)).fetchone()
     if k is None or k["status"] not in ("lid", "tijdelijk_ontslag"):
@@ -376,6 +397,9 @@ def registreer_vertrek(con, kandidaat_id: int, reden: str, datum: str, gebruiker
     with db.transactie(con):
         con.execute("UPDATE kandidaat SET status='vertrokken', overleden=? WHERE id=?",
                     (1 if reden == "overlijden" else k["overleden"], kandidaat_id))
+        if reden == "wethouder":
+            con.execute("UPDATE kandidaat SET onverenigbaar='wethouder', onverenigbaar_toelichting=? WHERE id=?",
+                        (f"benoemd tot wethouder; vacature per {d(datum):%d-%m-%Y}", kandidaat_id))
         vid = None
         if k["vervanger_van"] is not None:
             t = con.execute("SELECT * FROM tijdelijk_ontslag WHERE id=?", (k["vervanger_van"],)).fetchone()
@@ -766,6 +790,48 @@ def lopende_vervangingen(con, pid: int):
         out.append({"t": t, "lid": lid, "vervanger": vv, "benoemd": bezig, "vacature": vac,
                     "reden": REDENEN_TIJDELIJK.get(t["reden"], (t["reden"],))[0]})
     return out
+
+
+def onverenigbaar(k) -> str:
+    """Omschrijving van de onverenigbare functie van een kandidaat, of een lege tekst."""
+    if not k["onverenigbaar"]:
+        return ""
+    if k["onverenigbaar"] == "anders":
+        return k["onverenigbaar_toelichting"] or ONVERENIGBAAR["anders"]
+    return ONVERENIGBAAR.get(k["onverenigbaar"], k["onverenigbaar"])
+
+
+def onverenigbaar_melding(k, uitslag: bool = False) -> str:
+    """Waarschuwing bij benoemen en toelaten. Blokkeert niets. uitslag: benoeming na de verkiezingsuitslag."""
+    f = onverenigbaar(k)
+    if not f:
+        return ""
+    if uitslag and k["onverenigbaar"] == "wethouder":
+        return (f"Deze kandidaat is {f}. Na de verkiezing mag een raadslid tijdelijk ook wethouder zijn: tot de wethouders "
+                "aftreden bij de benoeming van het nieuwe college (artikel 13, tweede lid, onder a, en artikel 42 Gemeentewet).")
+    tekst = (f"Deze kandidaat is {f}. Dat is onverenigbaar met het lidmaatschap van de raad (artikel 13, eerste lid, "
+             "Gemeentewet). Het is geen reden om de kandidaat over te slaan: benoemen moet wel (artikel W 2 noemt het niet). "
+             "Neemt de kandidaat de benoeming aan, dan moet hij of zij de functie neerleggen voordat de raad over de "
+             "toelating beslist (artikel V 4, eerste lid, Kieswet).")
+    if k["onverenigbaar"] == "wethouder":
+        tekst += " Een wethouder kan met onmiddellijke ingang ontslag nemen (artikel 43, tweede lid, Gemeentewet)."
+    return tekst
+
+
+def zet_onverenigbaar(con, kandidaat_id: int, functie: str, toelichting: str, gebruiker_id: int):
+    functie = (functie or "").strip()
+    if functie and functie not in ONVERENIGBAAR:
+        raise RegisterFout("Onbekende functie.")
+    if functie == "anders" and not toelichting.strip():
+        raise RegisterFout("Omschrijf de functie bij 'anders'.")
+    k = con.execute("SELECT * FROM kandidaat WHERE id=?", (kandidaat_id,)).fetchone()
+    if k is None:
+        raise RegisterFout("Onbekende kandidaat.")
+    with db.transactie(con):
+        con.execute("UPDATE kandidaat SET onverenigbaar=?, onverenigbaar_toelichting=? WHERE id=?",
+                    (functie, toelichting.strip() if functie else "", kandidaat_id))
+        db.log(con, gebruiker_id, k["periode_id"], "onverenigbare functie " + ("vastgelegd" if functie else "vervallen"),
+               {"kandidaat": _naam(k), "functie": ONVERENIGBAAR.get(functie, ""), "toelichting": toelichting.strip()})
 
 
 def zet_vlag(con, kandidaat_id: int, vlag: str, waarde: bool, gebruiker_id: int, toelichting=""):
