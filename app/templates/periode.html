@@ -91,7 +91,7 @@
 </div>
 
 {% if ctl.aantal_schrappen or ctl.aantal_controleren %}
-<h2>Register van aanduidingen</h2>
+<h2 id="register">Register van aanduidingen</h2>
 <div class="paneel">
   <p><b>{{ ctl.aantal_schrappen }}</b> geregistreerde partij(en) deden niet mee aan deze verkiezing{% if ctl.aantal_controleren %}, en <b>{{ ctl.aantal_controleren }}</b> moet(en) worden nagekeken{% endif %}.</p>
   <ul class="meldingen">{% for r in ctl.regels if r.soort in ('schrappen', 'controleren') %}

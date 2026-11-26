@@ -329,6 +329,16 @@ check("Versie 1 geldt nu" in melding(h)[1], "oudere versie teruggezet")
 h = b.post("/sjablonen/actie", {"niveau": "orgaan:1", "code": "kennisgeving_orgaan", "actie": "uitzetten"})
 check("uitgezet" in melding(h)[1], "eigen versie uitgezet")
 
+# feestdagen en meldingen
+h = b.get("/beheer/feestdagen")
+check("Algemene termijnenwet" in h and "Goede Vrijdag" in h and "Tweede Pinksterdag" in h, "feestdagenpagina")
+h = b.post("/beheer/feestdagen", {"actie": "toevoegen", "datum": "2027-06-01", "naam": "Testdag"})
+check("toegevoegd" in melding(h)[1] and "Testdag" in h, "extra feestdag toegevoegd")
+h = b.post("/beheer/feestdagen", {"actie": "verwijderen", "datum": "2027-06-01"})
+check("verwijderd" in melding(h)[1] and "Testdag" not in h, "extra feestdag verwijderd")
+h = b.get("/")
+check('id="meldingen-kop"' in h, "meldingenkader op het dashboard")
+
 # bestaande brief uploaden, invulplekken vervangen, opslaan als eigen sjabloon
 from docx import Document as _Doc  # noqa: E402
 _d = _Doc()

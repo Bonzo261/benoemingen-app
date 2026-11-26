@@ -8,6 +8,18 @@
   {% else %}<p class="hint">Vraag de applicatiebeheerder om u rechten te geven.</p>{% endif %}
 </div>
 {% endif %}
+{% if kaarten or gebruiker.is_appbeheerder %}
+<section class="paneel meldingen" aria-labelledby="meldingen-kop">
+  <h2 id="meldingen-kop">Meldingen {% if aantal_meldingen %}<span class="teller">{{ aantal_meldingen }}</span>{% endif %}</h2>
+  {% if not meldingen %}<p class="hint">Geen meldingen. Alles is bij.</p>{% endif %}
+  {% for niveau, titel, lijst in meldingen %}
+  <details class="melding-groep {{ niveau }}" {% if niveau in ('verlopen', 'binnenkort') or lijst|length <= 5 %}open{% endif %}>
+    <summary><span class="melding-stip {{ niveau }}" aria-hidden="true"></span>{{ titel }} <span class="dim">({{ lijst|length }})</span></summary>
+    <ul>{% for m in lijst %}<li><a href="{{ P }}{{ m.link }}">{{ m.tekst }}</a>{% if m.orgaan and kaarten|length > 1 %} <span class="dim">– {{ m.orgaan }}</span>{% endif %}</li>{% endfor %}</ul>
+  </details>
+  {% endfor %}
+</section>
+{% endif %}
 <div class="raster">
 {% for k in kaarten %}
 <section class="paneel">
@@ -35,7 +47,7 @@
       <h3>Open plaatsen</h3>
       <ul>{% for v in k.vacatures %}
         <li><a href="{{ P }}/vacature/{{ v.id }}">Lijst {{ v.nr }}: plaats van {{ knaam(v) }}</a>
-          <span class="dim">– sinds {{ v.datum|kort }}, benoemen uiterlijk {{ plus(v.datum, termijn_csb)|kort }}</span></li>
+          <span class="dim">– sinds {{ v.datum|kort }}, benoemen uiterlijk {{ csb_einde(v)|kort }}</span></li>
       {% endfor %}</ul>
     {% endif %}
     {% if k.benoemingen %}

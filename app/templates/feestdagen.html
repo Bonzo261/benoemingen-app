@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% block titel %}Feestdagen en termijnen{% endblock %}
+{% block inhoud %}
+<div class="kruimel"><a href="{{ P }}/beheer">Beheer</a></div>
+<h1>Feestdagen en termijnen</h1>
+<div class="paneel">
+  <p>De app rekent termijnen volgens de <b>Algemene termijnenwet</b>. Eindigt een termijn op een zaterdag, zondag of
+    feestdag, dan loopt hij door tot en met de eerstvolgende gewone dag (artikel 1). In een termijn van drie dagen of meer
+    zitten ten minste twee gewone dagen (artikel 2). Dit geldt voor de termijn om een benoeming aan te nemen (V 2, X 12) en
+    voor de 14 dagen waarin het centraal stembureau benoemt (W 1). Het geldt niet voor termijnen die terugrekenen, zoals de
+    uiterste datum voor een verzoek tot registratie van een aanduiding, en niet voor het tijdelijk ontslag van 16 weken
+    (meer dan twaalf weken, artikel 4).</p>
+</div>
+
+<h2>Online controle</h2>
+<div class="paneel stack">
+  {% if not online %}<p class="waarschuwing">De online controle staat uit (<span class="mono">BENOEMINGEN_FEESTDAGEN_ONLINE=0</span>). De app rekent met de eigen lijst.</p>{% endif %}
+  <p class="hint">Eens per 30 dagen haalt de app de lijst met feestdagen op van de Rijksoverheid en vergelijkt die met de eigen lijst.
+    Wijkt die af, dan komt er een melding; de app past zelf niets aan. U beslist of u een dag toevoegt.
+    Bron: <a href="{{ bron }}" rel="noopener" target="_blank">rijksoverheid.nl – Zijn feestdagen van invloed op een termijn?</a></p>
+  {% if controle %}
+  <p><b>Laatste controle:</b> {{ controle.op }} –
+    <span class="{% if controle.status == 'gelijk' %}label lid{% elif controle.status == 'afwijkend' %}label open{% else %}label niet_aangenomen{% endif %}">{{ {'gelijk': 'komt overeen', 'afwijkend': 'wijkt af', 'fout': 'mislukt', 'onbekend': 'lijst niet gevonden'}[controle.status] }}</span></p>
+  <p>{{ controle.tekst }}</p>
+  {% if controle.namen %}<p class="hint">Genoemd door de Rijksoverheid: {{ controle.namen|join(', ') }}.</p>{% endif %}
+  {% else %}<p>Nog niet gecontroleerd.</p>{% endif %}
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" name="actie" value="controleren">Nu controleren</button></form>
+</div>
+
+<div class="twee">
+{% for jaar, dagen in jaren %}
+<div><h2>{{ jaar }}</h2>
+<div class="paneel tabel"><table><tr><th>Datum</th><th>Feestdag</th></tr>
+{% set wet = wettelijk(jaar) %}
+{% for dt, naam in dagen.items() %}<tr><td>{{ lang(dt) }}</td><td>{{ naam }}{% if dt not in wet %} <span class="label open">extra</span>{% endif %}</td></tr>{% endfor %}
+</table></div></div>
+{% endfor %}
+</div>
+
+<h2>Extra dagen</h2>
+<div class="paneel stack">
+  <p class="hint">Voor een dag die bij koninklijk besluit is gelijkgesteld met een feestdag (artikel 3, tweede lid, Algemene termijnenwet).
+    Een extra dag geldt voor nieuwe termijnen; uiterste datums die al zijn vastgelegd, blijven staan.</p>
+  {% if extra %}<table><tr><th>Datum</th><th>Naam</th><th></th></tr>
+  {% for dt, naam in extra %}<tr><td>{{ lang(dt) }}</td><td>{{ naam }}</td><td>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="datum" value="{{ dt.isoformat() }}">
+      <button class="klein" type="submit" name="actie" value="verwijderen">Verwijderen</button></form></td></tr>{% endfor %}
+  </table>{% endif %}
+  <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Datum <input type="date" name="datum" required></label>
+    <label>Naam <input type="text" name="naam" placeholder="bijv. gelijkgestelde dag (KB van …)"></label>
+    <button type="submit" name="actie" value="toevoegen">Toevoegen</button></form>
+</div>
+{% endblock %}

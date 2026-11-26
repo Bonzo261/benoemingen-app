@@ -12,7 +12,7 @@
   {% else %}
   <p><a href="{{ P }}/kandidaat/{{ weg.id }}">{{ knaam(weg) }}</a> {{ REDENEN[v.reden] }} (per {{ v.datum|kort }}).</p>
   {% endif %}
-  <p>Het CSB benoemt de {{ 'vervanger' if tijdelijk else 'opvolger' }} binnen 14 dagen: uiterlijk <b>{{ termijn_csb|datum }}</b> (artikel W 1, eerste lid).
+  <p>Het CSB benoemt de {{ 'vervanger' if tijdelijk else 'opvolger' }} binnen 14 dagen: uiterlijk <b>{{ termijn_csb|datum }}</b> (artikel W 1, eerste lid).{% if termijn_csb_uitleg %} <span class="hint">{{ termijn_csb_uitleg }}</span>{% endif %}
   De {{ 'vervanger' if tijdelijk else 'opvolger' }} heeft <b>{{ termijn }} dagen</b> om de benoeming aan te nemen{% if tijdelijk %} (artikel X 12, eerste lid){% elif v.na_eerste_vergadering %}, omdat de plaats na de eerste vergadering openviel{% endif %}.
   {% if not p.eerste_vergadering and not tijdelijk %}<span class="waarschuwing">De datum van de eerste vergadering is niet ingevuld; de app gaat uit van 10 dagen.</span>{% endif %}</p>
 </div>
