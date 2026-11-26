@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from . import aanduidingen, backup, db, deelname, extern, register, termijnen
+from . import aanduidingen, backup, db, deelname, extern, overzicht, register, termijnen
 
 NIVEAUS = {  # volgorde op het scherm
     "verlopen": "Verlopen",
@@ -55,6 +55,11 @@ def voor_periode(con, o, p, vandaag: date) -> list[dict]:
         else:
             _m(uit, "te_doen", f"{_naam(b)} heeft de benoeming aangenomen; het besluit over de toelating moet nog worden "
                "vastgelegd.", link, orgaan, b["status_datum"] or b["datum"], "toelating")
+        kand = con.execute("SELECT * FROM kandidaat WHERE id=?", (b["kandidaat_id"],)).fetchone()
+        elders = [a for a in overzicht.andere_organen(con, kand, {"is_appbeheerder": 1}) if a["status"] in ("lid", "benoemd")]
+        if elders:
+            _m(uit, "te_doen", f"{_naam(b)} is ook {elders[0]['status']} van {elders[0]['orgaan']}. Van belang voor de toelating "
+               "(V 4 Kieswet).", link, orgaan, b["uiterste_datum"], "elders")
         functie = register.onverenigbaar(b)
         if functie:
             _m(uit, "te_doen", f"{_naam(b)} is {functie}. Benoemen mag; vóór de toelating moet de functie zijn neergelegd "

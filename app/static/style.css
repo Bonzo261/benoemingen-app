@@ -147,3 +147,13 @@ footer .versie{display:block;margin-top:4px;opacity:.75}
 .melding-groep.verlopen a{color:var(--bad)}
 details.w7{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
 details.w7 summary{cursor:pointer;font-weight:600}
+/* tijdlijn per zetel */
+details.zetel summary{cursor:pointer}
+ol.tijdlijn{list-style:none;margin:8px 0 0;padding:0 0 0 14px;border-left:2px solid var(--line)}
+ol.tijdlijn li{margin:5px 0;position:relative}
+ol.tijdlijn li::before{content:"";position:absolute;left:-20px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--line)}
+ol.tijdlijn li.benoeming::before{background:#2f6fb3}
+ol.tijdlijn li.open::before{background:var(--warn)}
+ol.tijdlijn li.einde::before{background:var(--bad)}
+ol.tijdlijn li.tijdelijk::before,ol.tijdlijn li.vervanger::before{background:#6b5bd2}
+ol.tijdlijn li.vervanger{margin-left:16px}
