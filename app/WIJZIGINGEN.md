@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 1.15.0 – 26-11-2026
+- **Belangrijke correctie: de 520.** In een 520 van Abacus en OSV2020 is `CandidateIdentifier Id` de volgorde van verkiezing binnen de lijst (1 = eerste zetel), niet het nummer op de lijst, en `Ranking` is 1 (gekozen met voorkeurstemmen) of 2 (op lijstvolgorde). De app las dat tot nu toe verkeerd. Nu koppelt de app iedere gekozene op korte code of naam (en woonplaats) aan de kandidatenlijst.
+- Bij een periode die met de oude app is ingelezen, controleert de periodepagina de opgeslagen 520 opnieuw en meldt het als de gekozen kandidaten afwijken.
+- Voorkeurdrempel: alleen kandidaten met *meer* stemmen dan de drempel (P 15), zoals Abacus. Bij precies evenveel stemmen als de drempel telde de app de kandidaat ten onrechte mee.
+- De rangschikking begint met de gekozenen in de volgorde van de 520, daarna de overige kandidaten boven de drempel, daarna de lijstvolgorde (zoals Abacus).
+- Testset Juinen: de 520 heeft nu de opbouw van Abacus. Oude testbestanden (zonder namen) worden nog gelezen.
+
 ## 1.14.0 – 26-11-2026
 - Nieuwe pagina *Samenstelling en tijdlijn per zetel* bij een zittingsperiode:
   - per lijst de zetels bij de uitslag en nu (na lijstuitputting), de leden, wie tijdelijk ontslag heeft, wie benoemd is, open plaatsen, en de eerstvolgende kandidaten bij een nieuwe plaats;

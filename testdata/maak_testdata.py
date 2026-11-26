@@ -5,7 +5,7 @@ De opbouw volgt de apps in het project:
 - 230c en 230b zoals de Kandidatenlijsten-maker (e-KS-opbouw: ShortCode, Contact/MailingAddress,
   Agent Role="H10" bij een kandidaat in het buitenland);
 - 510d zoals de Uitslagen-generator (Abacus-opbouw);
-- 520 in de aangenomen opbouw (Selection per lijst, dan per kandidaat met Ranking en Elected).
+- 520 zoals Abacus (alleen gekozenen; CandidateIdentifier Id = volgorde van verkiezing; Ranking 1/2).
 
 Bijzonderheden om te testen:
 - lijst 1 kandidaat 9 haalt de voorkeurdrempel en is gekozen;
@@ -179,20 +179,34 @@ def t510d(lijst, kand):
     return s
 
 
-def u520(lijst, kand, z):
+def u520(P, lijst, kand, z):
+    """520 zoals Abacus en OSV2020 hem maken (EML_NL): alleen lijsten met zetels en de gekozen kandidaten.
+    CandidateIdentifier Id = volgorde van verkiezing; Ranking 1 = met voorkeurstemmen, 2 = op lijstvolgorde."""
     kd = sum(lijst.values()) / ZETELS
     drempel = kd * 0.25
     s = kop("520").replace('<IssueDate>2026-02-11</IssueDate>\n', '')
     s += '    <Result>\n        <Election>\n' + eid_xml() + '            <Contest>\n                <ContestIdentifier Id="geen"/>\n'
     for nr, naam, n in LIJSTEN:
+        if not z[nr]:
+            continue
         s += (f'                <Selection>\n                    <AffiliationIdentifier Id="{nr}">\n                        <RegisteredName>{esc(naam)}</RegisteredName>\n'
-              f'                    </AffiliationIdentifier>\n                    <Elected>{"yes" if z[nr] else "no"}</Elected>\n                </Selection>\n')
+              f'                    </AffiliationIdentifier>\n                    <Elected>yes</Elected>\n                </Selection>\n')
         pos = list(range(1, n + 1))
-        boven = sorted([p for p in pos if kand[(nr, p)] >= drempel], key=lambda p: (-kand[(nr, p)], p))
-        volg = boven + [p for p in pos if p not in boven]
-        for r, p in enumerate(volg, 1):
-            s += (f'                <Selection>\n                    <Candidate>\n                        <CandidateIdentifier Id="{p}"/>\n                    </Candidate>\n'
-                  f'                    <Ranking>{r}</Ranking>\n                    <Elected>{"yes" if r <= z[nr] else "no"}</Elected>\n                </Selection>\n')
+        boven = sorted([p for p in pos if kand[(nr, p)] > drempel], key=lambda p: (-kand[(nr, p)], p))
+        volg = (boven + [p for p in pos if p not in boven])[:z[nr]]
+        for idx, p in enumerate(volg, 1):
+            q = P[nr][p - 1]
+            i = "                        "
+            s += (f'                <Selection>\n                    <Candidate>\n{i}<CandidateIdentifier Id="{idx}"/>\n'
+                  f'{i}<CandidateFullName>\n{i}    <xnl:PersonName>\n{i}        <xnl:NameLine NameType="Initials">{q["ini"]}</xnl:NameLine>\n'
+                  f'{i}        <xnl:FirstName>{q["vn"]}</xnl:FirstName>\n')
+            if q["tv"]:
+                s += f'{i}        <xnl:NamePrefix>{q["tv"]}</xnl:NamePrefix>\n'
+            s += (f'{i}        <xnl:LastName>{esc(q["an"])}</xnl:LastName>\n{i}    </xnl:PersonName>\n{i}</CandidateFullName>\n'
+                  f'{i}<Gender>{q["g"]}</Gender>\n{i}<QualifyingAddress>\n{i}    <xal:Locality>\n'
+                  f'{i}        <xal:LocalityName>{q["woon"]}</xal:LocalityName>\n{i}    </xal:Locality>\n{i}</QualifyingAddress>\n'
+                  f'                    </Candidate>\n                    <Ranking>{1 if p in boven else 2}</Ranking>\n'
+                  f'                    <Elected>yes</Elected>\n                </Selection>\n')
     return s + '            </Contest>\n        </Election>\n    </Result>\n</EML>\n'
 
 
@@ -219,7 +233,7 @@ def main():
         "Totaallijsten_GR2026_Juinen.eml.xml": k230(P, "230c"),
         "Kandidatenlijsten_GR2026_Juinen.eml.xml": k230(P, "230b"),
         "Totaaltelling_GR2026_Juinen.eml.xml": t510d(lijst, kand),
-        "Uitslag_GR2026_Juinen.eml.xml": u520(lijst, kand, z),
+        "Uitslag_GR2026_Juinen.eml.xml": u520(P, lijst, kand, z),
     }
     # testdata/ voor de tests, app/voorbeeld/ voor de knop "Voorbeeld Juinen laden" in de app
     for map_ in (HIER, os.path.join(os.path.dirname(HIER), "app", "voorbeeld")):

@@ -1,7 +1,7 @@
 """Rangschikking van de kandidaten per lijst (Kieswet P 15, P 16 en P 19).
 
 Werkwijze (gemeenteraad, één kieskring):
-1. kandidaten met een aantal stemmen van ten minste de voorkeurdrempel staan
+1. kandidaten met een aantal stemmen groter dan de voorkeurdrempel staan
    bovenaan, in volgorde van hun aantal stemmen (bij gelijk aantal: de volgorde
    op de lijst);
 2. daarna de overige kandidaten in de volgorde van de lijst.
@@ -36,7 +36,8 @@ def rangschik(posities: list[int], stemmen: dict[int, int], drempelwaarde: Fract
 
     Geeft (volgorde, meldingen) terug. volgorde is een lijst posities.
     """
-    boven = [p for p in posities if Fraction(stemmen.get(p, 0)) >= drempelwaarde and drempelwaarde > 0]
+    # P 15: een aantal stemmen *groter dan* de voorkeurdrempel (zoals Abacus)
+    boven = [p for p in posities if Fraction(stemmen.get(p, 0)) > drempelwaarde and drempelwaarde > 0]
     boven.sort(key=lambda p: (-stemmen.get(p, 0), p))
     meldingen = []
     for a, b in zip(boven, boven[1:]):

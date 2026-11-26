@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 from fractions import Fraction
 import json
+import re
 import os
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -200,6 +201,8 @@ def importeer(con, orgaan_id: int, inv: Invoer, gelezen, gebruiker_id: int, hand
         # zetels per lijst
         zetels_per_lijst = {}
         if inv.u520 is not None:
+            if not inv.u520.oud_formaat:
+                koppel_520(inv.u520, inv.k230)
             zetels_per_lijst = dict(inv.u520.zetels)
             onbekend = [g for g in inv.u520.gekozen if g not in kandidaat_ids]
             if onbekend:
@@ -226,6 +229,71 @@ def _adres_toevoegen(con, kid, soort, tav, a: eml.Adres, ingang, bron, gebruiker
                  gebruiker_id, db.nu()))
 
 
+def _sleutel_naam(voorletters, tussenvoegsel, achternaam) -> tuple:
+    return (re.sub(r"[\s.]", "", voorletters or "").upper(), (tussenvoegsel or "").strip().lower(),
+            (achternaam or "").strip().lower())
+
+
+def koppel_520(u: eml.Uitslag, k230: eml.Kandidatenlijsten):
+    """Zoekt bij elke gekozene uit de 520 het nummer op de lijst: op korte code, anders op naam (en woonplaats).
+    Vult u.gekozen in de volgorde van verkiezing. Geeft een RegisterFout als iemand niet eenduidig te vinden is."""
+    per_lijst: dict = {}
+    for l in k230.lijsten:
+        for k in l.kandidaten:
+            per_lijst.setdefault(l.nr, {})[k.positie] = k  # bij meer kieskringen: dezelfde persoon op dezelfde positie
+    gekozen, fouten = [], []
+    for nr, lijst in u.per_lijst.items():
+        kandidaten = per_lijst.get(nr, {})
+        for g in lijst:
+            kandidaat = None
+            if g.korte_code:
+                kandidaat = [p for p, k in kandidaten.items() if k.korte_code and k.korte_code == g.korte_code]
+            if not kandidaat:
+                sleutel = _sleutel_naam(g.voorletters, g.tussenvoegsel, g.achternaam)
+                kandidaat = [p for p, k in kandidaten.items() if _sleutel_naam(k.voorletters, k.tussenvoegsel, k.achternaam) == sleutel]
+                if len(kandidaat) > 1 and g.woonplaats:
+                    kandidaat = [p for p in kandidaat if kandidaten[p].woonplaats.lower() == g.woonplaats.lower()]
+            if len(kandidaat) != 1:
+                fouten.append(f"lijst {nr}: {g.naam} ({'niet gevonden' if not kandidaat else 'niet eenduidig'})")
+                continue
+            gekozen.append((nr, kandidaat[0]))
+    if fouten:
+        raise RegisterFout("De gekozen kandidaten uit de 520 zijn niet allemaal terug te vinden in de kandidatenlijsten: "
+                           + "; ".join(fouten) + ".")
+    u.gekozen = gekozen
+    u.voorkeur = {gk for (nr, lijst) in u.per_lijst.items() for gk, g in zip([x for x in gekozen if x[0] == nr], lijst)
+                  if g.voorkeur}
+
+
+def controleer_opgeslagen_520(con, pid) -> list[str]:
+    """Vóór 1.15.0 las de app CandidateIdentifier Id in de 520 als nummer op de lijst. Bij een 520 van Abacus of
+    OSV2020 is dat de volgorde van verkiezing. Vergelijkt de opgeslagen 520 opnieuw met de gekozen kandidaten."""
+    rij520 = con.execute("SELECT inhoud FROM bestand WHERE periode_id=? AND soort='520' ORDER BY id DESC LIMIT 1", (pid,)).fetchone()
+    rij230 = con.execute("SELECT inhoud FROM bestand WHERE periode_id=? AND soort IN ('230c','230b') ORDER BY soort DESC, id DESC "
+                         "LIMIT 1", (pid,)).fetchone()
+    if rij520 is None or rij230 is None:
+        return []
+    try:
+        u = eml.lees_520(rij520["inhoud"])
+        if u.oud_formaat:
+            return []
+        koppel_520(u, eml.lees_230(rij230["inhoud"]))
+    except (eml.EMLFout, RegisterFout) as e:
+        return [f"De opgeslagen 520 kon niet opnieuw worden gecontroleerd: {e}"]
+    nu = {(r["nr"], r["positie"]) for r in con.execute(
+        "SELECT l.nr, k.positie FROM kandidaat k JOIN lijst l ON l.id=k.lijst_id WHERE k.periode_id=? AND k.gekozen=1", (pid,))}
+    juist = set(u.gekozen)
+    if nu == juist:
+        return []
+    te_veel = sorted(nu - juist)
+    te_weinig = sorted(juist - nu)
+    return [("Volgens de 520 zijn andere kandidaten gekozen dan de app bij het inlezen vastlegde (de app las de 520 vóór "
+             "versie 1.15.0 verkeerd). Ten onrechte als gekozen gemarkeerd: "
+             + ", ".join(f"lijst {a} nr {b}" for a, b in te_veel) + "; gekozen volgens de 520: "
+             + ", ".join(f"lijst {a} nr {b}" for a, b in te_weinig)
+             + ". Controleer de benoemingen. Is er nog niets benoemd, lees de uitslag dan opnieuw in.")]
+
+
 def bereken_rangschikking(con, pid, u520: eml.Uitslag | None = None) -> list:
     p = con.execute("SELECT * FROM periode WHERE id=?", (pid,)).fetchone()
     lijsten = con.execute("SELECT * FROM lijst WHERE periode_id=? ORDER BY nr", (pid,)).fetchall()
@@ -238,7 +306,24 @@ def bereken_rangschikking(con, pid, u520: eml.Uitslag | None = None) -> list:
         volgorde, mm = rangschik([k["positie"] for k in ks], {k["positie"]: k["stemmen"] or 0 for k in ks}, dr)
         meldingen += [("let_op", f"Lijst {l['nr']}: {x}") for x in mm]
         z = l["zetels"] or 0
-        if u520 is not None:
+        if u520 is not None and not u520.oud_formaat:
+            gekozen520 = [pos for (nr, pos) in u520.gekozen if nr == l["nr"]]  # in volgorde van verkiezing
+            if sorted(volgorde[:z]) != sorted(gekozen520):
+                meldingen.append(("let_op", f"Lijst {l['nr']}: de gekozen kandidaten in de 520 ({', '.join(map(str, gekozen520))}) "
+                                            f"wijken af van de berekening ({', '.join(map(str, volgorde[:z]))}). "
+                                            "De app gebruikt de 520; controleer dit (overleden kandidaat, loting?)."))
+            elif volgorde[:z] != gekozen520:
+                meldingen.append(("info", f"Lijst {l['nr']}: de volgorde van verkiezing in de 520 wijkt af van de berekening "
+                                          "(loting bij gelijke stemmen?). De app gebruikt de 520."))
+            voorkeur520 = {pos for (nr, pos) in getattr(u520, "voorkeur", set()) if nr == l["nr"]}
+            # zoals Abacus (P 19): eerst de gekozenen in volgorde van verkiezing, dan de overige kandidaten boven de
+            # voorkeurdrempel, dan de rest in lijstvolgorde
+            volgorde = gekozen520 + [x for x in volgorde if x not in gekozen520]
+            berekend_voorkeur = {x for x in gekozen520 if Fraction(next((k["stemmen"] or 0 for k in ks if k["positie"] == x), 0)) > dr}
+            if voorkeur520 != berekend_voorkeur:
+                meldingen.append(("info", f"Lijst {l['nr']}: welke kandidaten met voorkeurstemmen gekozen zijn, wijkt af tussen "
+                                          "de 520 en de berekening. Controleer de voorkeurdrempel."))
+        elif u520 is not None:
             r520 = {pos: r for (nr, pos), r in u520.rangschikking.items() if nr == l["nr"]}
             if r520 and len(r520) == len(ks):
                 volgorde520 = sorted(r520, key=lambda pos: r520[pos])
