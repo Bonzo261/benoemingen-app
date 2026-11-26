@@ -25,7 +25,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
 
-from . import aanduidingen, auth, backup, brieven, db, deelname, documenten, eml, extern, opmaak, register, sjablonen, meldingen, termijnen, versie, voorbeeld, wordbrief
+from . import aanduidingen, auth, backup, brieven, db, deelname, documenten, eml, extern, opmaak, register, sjablonen, meldingen, overzicht, termijnen, versie, voorbeeld, wordbrief
 
 HIER = os.path.dirname(__file__)
 
@@ -569,6 +569,16 @@ def _toon_verzameling(request, con, o, token, extra_meldingen=()):
 # ------------------------------------------------------------------ periode
 
 @met_login
+async def zetels(request: Request):
+    """Samenstelling per lijst, de volgende kandidaten en de tijdlijn per zetel."""
+    con = request.state.con
+    pid = int(request.path_params["id"])
+    p, o, rol = periode_en_orgaan(request, pid)
+    return render(request, "zetels.html", con, p=p, o=o, rol=rol, samenstelling=overzicht.samenstelling(con, pid),
+                  tijdlijnen=overzicht.tijdlijnen(con, pid))
+
+
+@met_login
 async def periode(request: Request):
     con, g = request.state.con, request.state.g
     pid = int(request.path_params["id"])
@@ -798,7 +808,7 @@ async def kandidaat(request: Request):
     lopend_vervanger = con.execute("SELECT * FROM kandidaat WHERE vervanger_van=?", (lopend["id"],)).fetchone() if lopend else None
     tijdelijke_benoeming = {r["id"] for r in con.execute(
         "SELECT b.id FROM benoeming b JOIN vacature v ON v.id=b.vacature_id WHERE b.kandidaat_id=? AND v.soort='tijdelijk'", (kid,))}
-    return render(request, "kandidaat.html", con, eigen=sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]), k=k, l=l, p=p, o=o, rol=rol, adressen=adressen, benoemingen=benoemingen,
+    return render(request, "kandidaat.html", con, andere=overzicht.andere_organen(con, k, request.state.g), eigen=sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]), k=k, l=l, p=p, o=o, rol=rol, adressen=adressen, benoemingen=benoemingen,
                   tijdelijk=tijdelijk, vervangt=vervangt, lopend=lopend, lopend_vac=lopend_vac, lopend_vervanger=lopend_vervanger,
                   tijdelijke_benoeming=tijdelijke_benoeming,
                   docs=docs, kdocs=kdocs, verklaringen=verklaringen, plaatsen=plaatsen,
@@ -1816,6 +1826,7 @@ def maak_app():
         Route("/periode/{id:int}", periode, methods=["GET", "POST"]),
         Route("/periode/{id:int}/kennisgevingen", alle_kennisgevingen, methods=["POST"]),
         Route("/periode/{id:int}/logboek", logboek),
+        Route("/periode/{id:int}/zetels", zetels),
         Route("/periode/{id:int}/vernietigen", vernietigen, methods=["POST"]),
         Route("/periode/{id:int}/bulk", bulk, methods=["POST"]),
         Route("/periode/{id:int}/download", download_documenten),

@@ -329,6 +329,11 @@ check("Versie 1 geldt nu" in melding(h)[1], "oudere versie teruggezet")
 h = b.post("/sjablonen/actie", {"niveau": "orgaan:1", "code": "kennisgeving_orgaan", "actie": "uitzetten"})
 check("uitgezet" in melding(h)[1], "eigen versie uitgezet")
 
+# samenstelling en tijdlijn
+_pid = con.execute("SELECT id FROM periode WHERE status='actief' ORDER BY id LIMIT 1").fetchone()[0]
+h = b.get(f"/periode/{_pid}/zetels")
+check("Samenstelling per lijst" in h and "Tijdlijn per zetel" in h, "samenstelling en tijdlijn")
+
 # feestdagen en meldingen
 h = b.get("/beheer/feestdagen")
 check("Algemene termijnenwet" in h and "Goede Vrijdag" in h and "Tweede Pinksterdag" in h, "feestdagenpagina")

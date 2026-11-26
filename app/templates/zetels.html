@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% block titel %}Samenstelling – {{ p.verkiezing_naam }}{% endblock %}
+{% block inhoud %}
+<div class="kruimel"><a href="{{ P }}/">Overzicht</a> › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a> › <a href="{{ P }}/periode/{{ p.id }}">{{ p.verkiezing_id }}</a></div>
+<h1>Samenstelling en tijdlijn per zetel</h1>
+
+<h2>Samenstelling per lijst</h2>
+<p class="hint">Zetels nu: de zetels bij de uitslag, met de zetels die bij lijstuitputting naar een andere lijst zijn gegaan (W 4).
+  Volgende in aanmerking: wie bij een nieuwe plaats van deze lijst aan de beurt is (W 1, W 2). Dat kan nog veranderen, bijvoorbeeld door een verklaring W 2.</p>
+<div class="paneel tabel"><table>
+  <tr><th>Lijst</th><th class="num">Zetels uitslag</th><th class="num">Zetels nu</th><th>Leden</th><th>Volgende in aanmerking</th></tr>
+  {% for r in samenstelling %}<tr>
+    <td><b>{{ r.l.nr }}</b> {{ r.l.naam or 'blanco' }}</td>
+    <td class="num">{{ r.zetels_uitslag }}</td>
+    <td class="num">{{ r.zetels_nu }}{% if r.zetels_nu != r.zetels_uitslag %} <span class="label open">gewijzigd</span>{% endif %}</td>
+    <td>{% for k in r.leden %}<a href="{{ P }}/kandidaat/{{ k.id }}">{{ knaam(k) }}</a>{% if k.vervanger_van %} <span class="dim">(vervanger)</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}
+      {% for k in r.tijdelijk %}{% if loop.first %}<br>{% endif %}<span class="dim">tijdelijk ontslag:</span> <a href="{{ P }}/kandidaat/{{ k.id }}">{{ knaam(k) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+      {% for k in r.benoemd %}{% if loop.first %}<br>{% endif %}<span class="dim">benoemd:</span> <a href="{{ P }}/kandidaat/{{ k.id }}">{{ knaam(k) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+      {% if r.open %}<br><span class="waarschuwing">{{ r.open }} open plaats{{ 'en' if r.open != 1 }}</span>{% endif %}</td>
+    <td>{% for k in r.volgende %}<a href="{{ P }}/kandidaat/{{ k.id }}">{{ knaam(k) }}</a> <span class="dim">(nr. {{ k.positie }})</span>{% if not loop.last %}<br>{% endif %}{% else %}<span class="waarschuwing">niemand meer (lijstuitputting)</span>{% endfor %}</td>
+  </tr>{% endfor %}
+</table></div>
+
+<h2>Tijdlijn per zetel</h2>
+<p class="hint">Per zetel uit de uitslag: wie er benoemd werd, wie niet aannam, vertrok of tijdelijk werd vervangen, en wie de zetel nu heeft.</p>
+{% for z in tijdlijnen %}
+<details class="paneel zetel" {% if z.wisselingen > 0 %}open{% endif %}>
+  <summary><b>Zetel {{ z.nr }}</b> · lijst {{ z.lijst_nr }} · nu: {% if z.nu %}{{ knaam(z.nu) }}{% else %}<span class="waarschuwing">nog niet bezet</span>{% endif %}
+    {% if z.wisselingen > 0 %}<span class="label open">{{ z.wisselingen }} wisseling{{ 'en' if z.wisselingen != 1 }}</span>{% endif %}</summary>
+  <ol class="tijdlijn">{% for g in z.gebeurtenissen %}
+    <li class="{{ g.soort }}"><span class="dim mono">{{ g.datum|kort }}</span> <a href="{{ P }}{{ g.link }}">{{ g.tekst }}</a></li>
+  {% endfor %}</ol>
+</details>
+{% else %}<p class="hint">Nog geen benoemingen na de uitslag vastgelegd.</p>{% endfor %}
+{% endblock %}

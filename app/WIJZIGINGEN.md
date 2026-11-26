@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.14.0 – 26-11-2026
+- Nieuwe pagina *Samenstelling en tijdlijn per zetel* bij een zittingsperiode:
+  - per lijst de zetels bij de uitslag en nu (na lijstuitputting), de leden, wie tijdelijk ontslag heeft, wie benoemd is, open plaatsen, en de eerstvolgende kandidaten bij een nieuwe plaats;
+  - per zetel een tijdlijn: benoeming, niet aangenomen, vertrek, tijdelijk ontslag met vervangers, zetel naar een andere lijst, geen opvolger, en wie de zetel nu heeft.
+- Signaal als dezelfde persoon (naam, voorletters, geboortedatum) ook voorkomt bij een ander orgaan: op de kandidaatpagina, en in de meldingen bij een lopende benoeming als de persoon daar lid of benoemd is. Een link alleen als u dat orgaan mag zien.
+
 ## 1.13.0 – 26-11-2026
 - Wettekst nagelezen (hoofdstuk W en X). Aanpassing: artikel W 2, eerste lid, onder d geldt alleen voor de plaats waarin de kandidaat benoemd was en die hij of zij niet aannam of waarvoor hij of zij niet werd toegelaten. Bij een andere plaats komt de kandidaat weer in aanmerking (tenzij er een verklaring W 2 is). Voorheen bleef zo iemand de hele periode buiten beschouwing.
 - Nieuw: *Geen (tijdig) bericht: geacht niet aangenomen* (ook als de stukken van V 3 te laat zijn). Het besluit W 1-1 noemt dat dan, zoals tekstblok 1b van het model.

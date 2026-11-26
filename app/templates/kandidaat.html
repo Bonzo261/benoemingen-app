@@ -2,6 +2,9 @@
 {% block inhoud %}
 <div class="kruimel"><a href="{{ P }}/">Overzicht</a> › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a> › <a href="{{ P }}/periode/{{ p.id }}">{{ p.verkiezing_id }}</a></div>
 <h1>{{ knaam(k) }} <span class="label {{ k.status }}">{{ STATUS[k.status] }}</span>{% if onverenigbaar(k) %} <span class="label open">{{ onverenigbaar(k) }}</span>{% endif %}</h1>
+{% if andere %}<div class="melding info">Dezelfde persoon (naam, voorletters en geboortedatum) komt ook voor bij
+  {% for a in andere %}{% if a.kandidaat_id %}<a href="{{ P }}/kandidaat/{{ a.kandidaat_id }}">{{ a.orgaan }}</a>{% else %}{{ a.orgaan }}{% endif %} ({{ STATUS.get(a.status, a.status) }}, {{ a.verkiezing }}){% if not loop.last %}, {% endif %}{% endfor %}.
+  Dat kan van belang zijn voor de toelating (onverenigbare functies, artikel V 4 Kieswet).</div>{% endif %}
 <div class="feiten">
   <div><small>Lijst</small><strong>{{ l.nr }} · {{ l.naam or 'blanco' }}</strong></div>
   <div><small>Nummer op de lijst</small><strong>{{ k.positie }}</strong></div>

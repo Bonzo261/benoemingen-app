@@ -12,6 +12,7 @@
   <div><small>Uitslag vastgesteld</small><strong>{{ p.uitslag_datum|kort or '–' }}</strong></div>
   <div><small>Eerste vergadering</small><strong>{{ p.eerste_vergadering|kort or '–' }}</strong></div>
 </div>
+<p><a class="knop" href="{{ P }}/periode/{{ p.id }}/zetels">Samenstelling en tijdlijn per zetel</a></p>
 
 {% if mag('medewerker') %}
 <div class="twee">
