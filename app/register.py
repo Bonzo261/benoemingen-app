@@ -26,6 +26,8 @@ TERMIJN_CSB_BENOEMEN = 14
 
 REDENEN_VACATURE = {
     "niet_aangenomen": "heeft de benoeming niet aangenomen",
+    "geacht_niet_aangenomen": ("heeft niet binnen de wettelijke termijn laten weten dat hij of zij de benoeming aanneemt en "
+                               "wordt daarom geacht de benoeming niet aan te nemen"),
     "niet_toegelaten": "is niet als lid toegelaten",
     "ontslag": "heeft ontslag genomen",
     "overlijden": "is overleden",
@@ -328,9 +330,13 @@ def registreer_besluit_benoemde(con, benoeming_id: int, uitkomst: str, datum: st
     b = con.execute("SELECT * FROM benoeming WHERE id=?", (benoeming_id,)).fetchone()
     if b is None:
         raise RegisterFout("Benoeming niet gevonden.")
-    toegestaan = {"open": {"aangenomen", "niet_aangenomen"}, "aangenomen": {"toegelaten", "niet_toegelaten", "niet_aangenomen"}}
+    toegestaan = {"open": {"aangenomen", "niet_aangenomen", "geacht_niet_aangenomen"},
+                  "aangenomen": {"toegelaten", "niet_toegelaten", "niet_aangenomen"}}
     if uitkomst not in toegestaan.get(b["status"], set()):
         raise RegisterFout(f"Deze stap kan niet bij een benoeming met status '{b['status']}'.")
+    reden = uitkomst
+    if uitkomst == "geacht_niet_aangenomen":  # Model W 1-1, tekstblok 1b; als benoeming gewoon 'niet aangenomen'
+        uitkomst = "niet_aangenomen"
     v = _vacature_van(con, b)
     tijdelijk = v is not None and v["soort"] == "tijdelijk"
     with db.transactie(con):
@@ -354,10 +360,11 @@ def registreer_besluit_benoemde(con, benoeming_id: int, uitkomst: str, datum: st
                 con.execute("UPDATE kandidaat SET status=? WHERE id=?", (uitkomst, k["id"]))
             if tijdelijk:
                 if v["einddatum"] > datum:
-                    _nieuwe_vacature(con, b["periode_id"], k, uitkomst, datum, gebruiker_id, toelichting,
-                                     soort="tijdelijk", tijdelijk_id=v["tijdelijk_id"], einddatum=v["einddatum"])
+                    _nieuwe_vacature(con, b["periode_id"], k, reden, datum, gebruiker_id, toelichting,
+                                     soort="tijdelijk", tijdelijk_id=v["tijdelijk_id"], einddatum=v["einddatum"],
+                                     benoeming_id=benoeming_id)
             else:
-                _nieuwe_vacature(con, b["periode_id"], k, uitkomst, datum, gebruiker_id, toelichting)
+                _nieuwe_vacature(con, b["periode_id"], k, reden, datum, gebruiker_id, toelichting, benoeming_id=benoeming_id)
         db.log(con, gebruiker_id, b["periode_id"], f"benoeming {uitkomst.replace('_', ' ')}",
                {"kandidaat": _naam(k), "datum": datum, "tijdelijk": tijdelijk, "toelichting": toelichting})
 
@@ -415,17 +422,46 @@ def registreer_vertrek(con, kandidaat_id: int, reden: str, datum: str, gebruiker
     return vid
 
 
-def _nieuwe_vacature(con, pid, k, reden, datum, gebruiker_id, toelichting="", soort="vast", tijdelijk_id=None, einddatum=""):
+def _nieuwe_vacature(con, pid, k, reden, datum, gebruiker_id, toelichting="", soort="vast", tijdelijk_id=None, einddatum="",
+                     benoeming_id=None):
     p = con.execute("SELECT eerste_vergadering FROM periode WHERE id=?", (pid,)).fetchone()
     na = 1 if p["eerste_vergadering"] and datum > p["eerste_vergadering"] else 0
     return con.execute(
         "INSERT INTO vacature (periode_id, lijst_id, kandidaat_id, reden, datum, na_eerste_vergadering, toelichting, door, op,"
-        " soort, tijdelijk_id, einddatum) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-        (pid, k["lijst_id"], k["id"], reden, datum, na, toelichting, gebruiker_id, db.nu(), soort, tijdelijk_id, einddatum)).lastrowid
+        " soort, tijdelijk_id, einddatum, benoeming_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (pid, k["lijst_id"], k["id"], reden, datum, na, toelichting, gebruiker_id, db.nu(), soort, tijdelijk_id, einddatum,
+         benoeming_id)).lastrowid
 
 
 def _naam(k) -> str:
     return " ".join(x for x in (k["voorletters"], k["tussenvoegsel"], k["achternaam"]) if x)
+
+
+def _plaats_van_benoeming(con, b):
+    if b["vacature_id"] is None:
+        return ("uitslag", b["id"])
+    v = con.execute("SELECT * FROM vacature WHERE id=?", (b["vacature_id"],)).fetchone()
+    return plaats_sleutel(con, v) if v is not None else ("uitslag", b["id"])
+
+
+def plaats_sleutel(con, v, _diepte: int = 0):
+    """Identiteit van de plaats (zetel) die een vacature vervult. Een vacature door niet aannemen of niet toelaten
+    vervult dezelfde plaats als de benoeming die niet doorging; anders begint de vacature een eigen plaats."""
+    if v["reden"] not in ("niet_aangenomen", "geacht_niet_aangenomen", "niet_toegelaten") or _diepte > 50:
+        return ("vacature", v["id"])
+    b = None
+    if v["benoeming_id"]:
+        b = con.execute("SELECT * FROM benoeming WHERE id=?", (v["benoeming_id"],)).fetchone()
+    if b is None:  # vacatures van vóór 1.13.0: de laatste afgewezen benoeming van deze kandidaat vóór de vacature
+        b = con.execute("SELECT * FROM benoeming WHERE kandidaat_id=? AND status IN ('niet_aangenomen','niet_toegelaten') "
+                        "AND (status_datum IS NULL OR status_datum <= ?) ORDER BY id DESC LIMIT 1",
+                        (v["kandidaat_id"], v["datum"])).fetchone()
+    if b is None:
+        return ("vacature", v["id"])
+    if b["vacature_id"] is None:
+        return ("uitslag", b["id"])
+    ouder = con.execute("SELECT * FROM vacature WHERE id=?", (b["vacature_id"],)).fetchone()
+    return plaats_sleutel(con, ouder, _diepte + 1) if ouder is not None else ("uitslag", b["id"])
 
 
 def uitsluitingsreden(con, k, vacature=None) -> str | None:
@@ -435,11 +471,15 @@ def uitsluitingsreden(con, k, vacature=None) -> str | None:
         return "is overleden (W 2, eerste lid, onder a)"
     if k["status"] == "tijdelijk_ontslag":
         return "heeft tijdelijk ontslag wegens zwangerschap en bevalling of ziekte (W 2, eerste lid, onder b)"
-    afgewezen = con.execute("SELECT status FROM benoeming WHERE kandidaat_id=? AND status IN ('niet_aangenomen','niet_toegelaten')"
-                            " ORDER BY id DESC LIMIT 1", (k["id"],)).fetchone()
-    if afgewezen:
-        return ("heeft de benoeming niet aangenomen (W 2, eerste lid, onder d)" if afgewezen["status"] == "niet_aangenomen"
-                else "is niet als lid toegelaten (W 2, eerste lid, onder d)")
+    # W 2, eerste lid, onder d geldt alleen voor de plaats ("de vacature") waarin de kandidaat eerder benoemd was en die
+    # hij of zij niet aannam of waarvoor hij of zij niet werd toegelaten. Bij een andere plaats komt de kandidaat weer in
+    # aanmerking; wie dat niet wil, dient een verklaring W 2 in (onder f).
+    hier = plaats_sleutel(con, vacature) if vacature is not None else None
+    for af in con.execute("SELECT * FROM benoeming WHERE kandidaat_id=? AND status IN ('niet_aangenomen','niet_toegelaten')"
+                          " ORDER BY id DESC", (k["id"],)).fetchall():
+        if hier is None or _plaats_van_benoeming(con, af) == hier:
+            return ("heeft de benoeming in deze plaats niet aangenomen (W 2, eerste lid, onder d)"
+                    if af["status"] == "niet_aangenomen" else "is in deze plaats niet als lid toegelaten (W 2, eerste lid, onder d)")
     if k["status"] == "benoemd" or con.execute(
             "SELECT 1 FROM benoeming WHERE kandidaat_id=? AND status IN ('open','aangenomen')", (k["id"],)).fetchone():
         return "is benoemd en over de toelating is nog niet beslist (W 2, eerste lid, onder e)"
@@ -963,3 +1003,25 @@ def vernietig_periode(con, pid: int, bevestiging: str, gebruiker_id: int) -> dic
                 "verwijderd": tellingen})
     con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     return tellingen
+
+
+def leg_mededeling_vast(con, benoeming_id: int, mededeling_datum: str, vindplaats: str, afschrift_datum: str,
+                        gebruiker_id: int):
+    """W 7: mededeling in het blad (eerste lid) en afschrift van het besluit aan het orgaan (tweede lid)."""
+    b = con.execute("SELECT * FROM benoeming WHERE id=?", (benoeming_id,)).fetchone()
+    if b is None:
+        raise RegisterFout("Benoeming niet gevonden.")
+    if b["soort"] != "vacature":
+        raise RegisterFout("Artikel W 7 geldt alleen voor benoemingen in een opengevallen plaats.")
+    for x in (mededeling_datum, afschrift_datum):
+        if x:
+            try:
+                d(x)
+            except ValueError:
+                raise RegisterFout("Ongeldige datum.") from None
+    with db.transactie(con):
+        con.execute("UPDATE benoeming SET mededeling_datum=?, mededeling_vindplaats=?, afschrift_datum=? WHERE id=?",
+                    (mededeling_datum or None, (vindplaats or "").strip(), afschrift_datum or None, benoeming_id))
+        k = con.execute("SELECT * FROM kandidaat WHERE id=?", (b["kandidaat_id"],)).fetchone()
+        db.log(con, gebruiker_id, b["periode_id"], "mededeling en afschrift (W 7) vastgelegd",
+               {"kandidaat": _naam(k), "mededeling": mededeling_datum, "vindplaats": vindplaats, "afschrift": afschrift_datum})

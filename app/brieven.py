@@ -41,6 +41,16 @@ def aanhef(k) -> str:
     return f"Geachte {_naam(k)}"
 
 
+BLAD_W7 = {"GR": "het gemeenteblad", "PS": "het provinciaal blad", "AB": "het waterschapsblad"}
+
+
+def bekendmaking_zin(categorie: str, orgaan: str) -> str:
+    """W 7: van iedere benoeming wordt terstond mededeling gedaan; afschrift van het besluit aan het orgaan."""
+    blad = BLAD_W7.get(categorie, "de Staatscourant")
+    return (f"Van deze benoeming wordt terstond mededeling gedaan in {blad} (artikel W 7, eerste lid, van de Kieswet). "
+            f"Een afschrift van dit besluit gaat naar {orgaan} (artikel W 7, tweede lid).")
+
+
 def _onverenigbaar_zin(k, b, voor: str) -> str:
     """Alinea in de kennisgeving als de benoemde een met het lidmaatschap onverenigbare functie heeft (leeg = vervalt)."""
     f = register.onverenigbaar(k)
@@ -132,6 +142,9 @@ def context(con, benoeming_id: int) -> dict:
         "vervangen_woonplaats": vervangen["woonplaats_kandidatenlijst"] if vervangen else "",
         "tijdelijk_reden": t_reden, "tijdelijk_ingang": documenten.lange_datum(t["ingangsdatum"]) if t else "",
         "vervanging_einde": einde,
+        "besluit_datum": documenten.lange_datum(b["datum"]),
+        "tijdelijk_zin_mededeling": (f" ter tijdelijke vervanging van {_naam(vervangen)}, tot en met "
+                                     f"{documenten.lange_datum(v['einddatum'])}" if tijdelijk and vervangen and v else ""),
         "tijdelijk_zin_orgaan": (f"Het gaat om een tijdelijke vervanging van {_naam(vervangen)}. Het lidmaatschap van de "
                                  f"benoemde eindigt van rechtswege met ingang van {einde} (artikel X 12, tweede lid, van de "
                                  "Kieswet).") if tijdelijk else "",
@@ -143,9 +156,7 @@ def context(con, benoeming_id: int) -> dict:
         "vacature_datum": documenten.lange_datum(v["datum"]) if v else "",
         "tekstblok_uitgesloten": blok,
         "kop_uitgesloten": "Kandidaten die buiten beschouwing blijven" if blok else "",
-        "bekendmaking": (f"Dit besluit wordt bekendgemaakt in het gemeenteblad (artikel W 7 van de Kieswet). Een afschrift "
-                         f"gaat naar {o['naam']}." if p["categorie"] == "GR" else
-                         "Dit besluit wordt bekendgemaakt volgens artikel W 7 van de Kieswet."),
+        "bekendmaking": bekendmaking_zin(p["categorie"], o["naam"]),
         "onderwerp": (f"Benoeming tot lid van {o['naam']} ter tijdelijke vervanging" if tijdelijk
                       else f"Benoeming tot lid van {o['naam']}"),
         "_kandidaat": k, "_orgaan": o, "_csb": c, "_periode": p, "_benoeming": b, "_vacature": v,
@@ -356,7 +367,8 @@ def besluitsjabloon(con, benoeming_id: int) -> str | None:
     v = con.execute("SELECT reden, soort FROM vacature WHERE id=?", (b["vacature_id"],)).fetchone()
     if v["soort"] == "tijdelijk":
         return "besluit_x12"
-    return {"niet_aangenomen": "besluit_w1-1", "niet_toegelaten": "besluit_w1-2"}.get(v["reden"], "besluit_w1-3")
+    return {"niet_aangenomen": "besluit_w1-1", "geacht_niet_aangenomen": "besluit_w1-1",
+            "niet_toegelaten": "besluit_w1-2"}.get(v["reden"], "besluit_w1-3")
 
 
 BULK_SJABLONEN = {

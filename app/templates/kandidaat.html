@@ -25,7 +25,8 @@
       <form method="post" action="{{ P }}/benoeming/{{ b.id }}" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
         <label>Datum <input type="date" name="datum" value="{{ vandaag() }}" required></label>
         <button type="submit" name="actie" value="aangenomen">Benoeming aangenomen</button>
-        <button type="submit" name="actie" value="niet_aangenomen">Niet aangenomen / geen bericht</button></form>
+        <button type="submit" name="actie" value="niet_aangenomen" title="De benoemde heeft laten weten de benoeming niet aan te nemen">Niet aangenomen</button>
+        <button type="submit" name="actie" value="geacht_niet_aangenomen" title="Geen bericht binnen de termijn, of de stukken van artikel V 3 niet op tijd">Geen (tijdig) bericht: geacht niet aangenomen</button></form>
       {% elif b.status == 'aangenomen' %}
       {% set m = onverenigbaar_melding(k, b.soort == 'uitslag') %}{% if m %}<p class="waarschuwing">{{ m }} Bij <i>Toegelaten</i> haalt de app de functie weg; leg dat pas vast als de raad heeft vastgesteld dat de functie is neergelegd of mag worden gecombineerd.</p>{% endif %}
       <form method="post" action="{{ P }}/benoeming/{{ b.id }}" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
@@ -40,8 +41,21 @@
           <option value="kennisgeving_orgaan">{{ SJABLONEN['kennisgeving_orgaan'] }}</option>
           {% set bs = besluit(b.id) %}{% if bs %}<option value="{{ bs }}" selected>{{ SJABLONEN[bs] }}</option>{% endif %}
           {% if b.id in tijdelijke_benoeming %}<option value="einde_vervanging">{{ SJABLONEN['einde_vervanging'] }}</option>{% endif %}
+          {% if b.soort == 'vacature' %}<option value="mededeling_w7">{{ SJABLONEN['mededeling_w7'] }}</option>{% endif %}
           {% if eigen %}<optgroup label="Eigen sjablonen">{% for code, r in eigen.items() %}<option value="{{ code }}">{{ r[0] }}</option>{% endfor %}</optgroup>{% endif %}
         </select></label><button type="submit">Maken</button></form>
+      {% if b.soort == 'vacature' %}
+      <details class="w7" {% if not b.mededeling_datum or not b.afschrift_datum %}open{% endif %}>
+        <summary>Mededeling en afschrift (W 7){% if b.mededeling_datum and b.afschrift_datum %} <span class="label lid">gedaan</span>{% else %} <span class="label open">nog te doen</span>{% endif %}</summary>
+        <p class="hint">Van iedere benoeming in een opengevallen plaats wordt terstond mededeling gedaan in het blad (eerste lid), en het
+          orgaan krijgt een afschrift van het besluit (tweede lid). De tekst voor het blad kunt u hierboven maken.</p>
+        <form method="post" action="{{ P }}/benoeming/{{ b.id }}" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="mededeling">
+          <label>Mededeling gedaan op <input type="date" name="mededeling_datum" value="{{ b.mededeling_datum or '' }}"></label>
+          <label>Vindplaats <input type="text" name="vindplaats" value="{{ b.mededeling_vindplaats }}" placeholder="bijv. Gemeenteblad 2026, nr. 123456"></label>
+          <label>Afschrift aan het orgaan op <input type="date" name="afschrift_datum" value="{{ b.afschrift_datum or '' }}"></label>
+          <button type="submit">Opslaan</button></form>
+      </details>
+      {% endif %}
     {% endif %}
   </div>
   {% else %}<p class="dim">Niet benoemd.</p>{% endfor %}

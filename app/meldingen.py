@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from . import aanduidingen, backup, deelname, extern, register, termijnen
+from . import aanduidingen, backup, db, deelname, extern, register, termijnen
 
 NIVEAUS = {  # volgorde op het scherm
     "verlopen": "Verlopen",
@@ -73,6 +73,16 @@ def voor_periode(con, o, p, vandaag: date) -> list[dict]:
             _m(uit, "binnenkort", tekst, link, orgaan, uiterst, "benoemen")
         else:
             _m(uit, "te_doen", tekst, link, orgaan, uiterst, "benoemen")
+
+    vanaf = db.instelling(con, "w7_meldingen_vanaf", "0000-00-00") or "0000-00-00"
+    for b in con.execute(
+            "SELECT b.*, k.voorletters, k.tussenvoegsel, k.achternaam FROM benoeming b JOIN kandidaat k ON k.id=b.kandidaat_id "
+            "WHERE b.periode_id=? AND b.soort='vacature' AND b.datum >= ? AND (b.mededeling_datum IS NULL OR b.afschrift_datum IS NULL) "
+            "ORDER BY b.datum", (p["id"], vanaf)):
+        wat = " en ".join(x for x, ontbreekt in (("mededeling in het blad", b["mededeling_datum"] is None),
+                                                  ("afschrift aan het orgaan", b["afschrift_datum"] is None)) if ontbreekt)
+        _m(uit, "te_doen", f"Benoeming van {_naam(b)} op {_dag(b['datum'])}: {wat} nog vastleggen (W 7).",
+           f"/kandidaat/{b['kandidaat_id']}", orgaan, b["datum"], "w7")
 
     grens_v = (vandaag + timedelta(days=BINNENKORT_VERVANGING)).isoformat()
     for x in register.lopende_vervangingen(con, p["id"]):
