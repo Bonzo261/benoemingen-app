@@ -10,6 +10,8 @@ import sys
 import urllib.parse
 import urllib.request
 import uuid
+import html as html_mod
+import io
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8765").rstrip("/")
 PFX = urllib.parse.urlparse(BASE).path  # bijv. /benoemingen als de app in een submap draait
@@ -326,6 +328,30 @@ h = b.post("/sjablonen/actie", {"niveau": "orgaan:1", "code": "kennisgeving_orga
 check("Versie 1 geldt nu" in melding(h)[1], "oudere versie teruggezet")
 h = b.post("/sjablonen/actie", {"niveau": "orgaan:1", "code": "kennisgeving_orgaan", "actie": "uitzetten"})
 check("uitgezet" in melding(h)[1], "eigen versie uitgezet")
+
+# bestaande brief uploaden, invulplekken vervangen, opslaan als eigen sjabloon
+from docx import Document as _Doc  # noqa: E402
+_d = _Doc()
+_d.add_paragraph("Geachte heer Jansen,")
+_d.add_paragraph("U bent benoemd tot lid van <naam orgaan>. Antwoord voor <datum>.")
+_buf = io.BytesIO()
+_d.save(_buf)
+h = b.upload("/sjablonen/brief", {"niveau": "orgaan:1", "doel": "", "titel": "Oude benoemingsbrief", "ontvanger": "benoemde"},
+             [("oude brief.docx", _buf.getvalue())], veldnaam="bestand")
+check("is ingelezen" in melding(h)[1] and "&lt;naam orgaan&gt;" in h and "invulplek" in h, "bestaande brief ingelezen met voorstellen")
+cid = con.execute("SELECT max(id) FROM sjabloon_concept").fetchone()[0]
+velden_vs = {"actie": "voorstellen"}
+for i, (tekst, veld) in enumerate(re.findall(r'name="tekst_(?:\d+)" value="([^"]+)".*?<option value="([a-z_]*)" [^>]*selected', h, re.S)):
+    velden_vs.update({f"tekst_{i}": html_mod.unescape(tekst), f"veld_{i}": veld, f"mee_{i}": "1"})
+h = b.post(f"/sjablonen/brief/{cid}", velden_vs)
+check("vervangingen gedaan" in melding(h)[1] and "{{orgaan_naam}}" in h and "{{aanhef}}" in h, "voorstellen toegepast")
+h = b.post(f"/sjablonen/brief/{cid}", {"actie": "vervang", "zoek": "Antwoord voor", "veld": "bestaat_niet"})
+check(melding(h)[0] == "fout", "onbekend veld geweigerd")
+h = b.post(f"/sjablonen/brief/{cid}", {"actie": "opslaan"})
+check("Oude benoemingsbrief" in melding(h)[1], "brief opgeslagen als eigen sjabloon")
+check(con.execute("SELECT bron FROM sjabloon WHERE code='eigen_oude_benoemingsbrief'").fetchone()[0] == "upload", "eigen sjabloon is Word-bestand")
+h = b.post("/sjablonen/actie", {"niveau": "orgaan:1", "code": "kennisgeving_orgaan", "actie": "aanpassen"})
+check("geopend om aan te passen" in melding(h)[1] and "Kennisgeving" in h, "bestaand sjabloon in Word-vorm aanpassen")
 
 # verklaring W 2: formulier maken, ondertekend uploaden, intrekken
 kw2 = con.execute("SELECT k.id FROM kandidaat k JOIN lijst l ON l.id=k.lijst_id WHERE k.periode_id=1 AND l.nr=1 "

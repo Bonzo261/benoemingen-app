@@ -25,7 +25,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
 
-from . import aanduidingen, auth, backup, brieven, db, deelname, documenten, eml, extern, opmaak, register, sjablonen, versie, voorbeeld
+from . import aanduidingen, auth, backup, brieven, db, deelname, documenten, eml, extern, opmaak, register, sjablonen, versie, voorbeeld, wordbrief
 
 HIER = os.path.dirname(__file__)
 
@@ -146,7 +146,7 @@ def met_login(func):
                 return RedirectResponse(u("/inloggen?naar=" + quote(str(request.url.path))), status_code=303)
             request.state.con, request.state.g = con, g
             return await func(request)
-        except (register.RegisterFout, brieven.GeenAdres, sjablonen.SjabloonFout, aanduidingen.RegisterFout, backup.BackupFout, deelname.DeelnameFout,
+        except (register.RegisterFout, brieven.GeenAdres, sjablonen.SjabloonFout, wordbrief.BriefFout, aanduidingen.RegisterFout, backup.BackupFout, deelname.DeelnameFout,
                 ValueError) as e:
             ref = request.headers.get("referer") or "/"
             return terug(ref, request, str(e), "fout")
@@ -1439,9 +1439,10 @@ async def sjabloon_editor(request: Request):
             e = sjablonen.effectief(con, code, csb_id, orgaan_id)
             titel, ontvanger, tekst = e["titel"], e["ontvanger"], e["tekst"]
             if tekst is None:
-                tekst = opmaak.STANDAARD.get(code, {}).get("tekst", "")
-                melding_editor = ("Het sjabloon dat nu geldt, is als Word-bestand geüpload. De editor begint met de "
-                                  "standaardtekst. Slaat u op, dan vervangt de tekst uit de editor het geüploade bestand.")
+                tekst = wordbrief.naar_opmaak(e["docx"])
+                melding_editor = ("Het sjabloon dat nu geldt, is als Word-bestand geüpload. De editor toont de tekst daarvan; "
+                                  "afbeeldingen, lettertypen en kop- en voetteksten vallen weg als u hier opslaat. Wilt u de "
+                                  "Word-opmaak houden, gebruik dan 'Word aanpassen' op de lijst met sjablonen.")
         voorbeeld = opmaak.naar_html(tekst)
         return render(request, "sjabloon_editor.html", con, sc=sc, code=code, nieuw=nieuw, titel=titel, ontvanger=ontvanger,
                       tekst=tekst, voorbeeld=voorbeeld, melding_editor=melding_editor, groepen=dict(documenten.VELDGROEPEN),
@@ -1499,6 +1500,12 @@ async def sjabloon_actie(request: Request):
             return terug(terugurl, request, tekst + " Let op, deze velden kent de app niet en blijven onveranderd in het "
                          "document staan: " + ", ".join("{{%s}}" % v for v in onbekend) + ".", "let_op")
         return terug(terugurl, request, tekst)
+    if actie == "aanpassen":
+        if code not in sjablonen.codes(con, csb_id, orgaan_id):
+            raise HTTPException(404)
+        e = sjablonen.effectief(con, code, csb_id, orgaan_id)
+        cid = _nieuw_concept(con, g, sc, code, e["titel"], e["ontvanger"], f"{code}.docx", e["docx"])
+        return terug(f"/sjablonen/brief/{cid}", request, "Het Word-bestand van dit sjabloon is geopend om aan te passen.")
     if actie == "uitzetten":
         sjablonen.uitzetten(con, code, niveau, csb_id, orgaan_id, g["id"])
         return terug(terugurl, request, "De eigen versie op dit niveau is uitgezet. Nu geldt weer het niveau erboven of de standaard.")
@@ -1509,6 +1516,146 @@ async def sjabloon_actie(request: Request):
         sjablonen.activeer(con, r["id"], g["id"])
         return terug(terugurl, request, f"Versie {r['versie']} geldt nu.")
     raise HTTPException(400)
+
+
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def _nieuw_concept(con, g, sc, code, titel, ontvanger, bestandsnaam, docx) -> int:
+    con.execute("DELETE FROM sjabloon_concept WHERE op < ?", (_dagen_terug(30),))
+    return con.execute(
+        "INSERT INTO sjabloon_concept (scope, code, titel, ontvanger, bestandsnaam, docx, door, op) VALUES (?,?,?,?,?,?,?,?)",
+        (sc[0], code, titel, ontvanger, bestandsnaam, docx, g["id"], db.nu())).lastrowid
+
+
+def _dagen_terug(n: int) -> str:
+    from datetime import datetime, timedelta
+    return (datetime.now() - timedelta(days=n)).strftime("%Y-%m-%d")
+
+
+@met_login
+async def sjabloon_brief_upload(request: Request):
+    """Een bestaande brief uploaden als begin van een (eigen) sjabloon."""
+    con, g = request.state.con, request.state.g
+    f = await formulier(request)
+    sc = _scope(con, g, str(f.get("niveau", "")))
+    _vereis_beheer(sc)
+    up = f.get("bestand")
+    data = await up.read() if hasattr(up, "read") else b""
+    naam = getattr(up, "filename", "") or ""
+    docx, omgezet = wordbrief.inlezen(data, naam)
+    doel = str(f.get("doel", "") or "")
+    if doel and doel not in sjablonen.codes(con, sc[3], sc[4]):
+        raise HTTPException(400)
+    if doel:
+        e = sjablonen.effectief(con, doel, sc[3], sc[4])
+        titel, ontvanger = e["titel"], e["ontvanger"]
+    else:
+        titel = str(f.get("titel", "")).strip() or os.path.splitext(naam)[0] or "Eigen brief"
+        ontvanger = str(f.get("ontvanger", "benoemde"))
+        if ontvanger not in opmaak.ONTVANGERS:
+            ontvanger = "benoemde"
+    cid = _nieuw_concept(con, g, sc, doel, titel, ontvanger, naam, docx)
+    return terug(f"/sjablonen/brief/{cid}", request, (omgezet + " " if omgezet else "") +
+                 "De brief is ingelezen. Vervang de gegevens die per brief verschillen door velden en sla daarna op.")
+
+
+@met_login
+async def sjabloon_brief(request: Request):
+    """Een ingelezen brief klaarmaken: tekst door velden vervangen, testen, eventueel naar de editor, opslaan."""
+    con, g = request.state.con, request.state.g
+    cid = int(request.path_params["id"])
+    c = con.execute("SELECT * FROM sjabloon_concept WHERE id=?", (cid,)).fetchone()
+    if c is None:
+        raise HTTPException(404, "Deze brief is niet (meer) gevonden. Concepten worden na 30 dagen opgeruimd.")
+    sc = _scope(con, g, c["scope"])
+    _vereis_beheer(sc)
+    _, _, niveau, csb_id, orgaan_id, _ = sc
+    hier = f"/sjablonen/brief/{cid}"
+    if request.method == "POST":
+        f = await formulier(request)
+        actie = str(f.get("actie", ""))
+
+        def bewaar(docx, tekst, soort="ok"):
+            con.execute("UPDATE sjabloon_concept SET vorige=docx, docx=?, op=? WHERE id=?", (docx, db.nu(), cid))
+            return terug(hier, request, tekst, soort)
+
+        if actie == "vervang":
+            docx, n = wordbrief.vervang(c["docx"], str(f.get("zoek", "")), str(f.get("veld", "")), f.get("alle") == "1")
+            return bewaar(docx, f"{n} keer vervangen door {{{{{f.get('veld')}}}}}.")
+        if actie == "voorstellen":
+            docx, gedaan, niet, paren = c["docx"], 0, [], []
+            i = 0
+            while f"tekst_{i}" in f:
+                if f.get(f"mee_{i}") == "1" and f.get(f"veld_{i}"):
+                    paren.append((str(f.get(f"tekst_{i}")), str(f.get(f"veld_{i}"))))
+                i += 1
+            for tekst, veld in sorted(paren, key=lambda x: -len(x[0])):  # langste eerst
+                try:
+                    docx, n = wordbrief.vervang(docx, tekst, veld)
+                    gedaan += n
+                except wordbrief.BriefFout:
+                    niet.append(tekst)
+            if not gedaan:
+                raise wordbrief.BriefFout("Vink ten minste één voorstel aan en kies een veld.")
+            return bewaar(docx, f"{gedaan} vervangingen gedaan." + (" Niet gevonden: " + ", ".join(niet) if niet else ""),
+                          "let_op" if niet else "ok")
+        if actie == "ongedaan":
+            if c["vorige"] is None:
+                raise wordbrief.BriefFout("Er is niets om ongedaan te maken.")
+            con.execute("UPDATE sjabloon_concept SET docx=vorige, vorige=NULL WHERE id=?", (cid,))
+            return terug(hier, request, "De laatste wijziging is ongedaan gemaakt.")
+        if actie == "nieuw_bestand":
+            up = f.get("bestand")
+            data = await up.read() if hasattr(up, "read") else b""
+            docx, omgezet = wordbrief.inlezen(data, getattr(up, "filename", "") or "")
+            return bewaar(docx, (omgezet + " " if omgezet else "") + "Het aangepaste bestand is ingelezen.")
+        if actie == "gegevens":
+            titel = str(f.get("titel", "")).strip() or c["titel"]
+            ontvanger = str(f.get("ontvanger", c["ontvanger"]))
+            if c["code"] or ontvanger not in opmaak.ONTVANGERS:
+                ontvanger = c["ontvanger"]
+            con.execute("UPDATE sjabloon_concept SET titel=?, ontvanger=? WHERE id=?", (titel if not c["code"] else c["titel"], ontvanger, cid))
+            return terug(hier, request, "Opgeslagen.")
+        if actie == "download":
+            return Response(c["docx"], media_type=DOCX_MIME, headers={
+                "Content-Disposition": f'attachment; filename="{sjablonen.nieuwe_code(c["titel"])[6:]}.docx"'})
+        if actie == "test":
+            docx, _ = documenten.vul(c["docx"], opmaak.VOORBEELDWAARDEN)
+            return Response(docx, media_type=DOCX_MIME, headers={"Content-Disposition": 'attachment; filename="testdocument.docx"'})
+        if actie == "naar_editor":
+            tekst = wordbrief.naar_opmaak(c["docx"])
+            nieuw = not c["code"]
+            return render(request, "sjabloon_editor.html", con, sc=sc, code=c["code"], nieuw=nieuw, titel=c["titel"],
+                          ontvanger=c["ontvanger"], tekst=tekst, voorbeeld=opmaak.naar_html(tekst),
+                          melding_editor="De brief is omgezet naar de editor. Afbeeldingen, lettertypen, kop- en voetteksten "
+                          "zijn weggevallen; de app zet zelf een briefhoofd en ondertekening als u die toevoegt. Controleer de "
+                          "tekst en sla op.", groepen=dict(documenten.VELDGROEPEN), velden=documenten.veldenlijst(),
+                          ONTVANGERS=opmaak.ONTVANGERS, onbekend=sorted(v for v in opmaak.VELD.findall(tekst)
+                                                                        if v not in documenten.veldenlijst()))
+        if actie == "weggooien":
+            con.execute("DELETE FROM sjabloon_concept WHERE id=?", (cid,))
+            return terug(f"/sjablonen?niveau={quote(sc[0])}", request, "De ingelezen brief is weggegooid.")
+        if actie == "opslaan":
+            _, onbekend = wordbrief.velden(c["docx"])
+            if onbekend and f.get("toch") != "1":
+                raise wordbrief.BriefFout("De brief bevat velden die de app niet kent: " + ", ".join("{{%s}}" % v for v in onbekend)
+                                          + ". Vervang ze, of vink aan dat u toch wilt opslaan.")
+            code = c["code"]
+            if not code:
+                code = sjablonen.nieuwe_code(c["titel"])
+                if code in opmaak.STANDAARD or con.execute("SELECT 1 FROM sjabloon WHERE code=?", (code,)).fetchone():
+                    raise register.RegisterFout("Er is al een sjabloon met deze naam. Geef de brief een andere naam.")
+            sjablonen.opslaan(con, code, niveau, csb_id, orgaan_id, titel=c["titel"], ontvanger=c["ontvanger"], bron="upload",
+                              docx=c["docx"], gebruiker_id=g["id"])
+            con.execute("DELETE FROM sjabloon_concept WHERE id=?", (cid,))
+            return terug(f"/sjablonen?niveau={quote(sc[0])}", request, f"Sjabloon '{c['titel']}' is opgeslagen voor {sc[1]}.")
+        raise HTTPException(400)
+    bekend, onbekend = wordbrief.velden(c["docx"])
+    return render(request, "sjabloon_brief.html", con, c=c, sc=sc, voorbeeld=wordbrief.naar_html(c["docx"]),
+                  voorstellen=wordbrief.suggesties(c["docx"]), bekend=bekend, onbekend=onbekend,
+                  groepen=documenten.VELDGROEPEN, velden=documenten.veldenlijst(), ONTVANGERS=opmaak.ONTVANGERS,
+                  bestaand=sjablonen.effectief(con, c["code"], csb_id, orgaan_id) if c["code"] else None)
 
 
 @met_login
@@ -1646,6 +1793,8 @@ def maak_app():
         Route("/sjablonen/bewerk", sjabloon_editor, methods=["GET", "POST"]),
         Route("/sjablonen/actie", sjabloon_actie, methods=["POST"]),
         Route("/sjablonen/download", sjabloon_download),
+        Route("/sjablonen/brief", sjabloon_brief_upload, methods=["POST"]),
+        Route("/sjablonen/brief/{id:int}", sjabloon_brief, methods=["GET", "POST"]),
         Route("/sjablonen/{naam:str}.docx", sjabloon_download),
         Mount("/static", StaticFiles(directory=os.path.join(HIER, "static")), name="static"),
     ]

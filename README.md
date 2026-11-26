@@ -121,6 +121,13 @@ Op de pagina van een kandidaat staat onder **Voor opvolging** het blok *Verklari
 
 Het bestand blijft bewaard en is te downloaden. De kandidaat kan de verklaring altijd intrekken; leg dat vast met *Intrekken*, dan komt de kandidaat weer in aanmerking. Alles staat in het logboek. Bij vernietigen van de zittingsperiode worden ook de verklaringen verwijderd.
 
+## Bestaande brieven als sjabloon
+- **Sjablonen → Bestaande brief uploaden**: Word (.docx, .doc), OpenDocument (.odt) of RTF. Kies of het een nieuw eigen sjabloon wordt of een nieuwe versie van een bestaand sjabloon.
+- Op de volgende pagina vervangt u wat per brief verschilt door velden. De app stelt invulplekken (`<naam>`, `[nummer]`, `«...»`), datums en de aanhef voor; zelf tekst vervangen kan ook. De Word-opmaak blijft behouden.
+- Testdocument downloaden, of de brief downloaden, in Word aanpassen en weer inlezen. Omzetten naar de editor kan ook (de Word-opmaak vervalt dan).
+- **Word aanpassen** bij een sjabloon opent het Word-bestand dat nu geldt op dezelfde manier.
+- Niet opgeslagen brieven worden na 30 dagen opgeruimd.
+
 ## Wethouder en andere onverenigbare functies
 - Wordt een raadslid wethouder, kies dan bij *Plaats valt open* de reden **Benoemd tot wethouder**. De app legt vast dat hij of zij wethouder is.
 - Bij de kandidaat staat onder *Voor opvolging* het blok **Onverenigbare functie**; daar kan de functie ook met de hand worden vastgelegd of weggehaald.

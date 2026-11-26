@@ -123,3 +123,11 @@ table.berekening tr.gelijk td{background:#fff4d6}
 table.berekening tr.dim td{color:var(--muted)}
 footer .versie{display:block;margin-top:4px;opacity:.75}
 .extern-groep[hidden]{display:none}
+/* bestaande brief als sjabloon */
+.invulplek{background:#ffe2c2;color:#8a4500;padding:0 2px;border-radius:2px}
+.voorbeeldblad .vb-kopvoet{color:#777;font-size:11px;border-bottom:1px dashed #ccc;margin:0 0 12px;padding-bottom:4px}
+.voorbeeldblad .vb-kopvoet:last-child{border-bottom:0;border-top:1px dashed #ccc;margin:16px 0 0;padding:4px 0 0}
+.voorbeeldblad table.vb-tabel{width:auto;border-collapse:collapse;margin:0 0 8px}
+.voorbeeldblad table.vb-tabel td{border:1px dotted #ddd;padding:2px 8px;vertical-align:top}
+.voorbeeldblad table.vb-tabel td p{margin:0}
+.brief-voorstellen select{width:100%;max-width:260px}

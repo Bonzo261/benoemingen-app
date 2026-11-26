@@ -331,6 +331,20 @@ CREATE TABLE IF NOT EXISTS sjabloon (
   op TEXT NOT NULL
 );
 
+-- Bestaande brief die wordt klaargemaakt als sjabloon (nog niet opgeslagen als versie).
+CREATE TABLE IF NOT EXISTS sjabloon_concept (
+  id INTEGER PRIMARY KEY,
+  scope TEXT NOT NULL,              -- installatie, csb:<id> of orgaan:<id>
+  code TEXT NOT NULL DEFAULT '',    -- leeg = nieuw eigen sjabloon
+  titel TEXT NOT NULL DEFAULT '',
+  ontvanger TEXT NOT NULL DEFAULT 'benoemde',
+  bestandsnaam TEXT NOT NULL DEFAULT '',
+  docx BLOB NOT NULL,
+  vorige BLOB,                      -- voor ongedaan maken
+  door INTEGER REFERENCES gebruiker(id),
+  op TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS logboek (
   id INTEGER PRIMARY KEY,
   gebruiker_id INTEGER REFERENCES gebruiker(id),
@@ -376,7 +390,7 @@ MIGRATIES = [
 
 # Verhoog bij elke wijziging van het schema. Een back-up met een hoger nummer komt van een nieuwere versie van de
 # app en kan niet worden teruggezet.
-SCHEMA_VERSIE = 10
+SCHEMA_VERSIE = 11
 
 
 def init(con: sqlite3.Connection):
