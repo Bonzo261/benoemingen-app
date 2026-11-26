@@ -18,7 +18,7 @@
     <p><b>{{ 'Benoemd na de uitslag' if b.soort == 'uitslag' else 'Benoemd in een opengevallen plaats' }}</b> op {{ b.datum|kort }}
       · <span class="label {{ b.status }}">{{ STATUS[b.status] }}</span>{% if b.status_datum %} <span class="dim">op {{ b.status_datum|kort }}</span>{% endif %}</p>
     <p>Aannemen uiterlijk <b>{{ b.uiterste_datum|datum }}</b> ({{ b.termijn_dagen }} dagen).
-      {% if weekend(b.uiterste_datum) %}<span class="waarschuwing">Deze dag valt in het weekend; ga na of de termijn wordt verlengd (Algemene termijnenwet).</span>{% endif %}
+      {% set tu = termijn_uitleg(b.datum, b.termijn_dagen) %}{% if tu %}<span class="hint">{{ tu }}</span>{% endif %}
       {% if b.status == 'open' and b.uiterste_datum < vandaag() %}<span class="fout-tekst">De termijn is verstreken. Zonder bericht geldt de benoeming als niet aangenomen (V 2, tweede lid).</span>{% endif %}</p>
     {% if mag('medewerker') %}
       {% if b.status == 'open' %}

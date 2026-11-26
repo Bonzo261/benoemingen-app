@@ -131,3 +131,17 @@ footer .versie{display:block;margin-top:4px;opacity:.75}
 .voorbeeldblad table.vb-tabel td{border:1px dotted #ddd;padding:2px 8px;vertical-align:top}
 .voorbeeldblad table.vb-tabel td p{margin:0}
 .brief-voorstellen select{width:100%;max-width:260px}
+/* meldingen op het dashboard */
+.meldingen{margin-bottom:18px}
+.meldingen h2{display:flex;align-items:center;gap:8px;margin-top:0}
+.meldingen .teller{background:#2f6fb3;color:#fff;border-radius:999px;font-size:13px;padding:1px 9px;font-weight:600}
+.melding-groep{border-top:1px solid var(--line);padding:6px 0}
+.melding-groep summary{cursor:pointer;font-weight:600;display:flex;align-items:center;gap:8px}
+.melding-groep ul{margin:6px 0 4px;padding-left:22px}
+.melding-groep li{margin:3px 0}
+.melding-stip{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--muted)}
+.melding-stip.verlopen{background:var(--bad)}
+.melding-stip.binnenkort{background:var(--warn)}
+.melding-stip.te_doen{background:#2f6fb3}
+.melding-stip.register{background:#6b5bd2}
+.melding-groep.verlopen a{color:var(--bad)}

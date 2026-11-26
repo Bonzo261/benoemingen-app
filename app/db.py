@@ -390,7 +390,7 @@ MIGRATIES = [
 
 # Verhoog bij elke wijziging van het schema. Een back-up met een hoger nummer komt van een nieuwere versie van de
 # app en kan niet worden teruggezet.
-SCHEMA_VERSIE = 11
+SCHEMA_VERSIE = 12
 
 
 def init(con: sqlite3.Connection):
@@ -398,7 +398,18 @@ def init(con: sqlite3.Connection):
     for tabel, kolom, definitie in MIGRATIES:
         if kolom not in {r["name"] for r in con.execute(f"PRAGMA table_info({tabel})")}:
             con.execute(f"ALTER TABLE {tabel} ADD COLUMN {kolom} {definitie}")
-    if con.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSIE:
+    oud = con.execute("PRAGMA user_version").fetchone()[0]
+    if 0 < oud < 12:
+        # 1.12.0: uiterste datums volgens de Algemene termijnenwet. Alleen open benoemingen; een verlenging is altijd
+        # in het voordeel van de benoemde.
+        from . import termijnen
+        for b in con.execute("SELECT id, datum, termijn_dagen, uiterste_datum FROM benoeming WHERE status='open'").fetchall():
+            nieuw = termijnen.einde(b["datum"], b["termijn_dagen"], con)[0]
+            if nieuw != b["uiterste_datum"]:
+                con.execute("UPDATE benoeming SET uiterste_datum=? WHERE id=?", (nieuw, b["id"]))
+                log(con, None, None, "termijn verlengd (Algemene termijnenwet)",
+                    {"benoeming": b["id"], "was": b["uiterste_datum"], "wordt": nieuw})
+    if oud < SCHEMA_VERSIE:
         con.execute(f"PRAGMA user_version = {SCHEMA_VERSIE}")
 
 

@@ -121,6 +121,12 @@ Op de pagina van een kandidaat staat onder **Voor opvolging** het blok *Verklari
 
 Het bestand blijft bewaard en is te downloaden. De kandidaat kan de verklaring altijd intrekken; leg dat vast met *Intrekken*, dan komt de kandidaat weer in aanmerking. Alles staat in het logboek. Bij vernietigen van de zittingsperiode worden ook de verklaringen verwijderd.
 
+## Termijnen, feestdagen en meldingen
+- Termijnen om een benoeming aan te nemen (V 2, X 12) en de 14 dagen voor het CSB (W 1) volgen de Algemene termijnenwet: eindigen ze op een zaterdag, zondag of feestdag, dan lopen ze door tot de eerstvolgende gewone dag.
+- **Beheer → Feestdagen en termijnen** toont de feestdagen van dit en volgend jaar. Extra (gelijkgestelde) dagen kunnen worden toegevoegd.
+- Eens per 30 dagen controleert de app online de lijst van de Rijksoverheid (`rijksoverheid.nl`). Bij een verschil komt er een melding; de app past niets zelf aan. Zonder internet: `BENOEMINGEN_FEESTDAGEN_ONLINE=0`. Andere bron: `BENOEMINGEN_FEESTDAGEN_URL`.
+- Het dashboard toont bovenaan een kader **Meldingen**: verlopen, binnenkort, te doen, register en (voor de appbeheerder) beheer. Een melding verdwijnt vanzelf als de zaak is afgehandeld.
+
 ## Bestaande brieven als sjabloon
 - **Sjablonen → Bestaande brief uploaden**: Word (.docx, .doc), OpenDocument (.odt) of RTF. Kies of het een nieuw eigen sjabloon wordt of een nieuwe versie van een bestaand sjabloon.
 - Op de volgende pagina vervangt u wat per brief verschilt door velden. De app stelt invulplekken (`<naam>`, `[nummer]`, `«...»`), datums en de aanhef voor; zelf tekst vervangen kan ook. De Word-opmaak blijft behouden.
@@ -165,6 +171,8 @@ Instellingen via omgevingsvariabelen:
 | `BENOEMINGEN_BACKUP_MAP` | Map voor back-ups (standaard `/data/backups`). Koppel liever een aparte map of schijf, bijvoorbeeld `-v /srv/backups/benoemingen:/backups -e BENOEMINGEN_BACKUP_MAP=/backups`. |
 | `BENOEMINGEN_BACKUP_WACHTWOORD` | Wachtwoord waarmee automatische back-ups worden versleuteld. |
 | `BENOEMINGEN_BACKUP_PLANNER` | `0` zet de automatische back-up in de app uit (bijvoorbeeld als u alleen met cron werkt). |
+| `BENOEMINGEN_FEESTDAGEN_ONLINE` | `0` zet de online controle van de feestdagen uit (bijvoorbeeld zonder internet). |
+| `BENOEMINGEN_FEESTDAGEN_URL` | Andere bron voor de online controle (standaard de pagina van de Rijksoverheid). |
 
 Vanaf de opdrachtregel, ook als de app niet meer werkt:
 

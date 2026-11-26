@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 1.12.0 – 26-11-2026
+- Termijnen volgens de Algemene termijnenwet: eindigt de termijn om een benoeming aan te nemen (V 2, X 12) of de termijn van 14 dagen voor het centraal stembureau (W 1) op een zaterdag, zondag of feestdag, dan loopt hij door tot de eerstvolgende gewone dag (artikel 1); met ten minste twee gewone dagen in de termijn (artikel 2). Op het scherm staat waarom een datum is verschoven.
+- Feestdagen: Nieuwjaarsdag, Goede Vrijdag, Tweede Paasdag, Koningsdag (26 april als 27 april een zondag is), Bevrijdingsdag, Hemelvaartsdag, Tweede Pinksterdag en beide Kerstdagen, berekend per jaar. Extra (gelijkgestelde) dagen vastleggen bij Beheer → Feestdagen en termijnen.
+- Online controle: eens per 30 dagen vergelijkt de app de eigen lijst met de lijst van de Rijksoverheid. Bij een verschil of een fout komt er een melding; de app past zelf niets aan. Uit te zetten met `BENOEMINGEN_FEESTDAGEN_ONLINE=0`.
+- Open benoemingen krijgen bij het bijwerken de juiste uiterste datum (alleen verlenging; in het logboek).
+- Meldingen op het dashboard: verlopen termijnen, termijnen die binnen 3 dagen aflopen, einde van tijdelijke vervangingen, te nemen besluiten over toelating, open plaatsen, ontbrekende adressen, onverenigbare functies, adviezen uit het register van aanduidingen en waarschuwingen voor de drukker. De appbeheerder ziet ook mislukte back-ups, externe opslag, de feestdagencontrole en niet opgeslagen brieven. Een melding verdwijnt vanzelf zodra de zaak is afgehandeld.
+
 ## 1.11.0 – 26-11-2026
 - Bestaande brieven als sjabloon: een brief uploaden (Word .docx of .doc, OpenDocument, RTF) als nieuw eigen sjabloon of als nieuwe versie van een bestaand sjabloon. Andere formaten dan .docx worden met LibreOffice omgezet.
 - De opmaak van Word blijft behouden (lettertype, logo, kop- en voettekst).

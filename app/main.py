@@ -25,7 +25,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
 
-from . import aanduidingen, auth, backup, brieven, db, deelname, documenten, eml, extern, opmaak, register, sjablonen, versie, voorbeeld, wordbrief
+from . import aanduidingen, auth, backup, brieven, db, deelname, documenten, eml, extern, opmaak, register, sjablonen, meldingen, termijnen, versie, voorbeeld, wordbrief
 
 HIER = os.path.dirname(__file__)
 
@@ -69,7 +69,6 @@ templates.env.globals["onverenigbaar"] = register.onverenigbaar
 templates.env.globals["onverenigbaar_melding"] = register.onverenigbaar_melding
 templates.env.globals["SJABLONEN"] = documenten.SJABLONEN
 templates.env.globals["vandaag"] = lambda: date.today().isoformat()
-templates.env.globals["weekend"] = register.weekend_of_feestdag
 
 STATUS = {"kandidaat": "kandidaat", "benoemd": "benoemd", "lid": "lid", "niet_aangenomen": "niet aangenomen",
           "niet_toegelaten": "niet toegelaten", "vertrokken": "vertrokken", "open": "open", "aangenomen": "aangenomen",
@@ -125,6 +124,7 @@ def render(request, naam, con, **ctx):
     ctx.setdefault("melding", request.session.pop("melding", None))
     ctx["gebruiker"] = huidige_gebruiker(request, con)
     ctx["csrf"] = csrf_token(request)
+    ctx.setdefault("termijn_uitleg", lambda start, dagen: termijnen.uitleg(start, dagen, con))
     return templates.TemplateResponse(request, naam, ctx)
 
 
@@ -316,9 +316,10 @@ async def dashboard(request: Request):
                 "SELECT k.* FROM kandidaat k WHERE k.periode_id=? AND k.status IN ('benoemd','lid') AND NOT EXISTS "
                 "(SELECT 1 FROM adres a WHERE a.kandidaat_id=k.id)", (p["id"],)).fetchall()
         kaarten.append(kaart)
-    return render(request, "dashboard.html", con, kaarten=kaarten, termijn_csb=register.TERMIJN_CSB_BENOEMEN,
-                  binnen=lambda datum, dagen: datum <= register.plus_dagen(date.today().isoformat(), dagen),
-                  plus=register.plus_dagen)
+    lijst = meldingen.meldingen(con, g, organen)
+    return render(request, "dashboard.html", con, kaarten=kaarten, meldingen=meldingen.gegroepeerd(lijst),
+                  aantal_meldingen=len(lijst), csb_einde=lambda v: register.termijn_csb(con, v)[0],
+                  binnen=lambda datum, dagen: datum <= register.plus_dagen(date.today().isoformat(), dagen))
 
 
 # ------------------------------------------------------------------ beheer
@@ -898,14 +899,14 @@ async def vacature(request: Request):
                         (vid,)).fetchall()
     benoemd = con.execute("SELECT b.*, k.voorletters, k.tussenvoegsel, k.achternaam FROM benoeming b JOIN kandidaat k ON k.id=b.kandidaat_id "
                           "WHERE b.vacature_id=?", (vid,)).fetchone()
-    termijn_csb = register.plus_dagen(v["datum"], register.TERMIJN_CSB_BENOEMEN)
+    termijn_csb, termijn_csb_uitleg = register.termijn_csb(con, v)
     tijdelijk_info = None
     if v["soort"] == "tijdelijk":
         t = con.execute("SELECT * FROM tijdelijk_ontslag WHERE id=?", (v["tijdelijk_id"],)).fetchone()
         tijdelijk_info = {"t": t, "lid": con.execute("SELECT * FROM kandidaat WHERE id=?", (t["kandidaat_id"],)).fetchone(),
                           "reden": register.REDENEN_TIJDELIJK.get(t["reden"], (t["reden"],))[0]}
     return render(request, "vacature.html", con, v=v, p=p, o=o, rol=rol, weg=weg, l=l, opv=opv, uit=uit,
-                  benoemd=benoemd, termijn_csb=termijn_csb,
+                  benoemd=benoemd, termijn_csb=termijn_csb, termijn_csb_uitleg=termijn_csb_uitleg,
                   termijn=register.termijn_voor(bool(v["na_eerste_vergadering"]), v["soort"] == "tijdelijk"),
                   tijdelijk=tijdelijk_info, lu=lu, vdocs=vdocs, W4_GRENS=register.W4_GRENS,
                   mag=mag_fn(rol, p))
@@ -953,6 +954,37 @@ async def verklaring_download(request: Request):
 
 
 # ------------------------------------------------------------------ back-up en herstel
+
+@met_login
+async def feestdagen_pagina(request: Request):
+    """Beheer → Feestdagen: de dagen waarmee de app termijnen verlengt, extra dagen en de online controle."""
+    con = request.state.con
+    vereis_appbeheerder(request)
+    g = request.state.g
+    if request.method == "POST":
+        f = await formulier(request)
+        actie = f.get("actie")
+        if actie == "toevoegen":
+            try:
+                termijnen.voeg_extra_toe(con, str(f.get("datum", "")), str(f.get("naam", "")), g["id"])
+            except ValueError as e:
+                raise register.RegisterFout(str(e)) from None
+            return terug("/beheer/feestdagen", request, "De dag is toegevoegd. Termijnen die nog moeten beginnen, houden er "
+                         "rekening mee; bestaande uiterste datums blijven staan.")
+        if actie == "verwijderen":
+            termijnen.verwijder_extra(con, str(f.get("datum", "")), g["id"])
+            return terug("/beheer/feestdagen", request, "De dag is verwijderd.")
+        if actie == "controleren":
+            u = termijnen.controleer_online(con)
+            return terug("/beheer/feestdagen", request, u["tekst"], {"gelijk": "ok", "afwijkend": "let_op"}.get(u["status"], "fout"))
+        raise HTTPException(400)
+    jaar = date.today().year
+    jaren = [(j, termijnen.feestdagen(j, con)) for j in (jaar, jaar + 1)]
+    extra = sorted(termijnen.extra_dagen(con).items())
+    return render(request, "feestdagen.html", con, jaren=jaren, extra=extra, controle=termijnen.laatste_controle(con),
+                  online=termijnen.online_aan(), bron=termijnen.BRON_URL, wettelijk=termijnen.wettelijke_feestdagen,
+                  lang=termijnen.lang)
+
 
 @met_login
 async def backup_pagina(request: Request):
@@ -1794,6 +1826,7 @@ def maak_app():
         Route("/sjablonen/actie", sjabloon_actie, methods=["POST"]),
         Route("/sjablonen/download", sjabloon_download),
         Route("/sjablonen/brief", sjabloon_brief_upload, methods=["POST"]),
+        Route("/beheer/feestdagen", feestdagen_pagina, methods=["GET", "POST"]),
         Route("/sjablonen/brief/{id:int}", sjabloon_brief, methods=["GET", "POST"]),
         Route("/sjablonen/{naam:str}.docx", sjabloon_download),
         Mount("/static", StaticFiles(directory=os.path.join(HIER, "static")), name="static"),
@@ -1801,14 +1834,16 @@ def maak_app():
     secure = HTTPS_AAN
     @contextlib.asynccontextmanager
     async def levensloop(app):
-        taak = None
+        taken = []
         if os.environ.get("BENOEMINGEN_BACKUP_PLANNER", "1") != "0":
-            taak = asyncio.create_task(backup.planner())
+            taken.append(asyncio.create_task(backup.planner()))
+        if termijnen.online_aan():
+            taken.append(asyncio.create_task(termijnen.planner()))
         try:
             yield
         finally:
-            if taak is not None:
-                taak.cancel()
+            for t in taken:
+                t.cancel()
 
     return Starlette(routes=routes, exception_handlers={HTTPException: fout}, lifespan=levensloop,
                      middleware=[Middleware(Submap, prefix=PREFIX), Middleware(Beveiligingskoppen),

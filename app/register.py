@@ -17,7 +17,7 @@ import os
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from . import db, eml
+from . import db, eml, termijnen
 from .rangschikking import drempel, kiesdeler, rangschik, standaard_drempelpercentage
 
 TERMIJN_UITSLAG = 10
@@ -63,9 +63,9 @@ def plus_dagen(datum: str, dagen: int) -> str:
     return (d(datum) + timedelta(days=dagen)).isoformat()
 
 
-def weekend_of_feestdag(datum: str) -> bool:
-    """Alleen weekend; feestdagen staan nog niet in de app (zie open punten)."""
-    return d(datum).weekday() >= 5
+def termijn_csb(con, vacature) -> tuple[str, str]:
+    """Uiterste dag waarop het CSB in een open plaats benoemt (W 1, eerste lid: binnen 14 dagen), met Atw-uitleg."""
+    return termijnen.einde(vacature["datum"], TERMIJN_CSB_BENOEMEN, con)
 
 
 # ------------------------------------------------------------------ inlezen
@@ -312,7 +312,7 @@ def _nieuwe_benoeming(con, pid, kid, soort, vacature_id, datum, termijn, uitgesl
     bid = con.execute(
         "INSERT INTO benoeming (periode_id, kandidaat_id, soort, vacature_id, datum, termijn_dagen, uiterste_datum, uitgesloten, door, op)"
         " VALUES (?,?,?,?,?,?,?,?,?,?)",
-        (pid, kid, soort, vacature_id, datum, termijn, plus_dagen(datum, termijn),
+        (pid, kid, soort, vacature_id, datum, termijn, termijnen.einde(datum, termijn, con)[0],
          json.dumps(uitgesloten, ensure_ascii=False), gebruiker_id, db.nu())).lastrowid
     # Een zittende tijdelijke vervanger die in een vaste plaats wordt benoemd, blijft lid tot hij daar is toegelaten.
     con.execute("UPDATE kandidaat SET status='benoemd' WHERE id=? AND status<>'lid'", (kid,))

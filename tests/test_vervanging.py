@@ -43,7 +43,7 @@ def test_tijdelijk_ontslag_en_vervanger(raad):
     bid = register.benoem_opvolger(con, vid, "2026-09-03", 1)
     b = con.execute("SELECT * FROM benoeming WHERE id=?", (bid,)).fetchone()
     # na de eerste vergadering, toch 10 dagen (X 12 lid 1)
-    assert b["termijn_dagen"] == 10 and b["uiterste_datum"] == "2026-09-13"
+    assert b["termijn_dagen"] == 10 and b["uiterste_datum"] == "2026-09-14"  # 13-9 is een zondag (Atw art. 1)
     assert brieven.besluitsjabloon(con, bid) == "besluit_x12"
     toelaten(con, "2026-09-10")
     assert k(con, 2, 7)["status"] == "lid" and k(con, 2, 7)["vervanger_van"] is not None
