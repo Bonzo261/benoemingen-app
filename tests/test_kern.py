@@ -141,15 +141,54 @@ def test_hele_cyclus(con):
     register.zet_vlag(con, k(con, 1, 11)["id"], "wil_niet", True, 1)
     vid = register.registreer_vertrek(con, k(con, 1, 1)["id"], "ontslag", "2026-06-01", 1)
     opv, uit, _ = register.zoek_opvolger(con, vid)
-    assert opv["positie"] == 12  # 9 leden, nr 3 nam niet aan, nr 11 wil niet
+    # W 2 onder d geldt alleen voor de plaats die nr 3 niet aannam: bij deze andere plaats komt nr 3 weer in aanmerking
+    assert opv["positie"] == 3
     reden = {x["positie"]: r for x, r in uit}
-    assert "onder f" in reden[11] and "onder d" in reden[3] and "onder g" in reden[1] and "onder e" in reden[10]
+    assert "onder g" in reden[1]
+    # wil nr 3 ook nu niet: verklaring W 2 (onder f); dan is nr 12 aan de beurt (nr 11 wil ook niet)
+    register.zet_vlag(con, k(con, 1, 3)["id"], "wil_niet", True, 1)
+    opv, uit, _ = register.zoek_opvolger(con, vid)
+    assert opv["positie"] == 12
+    reden = {x["positie"]: r for x, r in uit}
+    assert "onder f" in reden[11] and "onder f" in reden[3] and "onder g" in reden[1] and "onder e" in reden[10]
     bid = register.benoem_opvolger(con, vid, "2026-06-03", 1)
     b = con.execute("SELECT * FROM benoeming WHERE id=?", (bid,)).fetchone()
     assert b["termijn_dagen"] == 28
     import json
     namen = [x["naam"] for x in json.loads(b["uitgesloten"])]
     assert namen == [register._naam(k(con, 1, 3)), register._naam(k(con, 1, 11))]  # geen zittende leden, niet de vertrekker
+
+
+def test_w2_onder_d_alleen_voor_dezelfde_plaats(con):
+    pid, _ = importeer(con)
+    register.benoem_na_uitslag(con, pid, "2026-03-23", 1)
+    # nr 3 neemt niet aan (geen bericht): plaats A; nr 10 wordt benoemd en neemt ook niet aan
+    b3 = con.execute("SELECT id FROM benoeming WHERE kandidaat_id=?", (k(con, 1, 3)["id"],)).fetchone()["id"]
+    register.registreer_besluit_benoemde(con, b3, "geacht_niet_aangenomen", "2026-04-03", 1)
+    va = con.execute("SELECT * FROM vacature ORDER BY id DESC LIMIT 1").fetchone()
+    assert va["reden"] == "geacht_niet_aangenomen" and va["benoeming_id"] == b3
+    b10 = register.benoem_opvolger(con, va["id"], "2026-04-03", 1)
+    assert brieven.besluitsjabloon(con, b10) == "besluit_w1-1"
+    register.registreer_besluit_benoemde(con, b10, "niet_aangenomen", "2026-04-08", 1)
+    vb = con.execute("SELECT * FROM vacature ORDER BY id DESC LIMIT 1").fetchone()
+    # zelfde plaats: nr 3 en nr 10 blijven buiten beschouwing (onder d), nr 11 is aan de beurt
+    assert register.plaats_sleutel(con, vb) == register.plaats_sleutel(con, va) == ("uitslag", b3)
+    opv, uit, _ = register.zoek_opvolger(con, vb["id"])
+    assert opv["positie"] == 11
+    reden = {x["positie"]: r for x, r in uit}
+    assert "onder d" in reden[3] and "onder d" in reden[10]
+    b11 = register.benoem_opvolger(con, vb["id"], "2026-04-08", 1)
+    for row in con.execute("SELECT id FROM benoeming WHERE status='open'").fetchall():
+        register.registreer_besluit_benoemde(con, row["id"], "aangenomen", "2026-04-09", 1)
+        register.registreer_besluit_benoemde(con, row["id"], "toegelaten", "2026-04-09", 1)
+    assert con.execute("SELECT status FROM benoeming WHERE id=?", (b11,)).fetchone()[0] == "toegelaten"
+    # andere plaats: nr 3 komt weer als eerste in aanmerking
+    vc = register.registreer_vertrek(con, k(con, 1, 2)["id"], "ontslag", "2026-09-01", 1)
+    opv, _, _ = register.zoek_opvolger(con, vc)
+    assert opv["positie"] == 3
+    did = brieven.maak(con, b10, "besluit_w1-1", 1, pdf=False)
+    tekst = _tekst(con, did)
+    assert "wordt daarom geacht de benoeming niet aan te nemen" in tekst and "mededeling gedaan in het gemeenteblad" in tekst
 
 
 def test_termijn_28_dagen_en_besluit_w13(con):

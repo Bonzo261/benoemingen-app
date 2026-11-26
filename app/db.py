@@ -385,12 +385,18 @@ MIGRATIES = [
     # functie die onverenigbaar is met het lidmaatschap (art. 13 Gemeentewet), bijv. wethouder; geen W 2-grond
     ("kandidaat", "onverenigbaar", "TEXT NOT NULL DEFAULT ''"),
     ("kandidaat", "onverenigbaar_toelichting", "TEXT NOT NULL DEFAULT ''"),
+    # benoeming die niet doorging (niet aangenomen / niet toegelaten): dezelfde plaats, voor W 2 onder d
+    ("vacature", "benoeming_id", "INTEGER REFERENCES benoeming(id)"),
+    # W 7: mededeling in het blad en afschrift aan het orgaan (alleen bij benoemingen volgens hoofdstuk W)
+    ("benoeming", "mededeling_datum", "TEXT"),
+    ("benoeming", "mededeling_vindplaats", "TEXT NOT NULL DEFAULT ''"),
+    ("benoeming", "afschrift_datum", "TEXT"),
 ]
 
 
 # Verhoog bij elke wijziging van het schema. Een back-up met een hoger nummer komt van een nieuwere versie van de
 # app en kan niet worden teruggezet.
-SCHEMA_VERSIE = 12
+SCHEMA_VERSIE = 13
 
 
 def init(con: sqlite3.Connection):
@@ -409,6 +415,10 @@ def init(con: sqlite3.Connection):
                 con.execute("UPDATE benoeming SET uiterste_datum=? WHERE id=?", (nieuw, b["id"]))
                 log(con, None, None, "termijn verlengd (Algemene termijnenwet)",
                     {"benoeming": b["id"], "was": b["uiterste_datum"], "wordt": nieuw})
+    if oud < 13:
+        # 1.13.0: meldingen over de mededeling (W 7) alleen voor benoemingen vanaf nu; oudere zijn al afgehandeld
+        con.execute("INSERT OR IGNORE INTO instelling (sleutel, waarde) VALUES ('w7_meldingen_vanaf', date('now'))"
+                    if oud > 0 else "INSERT OR IGNORE INTO instelling (sleutel, waarde) VALUES ('w7_meldingen_vanaf', '0000-00-00')")
     if oud < SCHEMA_VERSIE:
         con.execute(f"PRAGMA user_version = {SCHEMA_VERSIE}")
 

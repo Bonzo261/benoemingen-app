@@ -99,8 +99,8 @@ Volgens {{artikel_opvolging}} van de Kieswet komt {{kandidaat_naam}} te {{kandid
 for _code, _titel, _sjt, _aanl in [
     ("besluit_w1-1", "Benoemingsbesluit na niet aannemen benoeming (model W 1-1)",
      "Benoemingsbesluit in verband met het niet aannemen van een benoeming",
-     "{{vertrokken_naam}} te {{vertrokken_woonplaats}}, kandidaat op lijst {{vertrokken_lijst_nr}} ({{vertrokken_lijst_naam}}), heeft de benoeming "
-     "tot lid van {{orgaan_naam}} niet aangenomen. Daardoor is een plaats open."),
+     "{{vertrokken_naam}} te {{vertrokken_woonplaats}}, kandidaat op lijst {{vertrokken_lijst_nr}} ({{vertrokken_lijst_naam}}), was benoemd "
+     "tot lid van {{orgaan_naam}} en {{vacature_reden}}. Daardoor is een plaats open."),
     ("besluit_w1-2", "Benoemingsbesluit na niet toelaten als lid (model W 1-2)",
      "Benoemingsbesluit in verband met het niet toelaten van een benoemde als lid",
      "{{vertrokken_naam}} te {{vertrokken_woonplaats}}, kandidaat op lijst {{vertrokken_lijst_nr}} ({{vertrokken_lijst_naam}}), is niet als lid "
@@ -132,6 +132,18 @@ Het lidmaatschap van de vervanger eindigt van rechtswege met ingang van {{vervan
 
 {{csb_plaats}}, {{datum}}
 [ondertekening]""",
+}
+
+STANDAARD["mededeling_w7"] = {
+    "titel": "Tekst voor de mededeling van de benoeming in het blad (W 7, eerste lid)",
+    "ontvanger": "geen",
+    "tekst": """# Benoeming lid {{orgaan_naam}}
+De voorzitter van {{csb_naam}} maakt bekend dat bij besluit van {{besluit_datum}} {{kandidaat_naam}} te {{kandidaat_woonplaats}}, kandidaat op lijst {{lijst_nr}} ({{lijst_naam}}), is benoemd tot lid van {{orgaan_naam}}{{tijdelijk_zin_mededeling}}.
+De benoeming is nodig geworden omdat {{vertrokken_naam}} te {{vertrokken_woonplaats}} {{vacature_reden}}.
+Deze mededeling wordt gedaan op grond van artikel W 7, eerste lid, van de Kieswet.
+{{csb_plaats}}, {{datum}}
+De voorzitter van {{csb_naam}},
+{{voorzitter}}""",
 }
 
 STANDAARD["einde_vervanging"] = {
@@ -265,10 +277,10 @@ VOORBEELDWAARDEN = {
                   "de gemeenteraad van Juinen, gehouden op 18 maart 2026.",
     "vertrokken_naam": "S. Teeuwsen", "vertrokken_woonplaats": "Juinen", "vacature_reden": "heeft ontslag genomen",
     "vacature_datum": "1 juni 2026", "kop_uitgesloten": "", "tekstblok_uitgesloten": "",
-    "bekendmaking": "Dit besluit wordt bekendgemaakt in het gemeenteblad (artikel W 7 van de Kieswet). Een afschrift gaat "
-                    "naar de gemeenteraad van Juinen.",
+    "bekendmaking": "Van deze benoeming wordt terstond mededeling gedaan in het gemeenteblad (artikel W 7, eerste lid, van "
+                    "de Kieswet). Een afschrift van dit besluit gaat naar de gemeenteraad van Juinen (artikel W 7, tweede lid).",
     "vervangen_naam": "M. Veltkamp", "vervangen_woonplaats": "Juinen", "tijdelijk_reden": "ziekte",
-    "tijdelijk_ingang": "11 juni 2026", "vervanging_einde": "1 oktober 2026", "tijdelijk_zin_orgaan": "", "onverenigbaar_zin": "", "onverenigbaar_zin_orgaan": "", "onverenigbare_functie": "",
+    "tijdelijk_ingang": "11 juni 2026", "vervanging_einde": "1 oktober 2026", "tijdelijk_zin_orgaan": "", "tijdelijk_zin_mededeling": "", "besluit_datum": "3 juni 2026", "onverenigbaar_zin": "", "onverenigbaar_zin_orgaan": "", "onverenigbare_functie": "",
     "benoeming_datum": "12 juni 2026",
     "kandidaat_voorletters": "A.", "kandidaat_achternaam": "Brinkhorst", "voormalig_lid": "S. Teeuwsen",
     "csb_adres_regel": "Postbus 1, 9100 AA Juinen",

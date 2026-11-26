@@ -145,3 +145,5 @@ footer .versie{display:block;margin-top:4px;opacity:.75}
 .melding-stip.te_doen{background:#2f6fb3}
 .melding-stip.register{background:#6b5bd2}
 .melding-groep.verlopen a{color:var(--bad)}
+details.w7{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+details.w7 summary{cursor:pointer;font-weight:600}

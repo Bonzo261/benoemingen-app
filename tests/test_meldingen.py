@@ -49,3 +49,29 @@ def test_beheermeldingen(con):  # noqa: F811
     assert {"backup", "feestdagen"} <= soorten
     g = {"is_appbeheerder": 0, "id": 2}
     assert not [x for x in meldingen.meldingen(con, g, [], date(2026, 11, 26)) if x["niveau"] == "beheer"]
+
+
+def test_mededeling_w7(con):  # noqa: F811
+    from app import brieven
+    pid, _ = importeer(con)
+    register.benoem_na_uitslag(con, pid, "2026-03-23", 1)
+    con.execute("UPDATE benoeming SET status='aangenomen'")
+    for b in con.execute("SELECT id FROM benoeming").fetchall():
+        register.registreer_besluit_benoemde(con, b[0], "toegelaten", "2026-03-26", 1)
+    # benoemingen na de uitslag vallen niet onder W 7
+    assert not [x for x in alle(con, date(2026, 4, 1)) if x["soort"] == "w7"]
+    with __import__("pytest").raises(register.RegisterFout):
+        register.leg_mededeling_vast(con, con.execute("SELECT id FROM benoeming LIMIT 1").fetchone()[0], "2026-04-01", "", "", 1)
+    vid = register.registreer_vertrek(con, k(con, 1, 1)["id"], "ontslag", "2026-06-01", 1)
+    bid = register.benoem_opvolger(con, vid, "2026-06-03", 1)
+    m = [x for x in alle(con, date(2026, 6, 4)) if x["soort"] == "w7"]
+    assert m and "mededeling in het blad en afschrift aan het orgaan" in m[0]["tekst"]
+    did = brieven.maak(con, bid, "mededeling_w7", 1, pdf=False)
+    from tests.test_kern import _tekst
+    t = _tekst(con, did)
+    assert "is benoemd tot lid van" in t and "heeft ontslag genomen" in t and "W 7, eerste lid" in t and "{{" not in t
+    register.leg_mededeling_vast(con, bid, "2026-06-04", "Gemeenteblad 2026, nr. 1234", "", 1)
+    m = [x for x in alle(con, date(2026, 6, 5)) if x["soort"] == "w7"]
+    assert m and "afschrift aan het orgaan" in m[0]["tekst"] and "mededeling in het blad" not in m[0]["tekst"]
+    register.leg_mededeling_vast(con, bid, "2026-06-04", "Gemeenteblad 2026, nr. 1234", "2026-06-04", 1)
+    assert not [x for x in alle(con, date(2026, 6, 5)) if x["soort"] == "w7"]

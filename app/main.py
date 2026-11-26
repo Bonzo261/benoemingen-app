@@ -642,13 +642,13 @@ async def bulk(request: Request):
         raise register.RegisterFout("Selecteer eerst een of meer benoemingen.")
     if f.get("bulk") == "status":
         uitkomst = str(f.get("uitkomst", ""))
-        if uitkomst not in ("aangenomen", "toegelaten", "niet_aangenomen", "niet_toegelaten"):
+        if uitkomst not in ("aangenomen", "toegelaten", "niet_aangenomen", "geacht_niet_aangenomen", "niet_toegelaten"):
             raise register.RegisterFout("Kies de nieuwe status.")
         gelukt, fouten = register.registreer_besluit_bulk(con, ids, uitkomst, datum_veld(f, "datum"), g["id"])
-        tekst = f"{gelukt} van {len(ids)} benoemingen bijgewerkt naar '{STATUS[uitkomst]}'."
+        tekst = f"{gelukt} van {len(ids)} benoemingen bijgewerkt naar '{STATUS.get(uitkomst, 'niet aangenomen')}'."
         if fouten:
             tekst += " Niet bijgewerkt: " + "; ".join(fouten)
-        if uitkomst in ("niet_aangenomen", "niet_toegelaten") and gelukt:
+        if uitkomst in ("niet_aangenomen", "geacht_niet_aangenomen", "niet_toegelaten") and gelukt:
             tekst += " Er zijn plaatsen open; zie 'Open plaatsen'."
         return terug(f"/periode/{pid}", request, tekst, "let_op" if fouten else "ok")
     if f.get("bulk") == "documenten":
@@ -817,12 +817,16 @@ async def benoeming(request: Request):
     vereis_wijzigbaar(p)
     f = await formulier(request)
     actie = str(f.get("actie"))
-    if actie in ("aangenomen", "niet_aangenomen", "toegelaten", "niet_toegelaten"):
+    if actie in ("aangenomen", "niet_aangenomen", "geacht_niet_aangenomen", "toegelaten", "niet_toegelaten"):
         register.registreer_besluit_benoemde(con, bid, actie, datum_veld(f, "datum"), g["id"], str(f.get("toelichting", "")))
-        if actie in ("niet_aangenomen", "niet_toegelaten"):
+        if actie in ("niet_aangenomen", "geacht_niet_aangenomen", "niet_toegelaten"):
             v = con.execute("SELECT id FROM vacature WHERE kandidaat_id=? ORDER BY id DESC LIMIT 1", (b["kandidaat_id"],)).fetchone()
             return terug(f"/vacature/{v['id']}", request, "Vastgelegd. Er is een plaats open; hieronder staat de opvolger.")
         return terug(f"/kandidaat/{b['kandidaat_id']}", request, "Vastgelegd.")
+    if actie == "mededeling":
+        register.leg_mededeling_vast(con, bid, str(f.get("mededeling_datum", "") or ""), str(f.get("vindplaats", "")),
+                                     str(f.get("afschrift_datum", "") or ""), g["id"])
+        return terug(f"/kandidaat/{b['kandidaat_id']}", request, "Mededeling en afschrift (W 7) vastgelegd.")
     if actie == "document":
         sj = str(f.get("sjabloon"))
         if sj not in documenten.SJABLONEN and sj not in sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]):

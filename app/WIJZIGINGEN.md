@@ -1,5 +1,13 @@
 # Wijzigingen
 
+## 1.13.0 – 26-11-2026
+- Wettekst nagelezen (hoofdstuk W en X). Aanpassing: artikel W 2, eerste lid, onder d geldt alleen voor de plaats waarin de kandidaat benoemd was en die hij of zij niet aannam of waarvoor hij of zij niet werd toegelaten. Bij een andere plaats komt de kandidaat weer in aanmerking (tenzij er een verklaring W 2 is). Voorheen bleef zo iemand de hele periode buiten beschouwing.
+- Nieuw: *Geen (tijdig) bericht: geacht niet aangenomen* (ook als de stukken van V 3 te laat zijn). Het besluit W 1-1 noemt dat dan, zoals tekstblok 1b van het model.
+- Artikel W 7: de zin in de besluiten spreekt nu van mededeling (eerste lid) in het gemeenteblad, provinciaal blad, waterschapsblad of de Staatscourant, en het afschrift aan het orgaan (tweede lid).
+- Per benoeming in een opengevallen plaats: datum en vindplaats van de mededeling en datum van het afschrift vastleggen. Zolang dat open staat, verschijnt het in de meldingen (alleen voor benoemingen vanaf deze versie).
+- Nieuw standaardsjabloon: tekst voor de mededeling in het blad (W 7).
+- Een vacature onthoudt welke benoeming niet doorging (schemaversie 13).
+
 ## 1.12.0 – 26-11-2026
 - Termijnen volgens de Algemene termijnenwet: eindigt de termijn om een benoeming aan te nemen (V 2, X 12) of de termijn van 14 dagen voor het centraal stembureau (W 1) op een zaterdag, zondag of feestdag, dan loopt hij door tot de eerstvolgende gewone dag (artikel 1); met ten minste twee gewone dagen in de termijn (artikel 2). Op het scherm staat waarom een datum is verschoven.
 - Feestdagen: Nieuwjaarsdag, Goede Vrijdag, Tweede Paasdag, Koningsdag (26 april als 27 april een zondag is), Bevrijdingsdag, Hemelvaartsdag, Tweede Pinksterdag en beide Kerstdagen, berekend per jaar. Extra (gelijkgestelde) dagen vastleggen bij Beheer → Feestdagen en termijnen.

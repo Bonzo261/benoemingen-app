@@ -184,6 +184,7 @@ VELDGROEPEN = [
                                    "logo_zin", "geschrapt_op", "schrap_letter", "schrap_grond", "laatste_verkiezing"]),
     ("Tijdelijke vervanging", ["vervangen_naam", "vervangen_woonplaats", "tijdelijk_reden", "tijdelijk_ingang",
                                "vervanging_einde", "tijdelijk_zin_orgaan"]),
+    ("Mededeling (W 7)", ["besluit_datum", "tijdelijk_zin_mededeling"]),
     ("Onverenigbare functie", ["onverenigbare_functie", "onverenigbaar_zin", "onverenigbaar_zin_orgaan"]),
 ]
 
@@ -223,7 +224,7 @@ def veldenlijst() -> dict:
         "vacature_datum": "Datum waarop de plaats openviel, voluit",
         "kop_uitgesloten": "Kop boven het tekstblok uitgesloten kandidaten (leeg als er geen zijn)",
         "tekstblok_uitgesloten": "Kandidaten die volgens W 2 buiten beschouwing blijven (leeg = alinea vervalt)",
-        "bekendmaking": "Zin over de bekendmaking (W 7)",
+        "bekendmaking": "Zin over de mededeling in het blad en het afschrift aan het orgaan (W 7)",
         "aanleiding": "Aanleiding van de benoeming, in de derde persoon (voor de geloofsbrief)",
         "vervangen_naam": "Bij tijdelijke vervanging: het lid met tijdelijk ontslag",
         "vervangen_woonplaats": "Woonplaats van dat lid volgens de kandidatenlijst",
@@ -231,6 +232,8 @@ def veldenlijst() -> dict:
         "tijdelijk_ingang": "Ingangsdatum van het tijdelijk ontslag, voluit",
         "vervanging_einde": "Dag waarop de vervanging van rechtswege eindigt, voluit",
         "tijdelijk_zin_orgaan": "Zin voor de geloofsbrief bij een tijdelijke vervanging (leeg = alinea vervalt)",
+        "besluit_datum": "Datum van het benoemingsbesluit, voluit",
+        "tijdelijk_zin_mededeling": "Bij een tijdelijke vervanging: ' ter tijdelijke vervanging van … tot en met …' (anders leeg)",
         "onverenigbare_functie": "Functie van de benoemde die onverenigbaar is met het lidmaatschap, bijv. wethouder (leeg = geen)",
         "onverenigbaar_zin": "Alinea voor de benoemde over de onverenigbare functie (leeg = alinea vervalt)",
         "onverenigbaar_zin_orgaan": "Alinea voor het orgaan (geloofsbrief) over de onverenigbare functie (leeg = alinea vervalt)",
