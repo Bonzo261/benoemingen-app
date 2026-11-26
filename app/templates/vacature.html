@@ -28,7 +28,7 @@
   <h2>Komt in aanmerking</h2>
   <div class="paneel">
     <p><b><a href="{{ P }}/kandidaat/{{ opv.id }}">{{ knaam(opv) }}</a></b> te {{ opv.woonplaats_kandidatenlijst }} · rang {{ opv.rang }}, nummer {{ opv.positie }} op de lijst, {{ opv.stemmen }} stemmen.</p>
-    {% if onverenigbaar_melding(opv) %}<p class="waarschuwing">{{ onverenigbaar_melding(opv) }}</p>{% endif %}
+    {% if onverenigbaar_melding(opv, False, p.categorie) %}<p class="waarschuwing">{{ onverenigbaar_melding(opv, False, p.categorie) }}</p>{% endif %}
     <p class="hint">Controleer of iemand anders buiten beschouwing moet blijven (bijvoorbeeld een schriftelijke verklaring, een overlijden of niet benoembaar). Leg dat eerst vast bij die kandidaat.</p>
     {% if mag('medewerker') %}
     <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
@@ -80,7 +80,7 @@
       {% set doel = (lu.rijen|selectattr('lijst.id', 'equalto', ov.naar_lijst_id)|first) if ov else lu.winnaar %}
       {% if doel %}<p><b>De plaats gaat naar lijst {{ doel.lijst.nr }} ({{ doel.lijst.naam }}){% if ov and ov.loting %}, na loting op {{ ov.loting_datum|kort }}{% endif %}.</b>
         Daar komt <a href="{{ P }}/kandidaat/{{ doel.kandidaat.id }}">{{ knaam(doel.kandidaat) }}</a> te {{ doel.kandidaat.woonplaats_kandidatenlijst }} in aanmerking.</p>{% endif %}
-      {% if doel and onverenigbaar_melding(doel.kandidaat) %}<p class="waarschuwing">{{ onverenigbaar_melding(doel.kandidaat) }}</p>{% endif %}
+      {% if doel and onverenigbaar_melding(doel.kandidaat, False, p.categorie) %}<p class="waarschuwing">{{ onverenigbaar_melding(doel.kandidaat, False, p.categorie) }}</p>{% endif %}
       <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="benoemen">
         <label>Datum besluit <input type="date" name="datum" value="{{ vandaag() }}" required></label>
         {% if not ov %}

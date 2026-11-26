@@ -51,26 +51,27 @@ def bekendmaking_zin(categorie: str, orgaan: str) -> str:
             f"Een afschrift van dit besluit gaat naar {orgaan} (artikel W 7, tweede lid).")
 
 
-def _onverenigbaar_zin(k, b, voor: str) -> str:
+def _onverenigbaar_zin(k, b, voor: str, categorie: str = "GR") -> str:
     """Alinea in de kennisgeving als de benoemde een met het lidmaatschap onverenigbare functie heeft (leeg = vervalt)."""
     f = register.onverenigbaar(k)
     if not f:
         return ""
-    if b["soort"] == "uitslag" and k["onverenigbaar"] == "wethouder":
+    w = register.orgaanwet(categorie)
+    if b["soort"] == "uitslag" and k["onverenigbaar"] == w["bestuurder"]:
         if voor == "benoemde":
-            return ("U bent wethouder. Na de verkiezing mag u tijdelijk raadslid en wethouder zijn, tot de wethouders aftreden "
-                    "(artikel 13, tweede lid, onder a, van de Gemeentewet).")
-        return ("De benoemde is wethouder. Hij of zij mag tijdelijk raadslid en wethouder zijn, tot de wethouders aftreden "
-                "(artikel 13, tweede lid, onder a, van de Gemeentewet).")
-    extra = (" Als wethouder kunt u met onmiddellijke ingang ontslag nemen (artikel 43, tweede lid, van de Gemeentewet)."
-             if k["onverenigbaar"] == "wethouder" else "")
+            return (f"U bent {w['bestuurder']}. Na de verkiezing mag u tijdelijk {w['lid']} en {w['bestuurder']} zijn, tot de "
+                    f"{w['bestuurders']} aftreden (artikel 13, tweede lid, onder a, van de {w['wet']}).")
+        return (f"De benoemde is {w['bestuurder']}. Hij of zij mag tijdelijk {w['lid']} en {w['bestuurder']} zijn, tot de "
+                f"{w['bestuurders']} aftreden (artikel 13, tweede lid, onder a, van de {w['wet']}).")
+    extra = (" " + w["ontslag"].replace("Een " + w["bestuurder"], "Als " + w["bestuurder"] + " kunt u").replace(" kan ", " ")
+             if k["onverenigbaar"] == w["bestuurder"] else "")
     if voor == "benoemde":
         return (f"Volgens onze gegevens bent u {f}. Die functie is onverenigbaar met het lidmaatschap van {{orgaan}} "
-                "(artikel 13, eerste lid, van de Gemeentewet). Neemt u de benoeming aan, dan moet u de functie neerleggen "
+                f"(artikel 13, eerste lid, van de {w['wet']}). Neemt u de benoeming aan, dan moet u de functie neerleggen "
                 "voordat over uw toelating wordt beslist (artikel V 4, eerste lid, van de Kieswet)." + extra
                 + " Wilt u niet terugkeren, dan kunt u de benoeming niet aannemen.")
     return (f"Volgens onze gegevens is de benoemde {f}. Die functie is onverenigbaar met het lidmaatschap (artikel 13, eerste "
-            "lid, van de Gemeentewet). Wilt u dit betrekken bij het onderzoek van de geloofsbrief (artikel V 4, eerste lid, "
+            f"lid, van de {w['wet']}). Wilt u dit betrekken bij het onderzoek van de geloofsbrief (artikel V 4, eerste lid, "
             "van de Kieswet)?")
 
 
@@ -149,8 +150,8 @@ def context(con, benoeming_id: int) -> dict:
                                  f"benoemde eindigt van rechtswege met ingang van {einde} (artikel X 12, tweede lid, van de "
                                  "Kieswet).") if tijdelijk else "",
         "onverenigbare_functie": register.onverenigbaar(k),
-        "onverenigbaar_zin": _onverenigbaar_zin(k, b, "benoemde").replace("{orgaan}", o["naam"]),
-        "onverenigbaar_zin_orgaan": _onverenigbaar_zin(k, b, "orgaan"),
+        "onverenigbaar_zin": _onverenigbaar_zin(k, b, "benoemde", p["categorie"]).replace("{orgaan}", o["naam"]),
+        "onverenigbaar_zin_orgaan": _onverenigbaar_zin(k, b, "orgaan", p["categorie"]),
         "vertrokken_naam": _naam(weg) if weg else "", "vertrokken_woonplaats": weg["woonplaats_kandidatenlijst"] if weg else "",
         "vacature_reden": register.REDENEN_VACATURE[v["reden"]] if v else "",
         "vacature_datum": documenten.lange_datum(v["datum"]) if v else "",

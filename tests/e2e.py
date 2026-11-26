@@ -150,6 +150,19 @@ h = m.post("/orgaan/1/inlezen", {"stap": "bevestig", "token": token})
 check("/periode/1" in m.url and "ingelezen" in (melding(h) or ("", ""))[1], "zittingsperiode gemaakt")
 check(h.count('label gekozen') == 23, "23 gekozen kandidaten")
 
+# provinciale staten met twee kieskringen (stellen gelijkluidende lijsten)
+_ps = os.path.join(TD, "ps")
+buf = _io.BytesIO()
+with _zf.ZipFile(buf, "w") as z:
+    for _n in sorted(os.listdir(_ps)):
+        z.writestr(_n, open(os.path.join(_ps, _n), "rb").read())
+h = b.upload("/orgaan/2/inlezen", {}, [("ps.zip", buf.getvalue())])
+check("Inlezen en zittingsperiode maken" in h, "PS: bestanden herkend")
+_tok = re.search(r'name="token" value="([^"]+)"', h).group(1)
+h = b.post("/orgaan/2/inlezen", {"stap": "bevestig", "token": _tok})
+check("ingelezen" in (melding(h) or ("", ""))[1] and h.count('label gekozen') == 39, "PS: 39 gekozen kandidaten")
+check("stel gelijkluidende lijsten" in h or "kieskring" in h.lower(), "PS: kieskringen zichtbaar")
+
 # eerste vergadering en benoemingen na de uitslag
 m.post("/periode/1", {"actie": "data", "eerste_vergadering": "2026-03-26"})
 h = m.post("/periode/1", {"actie": "benoem_uitslag", "datum": "2026-03-23"})
