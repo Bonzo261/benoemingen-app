@@ -6,7 +6,22 @@
   <button type="submit">Tonen</button>
   <p class="hint">Een sjabloon van een orgaan gaat voor dat van het CSB, en dat van het CSB voor dat van de hele installatie. Zonder eigen versie geldt de standaardtekst.</p>
 </form>
-{% if sc[5] %}<p><a class="knop primair" href="{{ P }}/sjablonen/bewerk?niveau={{ sc[0]|urlencode }}">Nieuw sjabloon maken</a></p>{% endif %}
+{% if sc[5] %}<div class="regel"><a class="knop primair" href="{{ P }}/sjablonen/bewerk?niveau={{ sc[0]|urlencode }}">Nieuw sjabloon maken</a></div>
+<details class="paneel" {% if not rijen|selectattr('eigen_hier')|list %}open{% endif %}><summary><b>Bestaande brief uploaden</b> – een brief die u al gebruikt omzetten naar een sjabloon</summary>
+  <form method="post" action="{{ P }}/sjablonen/brief" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="niveau" value="{{ sc[0] }}">
+    <p class="hint">Word (.docx of .doc), OpenDocument (.odt) of RTF. De opmaak blijft behouden. Daarna vervangt u de gegevens die per brief verschillen
+      (naam, datum, lijst) door velden; invulplekken zoals <span class="mono">&lt;naam&gt;</span> uit de modellen van de Kiesraad herkent de app zelf.</p>
+    <label>Bestand <input type="file" name="bestand" accept=".docx,.doc,.odt,.rtf,.dotx" required></label>
+    <label>Wordt <select name="doel"><option value="">een nieuw eigen sjabloon</option>
+      {% for r in rijen %}<option value="{{ r.code }}">nieuwe versie van: {{ r.e.titel }}</option>{% endfor %}</select></label>
+    <div class="regel">
+      <label>Naam (bij een nieuw sjabloon) <input type="text" name="titel" placeholder="bijv. Uitnodiging beëdiging"></label>
+      <label>Ontvanger <select name="ontvanger">{% for k, t in ONTVANGERS.items() %}<option value="{{ k }}">{{ t }}</option>{% endfor %}</select></label>
+    </div>
+    <div class="regel"><button class="primair" type="submit">Inlezen</button></div>
+  </form>
+</details>{% endif %}
 <div class="paneel tabel">
 <table>
 <tr><th>Sjabloon</th><th>Ontvanger</th><th>Geldt nu</th><th>Acties</th></tr>
@@ -19,7 +34,8 @@
   <td>
     <div class="regel">
       <a class="knop" href="{{ P }}/sjablonen/download?code={{ r.code }}&amp;niveau={{ sc[0]|urlencode }}">Word downloaden</a>
-      {% if sc[5] %}<a class="knop" href="{{ P }}/sjablonen/bewerk?niveau={{ sc[0]|urlencode }}&amp;code={{ r.code }}">Bewerken</a>{% endif %}
+      {% if sc[5] %}<a class="knop" href="{{ P }}/sjablonen/bewerk?niveau={{ sc[0]|urlencode }}&amp;code={{ r.code }}">Bewerken</a>
+      <form method="post" action="{{ P }}/sjablonen/actie"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="niveau" value="{{ sc[0] }}"><input type="hidden" name="code" value="{{ r.code }}"><button name="actie" value="aanpassen" type="submit" title="Het Word-bestand in de app aanpassen, met behoud van de opmaak">Word aanpassen</button></form>{% endif %}
     </div>
     {% if sc[5] %}
     <details><summary>Word-bestand uploaden of versies</summary>

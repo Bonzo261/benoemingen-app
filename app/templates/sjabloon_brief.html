@@ -1,0 +1,74 @@
+{% extends "base.html" %}{% block titel %}Brief klaarmaken als sjabloon{% endblock %}
+{% macro veldkeuze(naam, gekozen='', verplicht=false) %}<select name="{{ naam }}" {% if verplicht %}required{% endif %} aria-label="Veld">
+  <option value="">Kies een veld…</option>
+  {% for groep, namen in groepen %}<optgroup label="{{ groep }}">{% for n in namen %}<option value="{{ n }}" title="{{ velden[n] }}" {% if n == gekozen %}selected{% endif %}>{{ n }}</option>{% endfor %}</optgroup>{% endfor %}
+</select>{% endmacro %}
+{% block inhoud %}
+<div class="kruimel"><a href="{{ P }}/sjablonen?niveau={{ sc[0]|urlencode }}">Sjablonen</a> › {{ sc[1] }}</div>
+<h1>{{ c.titel }} <span class="label open">nog niet opgeslagen</span></h1>
+<p class="hint">{% if bestaand %}Wordt een nieuwe versie van het sjabloon <b>{{ bestaand.titel }}</b>.{% else %}Wordt een nieuw eigen sjabloon.{% endif %}
+  Ingelezen uit <span class="mono">{{ c.bestandsnaam or 'Word-bestand' }}</span>. De opmaak van Word (lettertype, logo, kop- en voettekst) blijft behouden.</p>
+
+<div class="twee">
+<div>
+  <h2>1. Gegevens die per brief verschillen vervangen</h2>
+  {% if voorstellen %}
+  <form method="post" class="paneel stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="voorstellen">
+    <p class="hint">De app vond invulplekken (zoals <span class="mono">&lt;naam&gt;</span> uit de modellen van de Kiesraad), datums en de aanhef.
+      Vink aan wat een veld moet worden en controleer het gekozen veld.</p>
+    <div class="tabel brief-voorstellen"><table><tr><th></th><th>Tekst in de brief</th><th>Wordt veld</th></tr>
+    {% for v in voorstellen %}<tr>
+      <td><input type="checkbox" name="mee_{{ loop.index0 }}" value="1" {% if v.veld %}checked{% endif %} aria-label="Meenemen"></td>
+      <td><input type="hidden" name="tekst_{{ loop.index0 }}" value="{{ v.tekst }}"><span class="mono">{{ v.tekst }}</span> <span class="dim">{{ v.soort }}</span></td>
+      <td>{{ veldkeuze('veld_' ~ loop.index0, v.veld) }}</td></tr>{% endfor %}
+    </table></div>
+    <button class="primair" type="submit">Aangevinkte vervangen</button>
+  </form>
+  {% endif %}
+
+  <form method="post" class="paneel stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="vervang">
+    <h3>Zelf tekst vervangen door een veld</h3>
+    <p class="hint">Kopieer een stuk tekst uit de brief, bijvoorbeeld de naam van de kandidaat uit een oude brief, en kies het veld dat ervoor in de plaats komt.</p>
+    <label>Tekst in de brief <input type="text" name="zoek" required placeholder="bijv. J. de Vries"></label>
+    <label>Veld {{ veldkeuze('veld', '', true) }}</label>
+    <label class="vink"><input type="checkbox" name="alle" value="1" checked> Overal in de brief vervangen (anders alleen de eerste keer)</label>
+    <div class="regel"><button class="primair" type="submit">Vervangen</button></div>
+  </form>
+  <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <button type="submit" name="actie" value="ongedaan" {% if c.vorige is none %}disabled{% endif %}>Laatste wijziging ongedaan maken</button></form>
+
+  <h2>2. Zelf aanpassen in Word</h2>
+  <div class="paneel stack">
+    <p class="hint">Download de brief, pas hem aan in Word (velden typt u als <span class="mono">{{ '{{kandidaat_naam}}' }}</span>) en lees hem weer in.</p>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" name="actie" value="download">Brief downloaden (Word)</button></form>
+    <form method="post" enctype="multipart/form-data" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="nieuw_bestand">
+      <label>Aangepaste brief <input type="file" name="bestand" accept=".docx,.doc,.odt,.rtf,.dotx" required></label>
+      <button type="submit">Inlezen</button></form>
+    <p class="hint">Liever in de app verder met de editor? Dan wordt de brief omgezet naar eenvoudige opmaak. Afbeeldingen, lettertypen, kop- en voetteksten vallen dan weg.</p>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" name="actie" value="naar_editor">Omzetten en openen in de editor</button></form>
+  </div>
+
+  <h2>3. Testen en opslaan</h2>
+  <div class="paneel stack">
+    {% if not c.code %}
+    <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="gegevens">
+      <label>Naam van het sjabloon <input type="text" name="titel" value="{{ c.titel }}" required></label>
+      <label>Ontvanger <select name="ontvanger">{% for k, t in ONTVANGERS.items() %}<option value="{{ k }}" {% if k == c.ontvanger %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+      <button type="submit">Wijzigen</button></form>
+    {% endif %}
+    <p>Velden in de brief: {% for v in bekend %}<mark class="mono">{{ '{{' ~ v ~ '}}' }}</mark> {% else %}<span class="waarschuwing">nog geen</span>{% endfor %}</p>
+    {% if onbekend %}<p class="fout-tekst">Onbekende velden: {% for v in onbekend %}<span class="mono">{{ '{{' ~ v ~ '}}' }}</span> {% endfor %}– die blijven letterlijk in de brief staan.</p>{% endif %}
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" name="actie" value="test">Testdocument downloaden (met voorbeeldgegevens)</button></form>
+    <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="opslaan">
+      {% if onbekend %}<label class="vink"><input type="checkbox" name="toch" value="1"> Toch opslaan met onbekende velden</label>{% endif %}
+      <div class="regel"><button class="primair" type="submit">Opslaan als {{ 'nieuwe versie' if c.code else 'nieuw sjabloon' }} voor {{ sc[1] }}</button></div></form>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" name="actie" value="weggooien" class="klein">Weggooien</button></form>
+  </div>
+</div>
+<div>
+  <h2>Voorbeeld</h2>
+  <p class="hint"><mark>Geel</mark>: veld. <span class="invulplek">Oranje</span>: invulplek die nog een veld moet worden. Rood: onbekend veld.</p>
+  <div class="voorbeeldblad">{{ voorbeeld|safe }}</div>
+</div>
+</div>
+{% endblock %}
