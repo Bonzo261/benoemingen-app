@@ -16,6 +16,14 @@ class GeenAdres(ValueError):
     pass
 
 
+def _lnaam(l, kk: dict) -> str:
+    """Naam van de lijst voor in een brief; bij een lijstengroep met de kieskring(en)."""
+    t = l["naam"] or "blanco"
+    if l["groep"]:
+        t += register.lijst_label(l, kk)[len(f"lijst {l['nr']} ({t})"):]
+    return t
+
+
 def _naam(k):
     return " ".join(x for x in (k["voorletters"], k["tussenvoegsel"], k["achternaam"]) if x)
 
@@ -107,17 +115,31 @@ def context(con, benoeming_id: int) -> dict:
         reden = aanleiding + " Volgens artikel W 1 van de Kieswet komt u als opvolger in aanmerking."
     vl = con.execute("SELECT * FROM lijst WHERE id=?", (v["lijst_id"],)).fetchone() if v else l
     ov = con.execute("SELECT * FROM zetel_overgang WHERE vacature_id=?", (v["id"],)).fetchone() if v else None
-    lu_zin = ""
+    kk = register.kieskring_namen(p)
+    lu_zin, artikel = "", "artikel W 1"
     if ov is not None and ov["naar_lijst_id"] and ov["naar_lijst_id"] != vl["id"]:
-        lu_zin = (f"Op lijst {vl['nr']} ({vl['naam'] or 'blanco'}) komt geen kandidaat meer voor benoeming in aanmerking "
-                  "(lijstuitputting). Volgens artikel W 4, eerste lid, en artikel P 10 van de Kieswet gaat de plaats over op "
-                  f"lijst {l['nr']} ({l['naam'] or 'blanco'})"
+        w3 = ov["stap"] == "w3"
+        artikel = "de artikelen W 1 en W 3" if w3 else "de artikelen W 1 en W 4"
+        lu_zin = (f"Op {register.lijst_label(vl, kk)} komt geen kandidaat meer voor benoeming in aanmerking "
+                  "(lijstuitputting). "
+                  + ("Die lijst maakt deel uit van een lijstengroep. Volgens artikel W 3 en artikel P 13 van de Kieswet gaat "
+                     "de plaats over op een andere lijst van de groep: " if w3 else
+                     "Volgens artikel W 4, eerste lid, en artikel P 10 van de Kieswet gaat de plaats over op ")
+                  + register.lijst_label(l, kk)
                   + (f", na loting in de openbare zitting van het centraal stembureau van "
                      f"{documenten.lange_datum(ov['loting_datum'])} (artikel W 5)" if ov["loting"] else "") + ".")
+    elif v and l["id"] != vl["id"] and vl["groep"]:
+        # lijstengroep: W 1, tweede, derde of vijfde lid
+        lid = "derde lid" if b["onthouden_lijst_id"] else ("tweede lid" if weg and weg["p16_onthouden_lijst_id"] == l["id"]
+                                                          else "vijfde lid")
+        artikel = f"artikel W 1, {lid},"
+        lu_zin = (f"{register._hoofd(register.lijst_label(vl, kk))} maakt deel uit van een lijstengroep. Volgens artikel W 1, {lid}, van de "
+                  f"Kieswet komt een kandidaat van {register.lijst_label(l, kk)} als opvolger in aanmerking"
+                  + (": een kandidaat die op de gezamenlijke lijsten van de groep meer stemmen kreeg dan de voorkeurdrempel en "
+                     "niet gekozen is." if lid == "derde lid" else
+                     ", omdat aan die lijst eerder een zetel werd onthouden."))
     if lu_zin and not tijdelijk and b["soort"] != "uitslag":
-        reden = (aanleiding + f" Op lijst {vl['nr']} komt niemand meer voor benoeming in aanmerking; volgens de artikelen W 1 en "
-                 f"W 4 van de Kieswet gaat de plaats over op lijst {l['nr']} ({l['naam'] or 'blanco'}) en komt u als opvolger in "
-                 "aanmerking.")
+        reden = aanleiding + " " + lu_zin + " U komt als opvolger in aanmerking."
     uit = json.loads(b["uitgesloten"] or "[]")
     blok = ""
     if uit:
@@ -135,9 +157,9 @@ def context(con, benoeming_id: int) -> dict:
         "kandidaat_voorletters": k["voorletters"] or "", "kandidaat_achternaam": _achternaam(k),
         "csb_adres_regel": _op_een_regel(c["adres"]),
         "voormalig_lid": _naam(weg) if weg else STIPPEL,
-        "lijst_nr": l["nr"], "lijst_naam": l["naam"] or "blanco",
-        "vertrokken_lijst_nr": vl["nr"], "vertrokken_lijst_naam": vl["naam"] or "blanco",
-        "lijstuitputting_zin": lu_zin, "artikel_opvolging": "de artikelen W 1 en W 4" if lu_zin else "artikel W 1",
+        "lijst_nr": l["nr"], "lijst_naam": _lnaam(l, kk),
+        "vertrokken_lijst_nr": vl["nr"], "vertrokken_lijst_naam": _lnaam(vl, kk),
+        "lijstuitputting_zin": lu_zin, "artikel_opvolging": artikel,
         "reden_benoeming": reden, "aanleiding": aanleiding,
         "vervangen_naam": _naam(vervangen) if vervangen else "",
         "vervangen_woonplaats": vervangen["woonplaats_kandidatenlijst"] if vervangen else "",
@@ -271,20 +293,24 @@ def context_vacature(con, vacature_id: int) -> dict:
     gelijk = []
     if ov and ov["loting"]:
         for lid in json.loads(ov["loting_lijsten"] or "[]"):
-            x = con.execute("SELECT nr, naam FROM lijst WHERE id=?", (lid,)).fetchone()
+            x = con.execute("SELECT * FROM lijst WHERE id=?", (lid,)).fetchone()
             if x:
-                gelijk.append(f"lijst {x['nr']} ({x['naam'] or 'blanco'})")
+                gelijk.append(register.lijst_label(x, register.kieskring_namen(p)))
     if p["zetels"] >= register.W4_GRENS:
         w4 = (f"{ctx['orgaan_naam'][:1].upper() + ctx['orgaan_naam'][1:]} telt {p['zetels']} leden. Artikel W 4, eerste lid, van de "
               "Kieswet geldt alleen voor een orgaan met minder dan negentien leden; de plaats gaat daarom niet over op een "
               "andere lijst.")
     else:
         w4 = "Ook op de andere lijsten komt geen kandidaat meer voor benoeming in aanmerking (artikel W 4, eerste lid)."
+    if vl["groep"]:
+        w4 = ("De lijst maakt deel uit van een lijstengroep; ook op de andere lijsten van de groep komt geen kandidaat meer "
+              "voor benoeming in aanmerking (artikel W 3). " + w4)
+    kk = register.kieskring_namen(p)
     ctx.update({
         "datum": ld(ov["besluit_datum"]) if ov and ov["besluit_datum"] else ctx["datum"],
         "kenmerk": f"{'VOORBEELD-' if p['voorbeeld'] else ''}{p['verkiezing_id']}-V{vacature_id:04d}",
-        "vertrokken_lijst_nr": vl["nr"], "vertrokken_lijst_naam": vl["naam"] or "blanco",
-        "naar_lijst_nr": naar["nr"] if naar else "", "naar_lijst_naam": (naar["naam"] or "blanco") if naar else "",
+        "vertrokken_lijst_nr": vl["nr"], "vertrokken_lijst_naam": _lnaam(vl, kk),
+        "naar_lijst_nr": naar["nr"] if naar else "", "naar_lijst_naam": _lnaam(naar, kk) if naar else "",
         "w4_overweging": w4,
         "loting_datum": ld(ov["loting_datum"]) if ov and ov["loting_datum"] else "",
         "loting_tijd": f" om {ov['loting_tijd'].replace(':', '.')} uur" if ov and ov["loting_tijd"] else "",

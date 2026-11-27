@@ -1,5 +1,22 @@
 # Wijzigingen
 
+## 1.17.0 – 27-11-2026
+- **Lijstengroepen bij provinciale staten.** Levert een partij niet in alle kieskringen dezelfde lijst in, dan vormen die lijsten een lijstengroep. De app leest zo'n uitslag nu in en rekent zelf:
+  - de zetels van de groep worden met de groepskiesdeler over de lijsten van de groep verdeeld, restzetels naar de grootste overschotten (P 12), met overloop als een lijst te weinig kandidaten heeft (P 13);
+  - gekozen met voorkeurstemmen is wie op de gezamenlijke lijsten meer stemmen heeft dan de voorkeurdrempel (P 15), op de lijst met de meeste stemmen voor die kandidaat (P 16, ook het tweede lid);
+  - de overige zetels gaan per lijst op lijstvolgorde (P 17); wie zo op twee lijsten gekozen is, telt op de lijst met de meeste stemmen (P 18);
+  - rangschikking per lijst (P 19).
+- **Stemmen per kieskring.** Het totaal in de 510d telt de stemmen per lijstnummer en kandidaatnummer op, ook als dat per kieskring verschillende personen zijn. Voor een lijstengroep gebruikt de app daarom de tellingen per hoofdstembureau in dezelfde 510d.
+- **De 520** zegt bij een lijstengroep niet op welke lijst van de groep iemand gekozen is. De app vergelijkt alleen de namen en waarschuwt als die afwijken van de berekening; de berekening gaat voor.
+- **Opvolging in een lijstengroep:**
+  - W 1, derde lid: staat op een andere lijst van de groep een kandidaat die niet gekozen is en op de gezamenlijke lijsten de voorkeurdrempel haalde, dan wordt die benoemd;
+  - W 1, tweede en vijfde lid: een plaats die door P 16, tweede lid, of door het derde lid werd vervuld, gaat terug naar de lijst waaraan toen een zetel werd onthouden;
+  - W 3: is de eigen lijst uitgeput, dan gaat de plaats door voortgezette toepassing van P 12 naar een andere lijst van de groep (berekening op de vacaturepagina; loting volgens W 5 bij gelijke stand). Pas daarna geldt W 4.
+- **W 2 per persoon:** staat iemand op meer lijsten van een groep, dan telt wat hij of zij op de ene lijst is (lid, benoemd, verklaring, overleden) ook op de andere. De kandidaatpagina toont de andere lijsten.
+- Lijsten van een groep heten overal "lijst 17 (JA21), kieskring 2 Tilburg", ook in brieven en besluiten.
+- Schema 14: de tabel `lijst` wordt bij het bijwerken omgebouwd (hetzelfde lijstnummer mag nu per kieskring voorkomen).
+- Testset: fictieve provinciale staten van Oostmark (39 zetels, drie kieskringen, twee lijstengroepen) in `testdata/ps-groep/`.
+
 ## 1.16.0 – 26-11-2026
 - **Provinciale staten** (eerste deel van fase 3): een uitslag met meer kieskringen inlezen.
   - Een stel gelijkluidende lijsten (dezelfde kandidaten in dezelfde volgorde in meer kieskringen) geldt als één lijst (Kieswet P 2); de app herkent het aan de kandidaten, niet alleen aan het type in de EML.

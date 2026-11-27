@@ -19,6 +19,12 @@ class Eenheid:
     type: str
     kieskringen: list = field(default_factory=list)
     kandidaten: list = field(default_factory=list)   # eml.Kandidaat uit de eerste kieskring, met de volledige gegevens
+    groep: bool = False                              # deel van een lijstengroep
+
+
+def persoon(k) -> str:
+    """Sleutel voor dezelfde persoon op verschillende lijsten van een lijstengroep."""
+    return "|".join(str(x) for x in _persoon(k))
 
 
 def _persoon(k: eml.Kandidaat) -> tuple:
@@ -42,23 +48,36 @@ def samenvoegen(k230: eml.Kandidatenlijsten) -> tuple[list[Eenheid], list]:
         varianten: dict = {}
         for l in lijsten:
             varianten.setdefault(tuple(_persoon(k) for k in l.kandidaten), []).append(l)
-        if len(varianten) > 1:
-            kks = "; ".join(", ".join(str(x.kieskring) for x in ls) for ls in varianten.values())
-            meldingen.append(("fout", f"Lijst {nr} ({lijsten[0].naam or 'blanco'}) heeft verschillende kandidaten per kieskring "
-                                      f"(kieskringen {kks}): dat is een lijstengroep. De app ondersteunt lijstengroepen nog niet "
-                                      "(Kieswet P 12, W 1 derde lid, W 3)."))
+        groep = len(varianten) > 1
+        if groep:
+            types = {l.type for l in lijsten if l.type}
+            if types and types != {"lijstengroep"}:
+                meldingen.append(("let_op", f"Lijst {nr}: verschillende kandidaten per kieskring, maar het type is "
+                                            f"'{', '.join(sorted(types))}'. De app behandelt de lijsten als een lijstengroep (P 3)."))
+            meldingen.append(("info", f"Lijst {nr} ({lijsten[0].naam or 'blanco'}) is een lijstengroep: "
+                                      + "; ".join(f"kieskring {', '.join(str(x.kieskring) for x in ls)}" for ls in varianten.values())
+                                      + ". De zetels worden over de lijsten van de groep verdeeld (P 12)."))
+            for ls in varianten.values():
+                eenheden.append(_eenheid(nr, ls, groep=True))
             continue
-        eerste = lijsten[0]
-        # de volledige persoonsgegevens: neem per positie het eerste record dat geen verwijzing is
-        kandidaten = []
-        for i, k in enumerate(eerste.kandidaten):
-            vol = next((l.kandidaten[i] for l in lijsten if i < len(l.kandidaten) and not l.kandidaten[i].verwijzing), k)
-            kandidaten.append(vol)
         types = {l.type for l in lijsten if l.type}
         if len(lijsten) > 1 and types and types != {"stel gelijkluidende lijsten"}:
             meldingen.append(("let_op", f"Lijst {nr}: in meer kieskringen dezelfde kandidaten, maar het type is "
                                         f"'{', '.join(sorted(types))}'. De app behandelt de lijsten als een stel gelijkluidende "
                                         "lijsten (P 2)."))
-        eenheden.append(Eenheid(nr, eerste.naam, "stel gelijkluidende lijsten" if len(lijsten) > 1 else (eerste.type or ""),
-                                [str(l.kieskring) for l in lijsten], kandidaten))
+        eenheden.append(_eenheid(nr, lijsten))
     return eenheden, meldingen
+
+
+def _eenheid(nr, lijsten, groep=False) -> Eenheid:
+    eerste = lijsten[0]
+    # de volledige persoonsgegevens: neem per positie het eerste record dat geen verwijzing is
+    kandidaten = []
+    for i, k in enumerate(eerste.kandidaten):
+        vol = next((l.kandidaten[i] for l in lijsten if i < len(l.kandidaten) and not l.kandidaten[i].verwijzing), k)
+        kandidaten.append(vol)
+    if len(lijsten) > 1:
+        soort = "stel gelijkluidende lijsten"
+    else:
+        soort = "lijst in een lijstengroep" if groep else (eerste.type if eerste.type != "lijstengroep" else "")
+    return Eenheid(nr, eerste.naam, soort, [str(l.kieskring) for l in lijsten], kandidaten, groep)

@@ -106,7 +106,7 @@
 <p class="hint">Volgorde per lijst: eerst de kandidaten met meer stemmen dan de voorkeurdrempel (op aantal stemmen; P 15), daarna de lijstvolgorde. De bovenste kandidaten zijn gekozen; de rest is de volgorde voor opvolging (artikel W 1, P 19).</p>
 {% for l in lijsten %}
 <details class="paneel" {% if loop.first %}open{% endif %}>
-  <summary>Lijst {{ l.nr }} · {{ l.naam or 'blanco' }} · {{ l.stemmen }} stemmen · {{ l.zetels or 0 }} zetels{% if l.kieskringen and ',' in l.kieskringen %} · stel gelijkluidende lijsten in kieskring {{ l.kieskringen|replace(',', ', ') }}{% elif l.kieskringen and p.categorie != 'GR' %} · alleen kieskring {{ l.kieskringen }}{% endif %}</summary>
+  <summary>Lijst {{ l.nr }} · {{ l.naam or 'blanco' }} · {{ l.stemmen }} stemmen · {{ l.zetels or 0 }} zetels{% if l.groep %} · lijstengroep: {{ llabel(l, p).split('), ', 1)[1] }}{% elif l.kieskringen and ',' in l.kieskringen %} · stel gelijkluidende lijsten in kieskring {{ l.kieskringen|replace(',', ', ') }}{% elif l.kieskringen and p.categorie != 'GR' %} · alleen kieskring {{ l.kieskringen }}{% endif %}</summary>
   <div class="tabel"><table><tr><th class="num">Rang</th><th class="num">Nr</th><th>Kandidaat</th><th>Woonplaats (lijst)</th><th class="num">Stemmen</th><th>Status</th><th>Adres</th></tr>
   {% for k in per_lijst[l.id] %}<tr><td class="num">{{ k.rang }}</td><td class="num">{{ k.positie }}</td>
     <td><a href="{{ P }}/kandidaat/{{ k.id }}">{{ knaam(k) }}</a>{% if k.gekozen %} <span class="label gekozen">gekozen</span>{% endif %}

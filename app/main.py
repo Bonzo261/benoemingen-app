@@ -68,6 +68,7 @@ templates.env.globals["ONVERENIGBAAR"] = register.ONVERENIGBAAR
 templates.env.globals["onverenigbaar"] = register.onverenigbaar
 templates.env.globals["onverenigbaar_melding"] = register.onverenigbaar_melding
 templates.env.globals["orgaanwet"] = register.orgaanwet
+templates.env.globals["llabel"] = lambda l, p=None: register.lijst_label(l, register.kieskring_namen(p) if p else {})
 templates.env.globals["SJABLONEN"] = documenten.SJABLONEN
 templates.env.globals["vandaag"] = lambda: date.today().isoformat()
 
@@ -809,7 +810,10 @@ async def kandidaat(request: Request):
     lopend_vervanger = con.execute("SELECT * FROM kandidaat WHERE vervanger_van=?", (lopend["id"],)).fetchone() if lopend else None
     tijdelijke_benoeming = {r["id"] for r in con.execute(
         "SELECT b.id FROM benoeming b JOIN vacature v ON v.id=b.vacature_id WHERE b.kandidaat_id=? AND v.soort='tijdelijk'", (kid,))}
-    return render(request, "kandidaat.html", con, andere=overzicht.andere_organen(con, k, request.state.g), eigen=sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]), k=k, l=l, p=p, o=o, rol=rol, adressen=adressen, benoemingen=benoemingen,
+    zelfde = [con.execute("SELECT k.id, k.positie, k.status, k.gekozen, l.nr, l.naam, l.kieskringen, l.groep FROM kandidaat k "
+                          "JOIN lijst l ON l.id=k.lijst_id WHERE k.id=?", (z["id"],)).fetchone()
+              for z in register.zelfde_persoon(con, k)]
+    return render(request, "kandidaat.html", con, andere=overzicht.andere_organen(con, k, request.state.g), zelfde=zelfde, eigen=sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]), k=k, l=l, p=p, o=o, rol=rol, adressen=adressen, benoemingen=benoemingen,
                   tijdelijk=tijdelijk, vervangt=vervangt, lopend=lopend, lopend_vac=lopend_vac, lopend_vervanger=lopend_vervanger,
                   tijdelijke_benoeming=tijdelijke_benoeming,
                   docs=docs, kdocs=kdocs, verklaringen=verklaringen, plaatsen=plaatsen,
@@ -923,7 +927,8 @@ async def vacature(request: Request):
     return render(request, "vacature.html", con, v=v, p=p, o=o, rol=rol, weg=weg, l=l, opv=opv, uit=uit,
                   benoemd=benoemd, termijn_csb=termijn_csb, termijn_csb_uitleg=termijn_csb_uitleg,
                   termijn=register.termijn_voor(bool(v["na_eerste_vergadering"]), v["soort"] == "tijdelijk"),
-                  tijdelijk=tijdelijk_info, lu=lu, vdocs=vdocs, W4_GRENS=register.W4_GRENS,
+                  tijdelijk=tijdelijk_info, lu=lu, vdocs=vdocs, W4_GRENS=register.W4_GRENS, opv_melding=melding,
+                  opv_lijst=con.execute("SELECT * FROM lijst WHERE id=?", (opv["lijst_id"],)).fetchone() if opv else None,
                   mag=mag_fn(rol, p))
 
 

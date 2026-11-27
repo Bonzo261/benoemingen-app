@@ -306,6 +306,9 @@ class Telling:
     lijststemmen: dict          # lijstnr -> stemmen
     kandidaatstemmen: dict      # (lijstnr, positie) -> stemmen
     lijstnamen: dict
+    # Stemmen per telling-eenheid (ReportingUnitVotes): bij provinciale staten één per hoofdstembureau, dus per kieskring.
+    # sleutel -> {"naam": str, "lijst": {nr: stemmen}, "kandidaat": {(nr, positie): stemmen}}
+    eenheden: dict = field(default_factory=dict)
 
 
 def lees_510(data: bytes) -> Telling:
@@ -337,7 +340,40 @@ def lees_510(data: bytes) -> Telling:
                 kand[key] = kand.get(key, 0) + votes
     if not lijst:
         raise EMLFout("Geen stemmen per lijst gevonden (TotalVotes).")
-    return Telling(v, lijst, kand, namen)
+    eenheden = {}
+    for c in bronnen:
+        for ru in c.findall("eml:ReportingUnitVotes", NS):
+            rid = ru.find("eml:ReportingUnitIdentifier", NS)
+            if rid is None:
+                continue
+            e = eenheden.setdefault(rid.get("Id", ""), {"naam": _t(rid), "lijst": {}, "kandidaat": {}})
+            huidig = None
+            for sel in ru.findall("eml:Selection", NS):
+                ai = sel.find("eml:AffiliationIdentifier", NS)
+                votes = int(_t(sel.find("eml:ValidVotes", NS)) or 0)
+                if ai is not None:
+                    huidig = int(ai.get("Id"))
+                    e["lijst"][huidig] = e["lijst"].get(huidig, 0) + votes
+                    continue
+                cid = sel.find("eml:Candidate/eml:CandidateIdentifier", NS)
+                if cid is not None and huidig is not None:
+                    key = (huidig, int(cid.get("Id")))
+                    e["kandidaat"][key] = e["kandidaat"].get(key, 0) + votes
+    return Telling(v, lijst, kand, namen, eenheden)
+
+
+def eenheid_per_kieskring(t: Telling, kieskringen: list) -> dict:
+    """Koppelt de telling-eenheden aan kieskringen: kieskringnummer -> eenheid. Een hoofdstembureau heet in de 510d
+    meestal "HSB<kieskringnummer>"; anders wordt op de naam van de kieskring gezocht."""
+    uit = {}
+    namen = {(n or "").strip().lower(): str(nr) for nr, n in kieskringen}
+    for sleutel, e in t.eenheden.items():
+        m = re.fullmatch(r"(?:HSB)?0*(\d+)", sleutel or "", re.I)
+        nr = m.group(1) if m else namen.get((e["naam"] or "").strip().lower())
+        if nr is None:
+            continue
+        uit[nr] = e
+    return uit
 
 
 # ---------------------------------------------------------------- 520

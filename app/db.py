@@ -89,7 +89,10 @@ CREATE TABLE IF NOT EXISTS lijst (
   type TEXT NOT NULL DEFAULT '',
   stemmen INTEGER,
   zetels INTEGER,
-  UNIQUE (periode_id, nr)
+  kieskringen TEXT NOT NULL DEFAULT '',
+  groep INTEGER NOT NULL DEFAULT 0,
+  -- een lijstengroep heeft meer lijsten met hetzelfde nummer, elk in eigen kieskring(en)
+  UNIQUE (periode_id, nr, kieskringen)
 );
 
 CREATE TABLE IF NOT EXISTS kandidaat (
@@ -393,12 +396,19 @@ MIGRATIES = [
     ("benoeming", "mededeling_datum", "TEXT"),
     ("benoeming", "mededeling_vindplaats", "TEXT NOT NULL DEFAULT ''"),
     ("benoeming", "afschrift_datum", "TEXT"),
+    # 1.17.0 lijstengroepen (P 12 – P 19, W 1 lid 2–5, W 3)
+    ("periode", "kieskringen", "TEXT NOT NULL DEFAULT ''"),          # JSON [[nr, naam], ...] uit de 110a
+    ("lijst", "groep", "INTEGER NOT NULL DEFAULT 0"),                # 1 = lijst (of stel) binnen een lijstengroep
+    ("kandidaat", "persoon", "TEXT NOT NULL DEFAULT ''"),            # dezelfde persoon op meer lijsten van een groep
+    ("kandidaat", "stemmen_groep", "INTEGER"),                       # stemmen op de gezamenlijke lijsten van de groep
+    ("kandidaat", "p16_onthouden_lijst_id", "INTEGER REFERENCES lijst(id)"),  # P 16 lid 2: zetel onthouden aan die lijst
+    ("benoeming", "onthouden_lijst_id", "INTEGER REFERENCES lijst(id)"),      # W 1 lid 3: zetel onthouden aan die lijst
 ]
 
 
 # Verhoog bij elke wijziging van het schema. Een back-up met een hoger nummer komt van een nieuwere versie van de
 # app en kan niet worden teruggezet.
-SCHEMA_VERSIE = 13
+SCHEMA_VERSIE = 14
 
 
 def init(con: sqlite3.Connection):
@@ -406,6 +416,7 @@ def init(con: sqlite3.Connection):
     for tabel, kolom, definitie in MIGRATIES:
         if kolom not in {r["name"] for r in con.execute(f"PRAGMA table_info({tabel})")}:
             con.execute(f"ALTER TABLE {tabel} ADD COLUMN {kolom} {definitie}")
+    _lijst_uniek_per_kieskring(con)
     oud = con.execute("PRAGMA user_version").fetchone()[0]
     if 0 < oud < 12:
         # 1.12.0: uiterste datums volgens de Algemene termijnenwet. Alleen open benoemingen; een verlenging is altijd
@@ -423,6 +434,42 @@ def init(con: sqlite3.Connection):
                     if oud > 0 else "INSERT OR IGNORE INTO instelling (sleutel, waarde) VALUES ('w7_meldingen_vanaf', '0000-00-00')")
     if oud < SCHEMA_VERSIE:
         con.execute(f"PRAGMA user_version = {SCHEMA_VERSIE}")
+
+
+def _lijst_uniek_per_kieskring(con):
+    """1.17.0: de tabel lijst had UNIQUE (periode_id, nr). Bij een lijstengroep heeft hetzelfde nummer meer lijsten
+    (per kieskring). SQLite kan een UNIQUE-regel niet wijzigen; de tabel wordt daarom opnieuw opgebouwd."""
+    sql = con.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='lijst'").fetchone()
+    if sql is None or "UNIQUE (periode_id, nr)" not in sql[0]:
+        return
+    con.execute("PRAGMA foreign_keys = OFF")
+    try:
+        con.execute("BEGIN")
+        con.execute("""CREATE TABLE lijst_nieuw (
+  id INTEGER PRIMARY KEY,
+  periode_id INTEGER NOT NULL REFERENCES periode(id) ON DELETE CASCADE,
+  nr INTEGER NOT NULL,
+  naam TEXT NOT NULL,
+  type TEXT NOT NULL DEFAULT '',
+  stemmen INTEGER,
+  zetels INTEGER,
+  kieskringen TEXT NOT NULL DEFAULT '',
+  groep INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (periode_id, nr, kieskringen)
+)""")
+        con.execute("INSERT INTO lijst_nieuw (id, periode_id, nr, naam, type, stemmen, zetels, kieskringen, groep) "
+                    "SELECT id, periode_id, nr, naam, type, stemmen, zetels, kieskringen, groep FROM lijst")
+        con.execute("DROP TABLE lijst")
+        con.execute("ALTER TABLE lijst_nieuw RENAME TO lijst")
+        fout = con.execute("PRAGMA foreign_key_check").fetchall()
+        if fout:
+            raise RuntimeError(f"foreign_key_check na ombouw lijst: {fout[:5]}")
+        con.execute("COMMIT")
+    except Exception:
+        con.execute("ROLLBACK")
+        raise
+    finally:
+        con.execute("PRAGMA foreign_keys = ON")
 
 
 def instelling(con, sleutel: str, standaard: str = "") -> str:
