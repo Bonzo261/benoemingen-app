@@ -387,6 +387,8 @@ MIGRATIES = [
     ("kandidaat", "onverenigbaar_toelichting", "TEXT NOT NULL DEFAULT ''"),
     # benoeming die niet doorging (niet aangenomen / niet toegelaten): dezelfde plaats, voor W 2 onder d
     ("vacature", "benoeming_id", "INTEGER REFERENCES benoeming(id)"),
+    # kieskringen waarin de lijst (of het stel gelijkluidende lijsten, P 2) is ingeleverd, bijv. "1,2"
+    ("lijst", "kieskringen", "TEXT NOT NULL DEFAULT ''"),
     # W 7: mededeling in het blad en afschrift aan het orgaan (alleen bij benoemingen volgens hoofdstuk W)
     ("benoeming", "mededeling_datum", "TEXT"),
     ("benoeming", "mededeling_vindplaats", "TEXT NOT NULL DEFAULT ''"),

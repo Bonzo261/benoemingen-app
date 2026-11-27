@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<EML xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:kr="http://www.kiesraad.nl/extensions" xmlns:xal="urn:oasis:names:tc:ciq:xsdschema:xAL:2.0" xmlns:xnl="urn:oasis:names:tc:ciq:xsdschema:xNL:2.0" Id="510d" SchemaVersion="5">
+    <TransactionId>1</TransactionId>
+    <ManagingAuthority>
+        <AuthorityIdentifier Id="CSB">Zuidwold</AuthorityIdentifier>
+        <AuthorityAddress/>
+    </ManagingAuthority>
+        <kr:Schema Version="1.3.1"/>
+    <kr:CreationDateTime>2026-02-11T11:26:29.207+01:00</kr:CreationDateTime>
+    <Count>
+        <kr:CountingMethod MethodCode="DSO"/>
+        <EventIdentifier/>
+        <Election>
+            <ElectionIdentifier Id="PS2027_Zuidwold">
+                <ElectionName>Verkiezing van de provinciale staten van Zuidwold 2027</ElectionName>
+                <ElectionCategory>PS</ElectionCategory>
+                <kr:ElectionSubcategory>PS2</kr:ElectionSubcategory>
+                <kr:ElectionDomain>Zuidwold</kr:ElectionDomain>
+                <kr:ElectionDate>2027-03-17</kr:ElectionDate>
+                <kr:NominationDate>2027-02-01</kr:NominationDate>
+            </ElectionIdentifier>
+            <Contests>
+                <Contest>
+                    <ContestIdentifier Id="alle"/>
+                    <TotalVotes>
+                        <Selection>
+                            <AffiliationIdentifier Id="1">
+                                <RegisteredName>Provinciaal Belang</RegisteredName>
+                            </AffiliationIdentifier>
+                            <ValidVotes>61000</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="1"/>
+                            </Candidate>
+                            <ValidVotes>40444</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="2"/>
+                            </Candidate>
+                            <ValidVotes>4905</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="3"/>
+                            </Candidate>
+                            <ValidVotes>3696</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="4"/>
+                            </Candidate>
+                            <ValidVotes>2362</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="5"/>
+                            </Candidate>
+                            <ValidVotes>1755</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="6"/>
+                            </Candidate>
+                            <ValidVotes>1490</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="7"/>
+                            </Candidate>
+                            <ValidVotes>1087</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="8"/>
+                            </Candidate>
+                            <ValidVotes>1040</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="9"/>
+                            </Candidate>
+                            <ValidVotes>692</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="10"/>
+                            </Candidate>
+                            <ValidVotes>736</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="11"/>
+                            </Candidate>
+                            <ValidVotes>763</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="12"/>
+                            </Candidate>
+                            <ValidVotes>552</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="13"/>
+                            </Candidate>
+                            <ValidVotes>833</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="14"/>
+                            </Candidate>
+                            <ValidVotes>645</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <AffiliationIdentifier Id="2">
+                                <RegisteredName>Groen Zuidwold</RegisteredName>
+                            </AffiliationIdentifier>
+                            <ValidVotes>47000</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="1"/>
+                            </Candidate>
+                            <ValidVotes>25797</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="2"/>
+                            </Candidate>
+                            <ValidVotes>5082</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="3"/>
+                            </Candidate>
+                            <ValidVotes>2505</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="4"/>
+                            </Candidate>
+                            <ValidVotes>1572</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="5"/>
+                            </Candidate>
+                            <ValidVotes>1872</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="6"/>
+                            </Candidate>
+                            <ValidVotes>1622</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="7"/>
+                            </Candidate>
+                            <ValidVotes>4628</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="8"/>
+                            </Candidate>
+                            <ValidVotes>1206</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="9"/>
+                            </Candidate>
+                            <ValidVotes>702</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="10"/>
+                            </Candidate>
+                            <ValidVotes>727</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="11"/>
+                            </Candidate>
+                            <ValidVotes>611</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="12"/>
+                            </Candidate>
+                            <ValidVotes>676</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <AffiliationIdentifier Id="3">
+                                <RegisteredName>Liberaal Zuidwold</RegisteredName>
+                            </AffiliationIdentifier>
+                            <ValidVotes>39000</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="1"/>
+                            </Candidate>
+                            <ValidVotes>26359</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="2"/>
+                            </Candidate>
+                            <ValidVotes>3905</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="3"/>
+                            </Candidate>
+                            <ValidVotes>2147</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="4"/>
+                            </Candidate>
+                            <ValidVotes>1624</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="5"/>
+                            </Candidate>
+                            <ValidVotes>1346</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="6"/>
+                            </Candidate>
+                            <ValidVotes>941</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="7"/>
+                            </Candidate>
+                            <ValidVotes>765</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="8"/>
+                            </Candidate>
+                            <ValidVotes>684</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="9"/>
+                            </Candidate>
+                            <ValidVotes>659</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="10"/>
+                            </Candidate>
+                            <ValidVotes>570</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <AffiliationIdentifier Id="4">
+                                <RegisteredName>Samen Zuidwold</RegisteredName>
+                            </AffiliationIdentifier>
+                            <ValidVotes>21000</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="1"/>
+                            </Candidate>
+                            <ValidVotes>14691</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="2"/>
+                            </Candidate>
+                            <ValidVotes>1906</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="3"/>
+                            </Candidate>
+                            <ValidVotes>1413</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="4"/>
+                            </Candidate>
+                            <ValidVotes>829</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="5"/>
+                            </Candidate>
+                            <ValidVotes>669</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="6"/>
+                            </Candidate>
+                            <ValidVotes>628</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="7"/>
+                            </Candidate>
+                            <ValidVotes>434</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="8"/>
+                            </Candidate>
+                            <ValidVotes>430</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <AffiliationIdentifier Id="5">
+                                <RegisteredName>Zuidhavens Belang</RegisteredName>
+                            </AffiliationIdentifier>
+                            <ValidVotes>9000</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="1"/>
+                            </Candidate>
+                            <ValidVotes>7164</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="2"/>
+                            </Candidate>
+                            <ValidVotes>652</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="3"/>
+                            </Candidate>
+                            <ValidVotes>404</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="4"/>
+                            </Candidate>
+                            <ValidVotes>399</ValidVotes>
+                        </Selection>
+                        <Selection>
+                            <Candidate>
+                                <CandidateIdentifier Id="5"/>
+                            </Candidate>
+                            <ValidVotes>381</ValidVotes>
+                        </Selection>
+                        <Cast>300900</Cast>
+                        <TotalCounted>177000</TotalCounted>
+                    </TotalVotes>
+                </Contest>
+            </Contests>
+        </Election>
+    </Count>
+</EML>

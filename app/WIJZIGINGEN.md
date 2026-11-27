@@ -1,5 +1,17 @@
 # Wijzigingen
 
+## 1.16.0 – 26-11-2026
+- **Provinciale staten** (eerste deel van fase 3): een uitslag met meer kieskringen inlezen.
+  - Een stel gelijkluidende lijsten (dezelfde kandidaten in dezelfde volgorde in meer kieskringen) geldt als één lijst (Kieswet P 2); de app herkent het aan de kandidaten, niet alleen aan het type in de EML.
+  - Kandidaten die in een volgende kieskring alleen als verwijzing (korte code) staan, krijgen de gegevens en het adres uit hun eerste volledige vermelding.
+  - Een lijst die maar in een deel van de kieskringen meedoet, wordt gewoon gelezen.
+  - Een 510d met een Contest "alle" (het totaal) en/of een Contest per kieskring wordt goed opgeteld.
+  - Een **lijstengroep** (verschillende lijsten per kieskring) wordt nog geweigerd met een duidelijke melding: daarvoor zijn P 12, W 1 derde lid en W 3 nodig.
+- Opvolging bij provinciale staten werkt zoals bij de gemeenteraad (W 1, W 2, W 4 tweede lid bij 19 of meer zetels).
+- **Gedeputeerde:** reden *Benoemd tot gedeputeerde* (artikel 13, tweede lid, Provinciewet); waarschuwingen en brieven noemen bij provinciale staten de Provinciewet, de gedeputeerde en provinciale staten.
+- Op de periodepagina staat per lijst in welke kieskringen hij is ingeleverd.
+- Testset: fictieve provinciale staten van Zuidwold (39 zetels, twee kieskringen) in `testdata/ps/`.
+
 ## 1.15.0 – 26-11-2026
 - **Belangrijke correctie: de 520.** In een 520 van Abacus en OSV2020 is `CandidateIdentifier Id` de volgorde van verkiezing binnen de lijst (1 = eerste zetel), niet het nummer op de lijst, en `Ranking` is 1 (gekozen met voorkeurstemmen) of 2 (op lijstvolgorde). De app las dat tot nu toe verkeerd. Nu koppelt de app iedere gekozene op korte code of naam (en woonplaats) aan de kandidatenlijst.
 - Bij een periode die met de oude app is ingelezen, controleert de periodepagina de opgeslagen 520 opnieuw en meldt het als de gekozen kandidaten afwijken.

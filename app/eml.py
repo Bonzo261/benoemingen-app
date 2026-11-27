@@ -314,7 +314,14 @@ def lees_510(data: bytes) -> Telling:
         raise EMLFout(f"Dit is geen telling 510 (Id={root.get('Id')!r}).")
     v = _verkiezing(root)
     lijst, kand, namen = {}, {}, {}
-    for tv in root.iter(E + "TotalVotes"):
+    # Bij meer kieskringen kan een 510d per kieskring een Contest hebben, en/of een Contest "alle" met het totaal.
+    # Is er een Contest "alle", dan telt alleen die; anders worden de Contests opgeteld.
+    contests = list(root.iter(E + "Contest"))
+    alle = [c for c in contests if (c.find("eml:ContestIdentifier", NS) is not None
+                                    and c.find("eml:ContestIdentifier", NS).get("Id") == "alle")]
+    bronnen = alle if alle else (contests or [root])
+    tvs = [tv for c in bronnen for tv in c.findall("eml:TotalVotes", NS)] or list(root.iter(E + "TotalVotes"))
+    for tv in tvs:
         huidig = None
         for sel in tv.findall("eml:Selection", NS):
             ai = sel.find("eml:AffiliationIdentifier", NS)

@@ -31,7 +31,7 @@
         <button type="submit" name="actie" value="niet_aangenomen" title="De benoemde heeft laten weten de benoeming niet aan te nemen">Niet aangenomen</button>
         <button type="submit" name="actie" value="geacht_niet_aangenomen" title="Geen bericht binnen de termijn, of de stukken van artikel V 3 niet op tijd">Geen (tijdig) bericht: geacht niet aangenomen</button></form>
       {% elif b.status == 'aangenomen' %}
-      {% set m = onverenigbaar_melding(k, b.soort == 'uitslag') %}{% if m %}<p class="waarschuwing">{{ m }} Bij <i>Toegelaten</i> haalt de app de functie weg; leg dat pas vast als de raad heeft vastgesteld dat de functie is neergelegd of mag worden gecombineerd.</p>{% endif %}
+      {% set m = onverenigbaar_melding(k, b.soort == 'uitslag', p.categorie) %}{% if m %}<p class="waarschuwing">{{ m }} Bij <i>Toegelaten</i> haalt de app de functie weg; leg dat pas vast als de raad heeft vastgesteld dat de functie is neergelegd of mag worden gecombineerd.</p>{% endif %}
       <form method="post" action="{{ P }}/benoeming/{{ b.id }}" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
         <label>Datum besluit orgaan <input type="date" name="datum" value="{{ vandaag() }}" required></label>
         <button type="submit" name="actie" value="toegelaten">Toegelaten als lid</button>
@@ -85,13 +85,13 @@
   {% if k.status in ('lid', 'tijdelijk_ontslag') and mag('medewerker') %}
   <h2>Plaats valt open</h2>
   <form method="post" class="paneel regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="vertrek">
-    <label>Reden <select name="reden"><option value="ontslag">Ontslag</option><option value="wethouder">Benoemd tot wethouder (art. 13, tweede lid, Gemeentewet)</option><option value="overlijden">Overlijden</option><option value="einde_lidmaatschap">Einde lidmaatschap (X 1)</option></select></label>
+    <label>Reden <select name="reden"><option value="ontslag">Ontslag</option>{% if p.categorie == 'PS' %}<option value="gedeputeerde">Benoemd tot gedeputeerde (art. 13, tweede lid, Provinciewet)</option>{% else %}<option value="wethouder">Benoemd tot wethouder (art. 13, tweede lid, Gemeentewet)</option>{% endif %}<option value="overlijden">Overlijden</option><option value="einde_lidmaatschap">Einde lidmaatschap (X 1)</option></select></label>
     <label>Met ingang van <input type="date" name="datum" value="{{ vandaag() }}" required></label>
     <label>Toelichting <input type="text" name="toelichting"></label>
     <button class="primair" type="submit">Vacature vastleggen</button>
-    <p class="hint">Bij <i>Benoemd tot wethouder</i>: het lid wordt geacht ontslag te nemen als raadslid en mag lid blijven tot de goedkeuring
-      van de geloofsbrief van de opvolger onherroepelijk is (artikel 13, tweede lid, onder b, Gemeentewet). De app legt vast dat hij of zij
-      wethouder is. Komt de plaats later weer vrij, dan blijft hij of zij op de lijst en wordt zonder verklaring W 2 opnieuw benoemd.</p>
+    {% set w = orgaanwet(p.categorie) %}<p class="hint">Bij <i>Benoemd tot {{ w.bestuurder }}</i>: het lid wordt geacht ontslag te nemen als {{ w.lid }} en mag lid blijven tot de goedkeuring
+      van de geloofsbrief van de opvolger onherroepelijk is (artikel 13, tweede lid, onder b, {{ w.wet }}). De app legt vast dat hij of zij
+      {{ w.bestuurder }} is. Komt de plaats later weer vrij, dan blijft hij of zij op de lijst en wordt zonder verklaring W 2 opnieuw benoemd.</p>
     {% if vervangt %}<p class="hint">Dit lid is tijdelijk vervanger. Vertrekt hij of zij eerder, dan komt er een nieuwe vervanger
       voor de rest van de periode (artikel X 12, derde lid).</p>{% endif %}
     {% if k.status == 'tijdelijk_ontslag' %}<p class="hint">Dit lid heeft tijdelijk ontslag. Er komt een vaste vacature; de
@@ -142,7 +142,7 @@
   <h3>Onverenigbare functie</h3>
   <div class="paneel">
     {% if onverenigbaar(k) %}<p><b>{{ onverenigbaar(k)[:1]|upper }}{{ onverenigbaar(k)[1:] }}</b>{% if k.onverenigbaar_toelichting and k.onverenigbaar != 'anders' %} <span class="dim">({{ k.onverenigbaar_toelichting }})</span>{% endif %}</p>
-    <p class="hint">{{ onverenigbaar_melding(k) }}</p>
+    <p class="hint">{{ onverenigbaar_melding(k, False, p.categorie) }}</p>
     {% else %}<p class="hint">Bijvoorbeeld een (oud-)raadslid dat wethouder is. Dit is geen reden om de kandidaat bij de opvolging over te slaan;
       de app waarschuwt bij benoemen en toelaten en zet een alinea in de kennisgeving.</p>{% endif %}
     {% if mag('medewerker') %}

@@ -109,10 +109,10 @@ def test_andere_verkiezing_geweigerd(con):
     assert any("verschillende verkiezingen" in x[1] for x in m)
 
 
-def test_alleen_gr(con):
-    data = open(os.path.join(TD, BESTANDEN[0]), "rb").read().replace(b"<ElectionCategory>GR", b"<ElectionCategory>PS")
+def test_alleen_gr_en_ps(con):
+    data = open(os.path.join(TD, BESTANDEN[0]), "rb").read().replace(b"<ElectionCategory>GR", b"<ElectionCategory>TK")
     inv, m, g = register.lees_bestanden([("110a", data)] + lees(*BESTANDEN[1:]))
-    assert any("alleen de gemeenteraad" in x[1] for x in register.controleer_invoer(inv))
+    assert any("gemeenteraad (GR) en provinciale staten (PS)" in x[1] for x in register.controleer_invoer(inv))
 
 
 def test_hele_cyclus(con):

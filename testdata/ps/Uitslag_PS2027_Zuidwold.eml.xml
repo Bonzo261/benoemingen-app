@@ -1,0 +1,846 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<EML xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:kr="http://www.kiesraad.nl/extensions" xmlns:xal="urn:oasis:names:tc:ciq:xsdschema:xAL:2.0" xmlns:xnl="urn:oasis:names:tc:ciq:xsdschema:xNL:2.0" Id="520" SchemaVersion="5">
+    <TransactionId>1</TransactionId>
+    <ManagingAuthority>
+        <AuthorityIdentifier Id="CSB">Zuidwold</AuthorityIdentifier>
+        <AuthorityAddress/>
+    </ManagingAuthority>
+        <kr:Schema Version="1.3.1"/>
+    <kr:CreationDateTime>2026-02-11T11:26:29.207+01:00</kr:CreationDateTime>
+    <Result>
+        <Election>
+            <ElectionIdentifier Id="PS2027_Zuidwold">
+                <ElectionName>Verkiezing van de provinciale staten van Zuidwold 2027</ElectionName>
+                <ElectionCategory>PS</ElectionCategory>
+                <kr:ElectionSubcategory>PS2</kr:ElectionSubcategory>
+                <kr:ElectionDomain>Zuidwold</kr:ElectionDomain>
+                <kr:ElectionDate>2027-03-17</kr:ElectionDate>
+                <kr:NominationDate>2027-02-01</kr:NominationDate>
+            </ElectionIdentifier>
+            <Contest>
+                <ContestIdentifier Id="alle"/>
+                <Selection>
+                    <AffiliationIdentifier Id="1">
+                        <RegisteredName>Provinciaal Belang</RegisteredName>
+                    </AffiliationIdentifier>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="1"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">S.</xnl:NameLine>
+                                <xnl:FirstName>Sara</xnl:FirstName>
+                                <xnl:LastName>Hazelbeek</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="2"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">R.</xnl:NameLine>
+                                <xnl:FirstName>Rik</xnl:FirstName>
+                                <xnl:NamePrefix>van</xnl:NamePrefix>
+                                <xnl:LastName>Ommering</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">H.</xnl:NameLine>
+                                <xnl:FirstName>Hanneke</xnl:FirstName>
+                                <xnl:LastName>Rietkamp</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="4"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">O.</xnl:NameLine>
+                                <xnl:FirstName>Olaf</xnl:FirstName>
+                                <xnl:NamePrefix>ter</xnl:NamePrefix>
+                                <xnl:LastName>Weide</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="5"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">N.</xnl:NameLine>
+                                <xnl:FirstName>Nienke</xnl:FirstName>
+                                <xnl:LastName>Zandbelt</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="6"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">F.</xnl:NameLine>
+                                <xnl:FirstName>Floris</xnl:FirstName>
+                                <xnl:LastName>Klinkhamer</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="7"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">K.</xnl:NameLine>
+                                <xnl:FirstName>Kim</xnl:FirstName>
+                                <xnl:NamePrefix>van den</xnl:NamePrefix>
+                                <xnl:LastName>Esker</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="8"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">J.</xnl:NameLine>
+                                <xnl:FirstName>Jesse</xnl:FirstName>
+                                <xnl:LastName>Wolthuis</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="9"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">E.</xnl:NameLine>
+                                <xnl:FirstName>Ellen</xnl:FirstName>
+                                <xnl:LastName>Dijkhof</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="10"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">S.</xnl:NameLine>
+                                <xnl:FirstName>Stijn</xnl:FirstName>
+                                <xnl:NamePrefix>de</xnl:NamePrefix>
+                                <xnl:LastName>Kroon</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="11"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">T.</xnl:NameLine>
+                                <xnl:FirstName>Tessa</xnl:FirstName>
+                                <xnl:LastName>Spanjaard</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="12"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">W.</xnl:NameLine>
+                                <xnl:FirstName>Wessel</xnl:FirstName>
+                                <xnl:LastName>Lindeboom</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="13"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">J.</xnl:NameLine>
+                                <xnl:FirstName>Judith</xnl:FirstName>
+                                <xnl:NamePrefix>van</xnl:NamePrefix>
+                                <xnl:LastName>Heerde</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="14"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">L.</xnl:NameLine>
+                                <xnl:FirstName>Lars</xnl:FirstName>
+                                <xnl:LastName>Mostert</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <AffiliationIdentifier Id="2">
+                        <RegisteredName>Groen Zuidwold</RegisteredName>
+                    </AffiliationIdentifier>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="1"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">V.</xnl:NameLine>
+                                <xnl:FirstName>Vera</xnl:FirstName>
+                                <xnl:LastName>Gaasbeek</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="2"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">T.</xnl:NameLine>
+                                <xnl:FirstName>Teun</xnl:FirstName>
+                                <xnl:LastName>Plantinga</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">R.</xnl:NameLine>
+                                <xnl:FirstName>Roos</xnl:FirstName>
+                                <xnl:LastName>Bosschaart</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="4"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">M.</xnl:NameLine>
+                                <xnl:FirstName>Marit</xnl:FirstName>
+                                <xnl:NamePrefix>de</xnl:NamePrefix>
+                                <xnl:LastName>Ridder</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="5"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">I.</xnl:NameLine>
+                                <xnl:FirstName>Ilse</xnl:FirstName>
+                                <xnl:LastName>Haverman</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="6"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">G.</xnl:NameLine>
+                                <xnl:FirstName>Gijs</xnl:FirstName>
+                                <xnl:NamePrefix>van</xnl:NamePrefix>
+                                <xnl:LastName>Loenen</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="7"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">H.</xnl:NameLine>
+                                <xnl:FirstName>Hugo</xnl:FirstName>
+                                <xnl:LastName>Veltkamp</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="8"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">S.</xnl:NameLine>
+                                <xnl:FirstName>Sander</xnl:FirstName>
+                                <xnl:LastName>Kempers</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="9"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">F.</xnl:NameLine>
+                                <xnl:FirstName>Femke</xnl:FirstName>
+                                <xnl:LastName>Nijboer</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="10"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">T.</xnl:NameLine>
+                                <xnl:FirstName>Thijs</xnl:FirstName>
+                                <xnl:LastName>Overdijk</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <AffiliationIdentifier Id="3">
+                        <RegisteredName>Liberaal Zuidwold</RegisteredName>
+                    </AffiliationIdentifier>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="1"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">L.</xnl:NameLine>
+                                <xnl:FirstName>Lotte</xnl:FirstName>
+                                <xnl:LastName>Wesseling</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="2"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">K.</xnl:NameLine>
+                                <xnl:FirstName>Koen</xnl:FirstName>
+                                <xnl:LastName>Boekhout</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">E.</xnl:NameLine>
+                                <xnl:FirstName>Esther</xnl:FirstName>
+                                <xnl:NamePrefix>de</xnl:NamePrefix>
+                                <xnl:LastName>Hoop</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="4"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">B.</xnl:NameLine>
+                                <xnl:FirstName>Bram</xnl:FirstName>
+                                <xnl:LastName>IJzerman</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="5"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">N.</xnl:NameLine>
+                                <xnl:FirstName>Noor</xnl:FirstName>
+                                <xnl:LastName>Jongeling</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="6"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">J.</xnl:NameLine>
+                                <xnl:FirstName>Joost</xnl:FirstName>
+                                <xnl:LastName>Kuperus</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="7"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">I.</xnl:NameLine>
+                                <xnl:FirstName>Iris</xnl:FirstName>
+                                <xnl:LastName>Lammerts</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="8"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">D.</xnl:NameLine>
+                                <xnl:FirstName>Daan</xnl:FirstName>
+                                <xnl:NamePrefix>van</xnl:NamePrefix>
+                                <xnl:LastName>Rossum</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="9"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">F.</xnl:NameLine>
+                                <xnl:FirstName>Fleur</xnl:FirstName>
+                                <xnl:LastName>Brinkhorst</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <AffiliationIdentifier Id="4">
+                        <RegisteredName>Samen Zuidwold</RegisteredName>
+                    </AffiliationIdentifier>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="1"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">S.</xnl:NameLine>
+                                <xnl:FirstName>Sanne</xnl:FirstName>
+                                <xnl:LastName>Teeuwsen</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="2"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">P.</xnl:NameLine>
+                                <xnl:FirstName>Pieter</xnl:FirstName>
+                                <xnl:NamePrefix>de</xnl:NamePrefix>
+                                <xnl:LastName>Vlaskamp</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">A.</xnl:NameLine>
+                                <xnl:FirstName>Anna</xnl:FirstName>
+                                <xnl:LastName>Oudenrijn-Hazelbeek</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="4"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">S.</xnl:NameLine>
+                                <xnl:FirstName>Sara</xnl:FirstName>
+                                <xnl:LastName>Hazelbeek-Weide</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <AffiliationIdentifier Id="5">
+                        <RegisteredName>Zuidhavens Belang</RegisteredName>
+                    </AffiliationIdentifier>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="1"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">F.</xnl:NameLine>
+                                <xnl:FirstName>Floris</xnl:FirstName>
+                                <xnl:LastName>Klinkhamer-Haverman</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Zuidhaven</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="2"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">K.</xnl:NameLine>
+                                <xnl:FirstName>Kim</xnl:FirstName>
+                                <xnl:NamePrefix>van den</xnl:NamePrefix>
+                                <xnl:LastName>Esker-Kempers</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Noordstad</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+            </Contest>
+        </Election>
+    </Result>
+</EML>

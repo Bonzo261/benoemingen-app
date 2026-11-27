@@ -67,6 +67,7 @@ templates.env.globals["REDENEN"] = register.REDENEN_VACATURE
 templates.env.globals["ONVERENIGBAAR"] = register.ONVERENIGBAAR
 templates.env.globals["onverenigbaar"] = register.onverenigbaar
 templates.env.globals["onverenigbaar_melding"] = register.onverenigbaar_melding
+templates.env.globals["orgaanwet"] = register.orgaanwet
 templates.env.globals["SJABLONEN"] = documenten.SJABLONEN
 templates.env.globals["vandaag"] = lambda: date.today().isoformat()
 
