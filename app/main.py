@@ -624,7 +624,7 @@ async def periode(request: Request):
     adres_ids = {r[0] for r in con.execute("SELECT DISTINCT a.kandidaat_id FROM adres a JOIN kandidaat k ON k.id=a.kandidaat_id WHERE k.periode_id=?", (pid,))}
     docs = con.execute("SELECT id, titel, op, pdf IS NOT NULL AS heeft_pdf FROM document WHERE periode_id=? ORDER BY id DESC", (pid,)).fetchall()
     heeft_uitslag_benoemingen = con.execute("SELECT 1 FROM benoeming WHERE periode_id=? AND soort='uitslag'", (pid,)).fetchone() is not None
-    return render(request, "periode.html", con, p=p, o=o, rol=rol, lijsten=lijsten, per_lijst=per_lijst, benoemingen=benoemingen,
+    return render(request, "periode.html", con, controle520=register.controleer_opgeslagen_520(con, pid), p=p, o=o, rol=rol, lijsten=lijsten, per_lijst=per_lijst, benoemingen=benoemingen,
                   van_rechtswege=van_rechtswege, vervangingen=vervangingen,
                   laatste=set(request.session.pop("laatste_documenten", [])), BULK_SJABLONEN=brieven.BULK_SJABLONEN,
                   eigen=sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]), ctl=aanduidingen.controle(con, pid), vacatures=vacatures, bestanden=bestanden, adres_ids=adres_ids, documenten=docs, heeft_uitslag=heeft_uitslag_benoemingen,

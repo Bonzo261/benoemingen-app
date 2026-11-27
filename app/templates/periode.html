@@ -3,6 +3,7 @@
 {% block inhoud %}
 <div class="kruimel"><a href="{{ P }}/">Overzicht</a> › {{ o.csb_naam }} › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a></div>
 <h1>{{ p.verkiezing_naam }}{% if p.status != 'actief' %} <span class="label">archief</span>{% endif %}</h1>
+{% for x in controle520 %}<div class="melding fout">{{ x }}</div>{% endfor %}
 {% if p.status != 'actief' %}<div class="melding info">Deze zittingsperiode is gearchiveerd. U kunt alles bekijken en documenten downloaden, maar niets meer wijzigen.</div>{% endif %}
 <div class="feiten">
   <div><small>Verkiezing</small><strong>{{ p.verkiezing_id }}</strong></div>

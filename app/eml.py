@@ -336,26 +336,44 @@ def lees_510(data: bytes) -> Telling:
 # ---------------------------------------------------------------- 520
 
 @dataclass
+class Gekozene:
+    volgorde: int               # CandidateIdentifier Id: volgorde van verkiezing binnen de lijst (1 = eerste zetel)
+    voorkeur: bool              # Ranking 1 = gekozen met voorkeurstemmen, 2 = op lijstvolgorde
+    voorletters: str = ""
+    tussenvoegsel: str = ""
+    achternaam: str = ""
+    woonplaats: str = ""
+    korte_code: str = ""
+
+    @property
+    def naam(self) -> str:
+        return " ".join(x for x in (self.voorletters, self.tussenvoegsel, self.achternaam) if x)
+
+
+@dataclass
 class Uitslag:
     verkiezing: Verkiezing
-    gekozen: list               # [(lijstnr, positie)]
-    rangschikking: dict         # (lijstnr, positie) -> rang
+    per_lijst: dict             # lijstnr -> [Gekozene] in volgorde van verkiezing
     zetels: dict                # lijstnr -> aantal gekozen
+    oud_formaat: bool = False   # testbestanden van vóór 1.15.0: Id = kandidaatnummer, Ranking = rang
+    gekozen: list = field(default_factory=list)        # [(lijstnr, positie)], na koppelen (register.importeer)
+    rangschikking: dict = field(default_factory=dict)  # alleen oud formaat: (lijstnr, positie) -> rang
 
 
 def lees_520(data: bytes) -> Uitslag:
-    """Leest de gekozen kandidaten uit een 520.
+    """Leest de gekozen kandidaten uit een 520 (EML_NL, zoals Abacus en OSV2020 die maken).
 
-    Aangenomen structuur (nog niet getoetst aan een echte 520): per Contest een reeks
-    Selection-elementen; een Selection met AffiliationIdentifier opent een lijst, de
-    Selections met Candidate die volgen horen bij die lijst. Elected = yes / true.
-    Ranking wordt gelezen als die er is.
+    Per lijst met zetels eerst een Selection met AffiliationIdentifier, daarna de gekozen kandidaten.
+    CandidateIdentifier Id is de volgorde van verkiezing binnen de lijst, níet het nummer op de lijst; de
+    kandidaat wordt gekoppeld op korte code of naam en woonplaats. Ranking: 1 = gekozen met voorkeurstemmen,
+    2 = gekozen op lijstvolgorde. Elected is altijd yes.
+    Oude testbestanden zonder namen (Id = kandidaatnummer, Ranking = rang) worden nog gelezen.
     """
     root = _parse(data)
     if root.get("Id") != "520":
         raise EMLFout(f"Dit is geen uitslag 520 (Id={root.get('Id')!r}).")
     v = _verkiezing(root)
-    gekozen, rang, zetels = [], {}, {}
+    per_lijst, zetels, oud, gekozen_oud, rang_oud = {}, {}, False, [], {}
     for contest in root.iter(E + "Contest"):
         huidig = None
         for sel in contest.iter(E + "Selection"):
@@ -364,20 +382,36 @@ def lees_520(data: bytes) -> Uitslag:
             if ai is not None and cand is None:
                 huidig = int(ai.get("Id"))
                 continue
-            if cand is None:
+            if cand is None or huidig is None:
                 continue
-            ai2 = cand.find("eml:AffiliationIdentifier", NS)
-            lijst = int(ai2.get("Id")) if ai2 is not None else huidig
             cid = cand.find("eml:CandidateIdentifier", NS)
-            if cid is None or lijst is None:
+            if cid is None or not (cid.get("Id") or "").isdigit():
                 continue
-            key = (lijst, int(cid.get("Id")))
-            el = _t(sel.find("eml:Elected", NS)).lower()
-            if el in ("yes", "true", "ja"):
-                if key not in gekozen:
-                    gekozen.append(key)
-                    zetels[lijst] = zetels.get(lijst, 0) + 1
+            nr_id = int(cid.get("Id"))
+            el = _t(sel.find("eml:Elected", NS)).lower() in ("yes", "true", "ja")
             r = _t(sel.find("eml:Ranking", NS))
-            if r.isdigit():
-                rang[key] = int(r)
-    return Uitslag(v, gekozen, rang, zetels)
+            pn = cand.find("eml:CandidateFullName/xnl:PersonName", NS)
+            if pn is None:  # oud testformaat
+                oud = True
+                if el and (huidig, nr_id) not in gekozen_oud:
+                    gekozen_oud.append((huidig, nr_id))
+                if r.isdigit():
+                    rang_oud[(huidig, nr_id)] = int(r)
+                continue
+            if not el:
+                continue
+            n = _naam(pn)
+            qa = cand.find("eml:QualifyingAddress", NS)
+            woon = ""
+            if qa is not None:
+                woon = _t(qa.find(".//xal:LocalityName", NS))
+            code = cid.get("ShortCode") or _t(cid.find("eml:ShortCode", NS))
+            per_lijst.setdefault(huidig, []).append(Gekozene(nr_id, r == "1", n["voorletters"], n["tussenvoegsel"],
+                                                             n["achternaam"], woon, code or ""))
+    for nr in per_lijst:
+        per_lijst[nr].sort(key=lambda g: g.volgorde)
+        zetels[nr] = len(per_lijst[nr])
+    if oud:
+        for nr, _ in gekozen_oud:
+            zetels[nr] = zetels.get(nr, 0) + 1
+    return Uitslag(v, per_lijst, zetels, oud, gekozen_oud if oud else [], rang_oud)

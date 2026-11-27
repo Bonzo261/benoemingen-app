@@ -28,86 +28,186 @@
                 <Selection>
                     <Candidate>
                         <CandidateIdentifier Id="1"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">A.</xnl:NameLine>
+                                <xnl:FirstName>Anna</xnl:FirstName>
+                                <xnl:LastName>Brinkhorst</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
                     <Ranking>1</Ranking>
                     <Elected>yes</Elected>
                 </Selection>
                 <Selection>
                     <Candidate>
-                        <CandidateIdentifier Id="9"/>
+                        <CandidateIdentifier Id="2"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">N.</xnl:NameLine>
+                                <xnl:FirstName>Noor</xnl:FirstName>
+                                <xnl:NamePrefix>ter</xnl:NamePrefix>
+                                <xnl:LastName>Weide</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">S.</xnl:NameLine>
+                                <xnl:FirstName>Sanne</xnl:FirstName>
+                                <xnl:LastName>Teeuwsen</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="4"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">P.</xnl:NameLine>
+                                <xnl:FirstName>Pieter</xnl:FirstName>
+                                <xnl:NamePrefix>van der</xnl:NamePrefix>
+                                <xnl:LastName>Molenwaard</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="5"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">W.</xnl:NameLine>
+                                <xnl:FirstName>Willem</xnl:FirstName>
+                                <xnl:NamePrefix>de</xnl:NamePrefix>
+                                <xnl:LastName>Vlaskamp</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="6"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">F.</xnl:NameLine>
+                                <xnl:FirstName>Fleur</xnl:FirstName>
+                                <xnl:LastName>Oudenrijn</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
                     <Ranking>2</Ranking>
                     <Elected>yes</Elected>
                 </Selection>
                 <Selection>
                     <Candidate>
-                        <CandidateIdentifier Id="3"/>
-                    </Candidate>
-                    <Ranking>3</Ranking>
-                    <Elected>yes</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="2"/>
-                    </Candidate>
-                    <Ranking>4</Ranking>
-                    <Elected>yes</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="4"/>
-                    </Candidate>
-                    <Ranking>5</Ranking>
-                    <Elected>yes</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="5"/>
-                    </Candidate>
-                    <Ranking>6</Ranking>
-                    <Elected>yes</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="6"/>
-                    </Candidate>
-                    <Ranking>7</Ranking>
-                    <Elected>yes</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
                         <CandidateIdentifier Id="7"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">D.</xnl:NameLine>
+                                <xnl:FirstName>Daan</xnl:FirstName>
+                                <xnl:LastName>Hazelbeek</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
-                    <Ranking>8</Ranking>
+                    <Ranking>2</Ranking>
                     <Elected>yes</Elected>
                 </Selection>
                 <Selection>
                     <Candidate>
                         <CandidateIdentifier Id="8"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">I.</xnl:NameLine>
+                                <xnl:FirstName>Iris</xnl:FirstName>
+                                <xnl:NamePrefix>van</xnl:NamePrefix>
+                                <xnl:LastName>Ommering</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
-                    <Ranking>9</Ranking>
+                    <Ranking>2</Ranking>
                     <Elected>yes</Elected>
                 </Selection>
                 <Selection>
                     <Candidate>
-                        <CandidateIdentifier Id="10"/>
+                        <CandidateIdentifier Id="9"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">J.</xnl:NameLine>
+                                <xnl:FirstName>Joost</xnl:FirstName>
+                                <xnl:LastName>Rietkamp</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
-                    <Ranking>10</Ranking>
-                    <Elected>no</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="11"/>
-                    </Candidate>
-                    <Ranking>11</Ranking>
-                    <Elected>no</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="12"/>
-                    </Candidate>
-                    <Ranking>12</Ranking>
-                    <Elected>no</Elected>
+                    <Ranking>2</Ranking>
+                    <Elected>yes</Elected>
                 </Selection>
                 <Selection>
                     <AffiliationIdentifier Id="2">
@@ -118,6 +218,19 @@
                 <Selection>
                     <Candidate>
                         <CandidateIdentifier Id="1"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">L.</xnl:NameLine>
+                                <xnl:FirstName>Lotte</xnl:FirstName>
+                                <xnl:LastName>Wolthuis</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
                     <Ranking>1</Ranking>
                     <Elected>yes</Elected>
@@ -125,65 +238,104 @@
                 <Selection>
                     <Candidate>
                         <CandidateIdentifier Id="2"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">R.</xnl:NameLine>
+                                <xnl:FirstName>Ruben</xnl:FirstName>
+                                <xnl:LastName>Dijkhof</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="3"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">T.</xnl:NameLine>
+                                <xnl:FirstName>Thijs</xnl:FirstName>
+                                <xnl:LastName>Spanjaard</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Antwerpen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="4"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">M.</xnl:NameLine>
+                                <xnl:FirstName>Merel</xnl:FirstName>
+                                <xnl:NamePrefix>de</xnl:NamePrefix>
+                                <xnl:LastName>Kroon</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
+                    </Candidate>
+                    <Ranking>1</Ranking>
+                    <Elected>yes</Elected>
+                </Selection>
+                <Selection>
+                    <Candidate>
+                        <CandidateIdentifier Id="5"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">F.</xnl:NameLine>
+                                <xnl:FirstName>Femke</xnl:FirstName>
+                                <xnl:LastName>Lindeboom</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
                     <Ranking>2</Ranking>
                     <Elected>yes</Elected>
                 </Selection>
                 <Selection>
                     <Candidate>
-                        <CandidateIdentifier Id="4"/>
-                    </Candidate>
-                    <Ranking>3</Ranking>
-                    <Elected>yes</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="3"/>
-                    </Candidate>
-                    <Ranking>4</Ranking>
-                    <Elected>yes</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="5"/>
-                    </Candidate>
-                    <Ranking>5</Ranking>
-                    <Elected>yes</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
                         <CandidateIdentifier Id="6"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">S.</xnl:NameLine>
+                                <xnl:FirstName>Sander</xnl:FirstName>
+                                <xnl:NamePrefix>van</xnl:NamePrefix>
+                                <xnl:LastName>Heerde</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
-                    <Ranking>6</Ranking>
+                    <Ranking>2</Ranking>
                     <Elected>yes</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="7"/>
-                    </Candidate>
-                    <Ranking>7</Ranking>
-                    <Elected>no</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="8"/>
-                    </Candidate>
-                    <Ranking>8</Ranking>
-                    <Elected>no</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="9"/>
-                    </Candidate>
-                    <Ranking>9</Ranking>
-                    <Elected>no</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="10"/>
-                    </Candidate>
-                    <Ranking>10</Ranking>
-                    <Elected>no</Elected>
                 </Selection>
                 <Selection>
                     <AffiliationIdentifier Id="3">
@@ -194,6 +346,19 @@
                 <Selection>
                     <Candidate>
                         <CandidateIdentifier Id="1"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">M.</xnl:NameLine>
+                                <xnl:FirstName>Marit</xnl:FirstName>
+                                <xnl:LastName>Veltkamp</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
                     <Ranking>1</Ranking>
                     <Elected>yes</Elected>
@@ -201,51 +366,63 @@
                 <Selection>
                     <Candidate>
                         <CandidateIdentifier Id="2"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">T.</xnl:NameLine>
+                                <xnl:FirstName>Teun</xnl:FirstName>
+                                <xnl:LastName>Haverman</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
-                    <Ranking>2</Ranking>
+                    <Ranking>1</Ranking>
                     <Elected>yes</Elected>
                 </Selection>
                 <Selection>
                     <Candidate>
                         <CandidateIdentifier Id="3"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">V.</xnl:NameLine>
+                                <xnl:FirstName>Vera</xnl:FirstName>
+                                <xnl:NamePrefix>van</xnl:NamePrefix>
+                                <xnl:LastName>Loenen</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
-                    <Ranking>3</Ranking>
+                    <Ranking>1</Ranking>
                     <Elected>yes</Elected>
                 </Selection>
                 <Selection>
                     <Candidate>
                         <CandidateIdentifier Id="4"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">L.</xnl:NameLine>
+                                <xnl:FirstName>Lars</xnl:FirstName>
+                                <xnl:LastName>Bosschaart</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
-                    <Ranking>4</Ranking>
+                    <Ranking>2</Ranking>
                     <Elected>yes</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="5"/>
-                    </Candidate>
-                    <Ranking>5</Ranking>
-                    <Elected>no</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="6"/>
-                    </Candidate>
-                    <Ranking>6</Ranking>
-                    <Elected>no</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="7"/>
-                    </Candidate>
-                    <Ranking>7</Ranking>
-                    <Elected>no</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="8"/>
-                    </Candidate>
-                    <Ranking>8</Ranking>
-                    <Elected>no</Elected>
                 </Selection>
                 <Selection>
                     <AffiliationIdentifier Id="4">
@@ -256,6 +433,19 @@
                 <Selection>
                     <Candidate>
                         <CandidateIdentifier Id="1"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">E.</xnl:NameLine>
+                                <xnl:FirstName>Ellen</xnl:FirstName>
+                                <xnl:LastName>Terpstra</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
                     <Ranking>1</Ranking>
                     <Elected>yes</Elected>
@@ -263,37 +453,22 @@
                 <Selection>
                     <Candidate>
                         <CandidateIdentifier Id="2"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">J.</xnl:NameLine>
+                                <xnl:FirstName>Jesse</xnl:FirstName>
+                                <xnl:LastName>Wesseling</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
-                    <Ranking>2</Ranking>
+                    <Ranking>1</Ranking>
                     <Elected>yes</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="3"/>
-                    </Candidate>
-                    <Ranking>3</Ranking>
-                    <Elected>no</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="4"/>
-                    </Candidate>
-                    <Ranking>4</Ranking>
-                    <Elected>no</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="5"/>
-                    </Candidate>
-                    <Ranking>5</Ranking>
-                    <Elected>no</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="6"/>
-                    </Candidate>
-                    <Ranking>6</Ranking>
-                    <Elected>no</Elected>
                 </Selection>
                 <Selection>
                     <AffiliationIdentifier Id="5">
@@ -304,6 +479,19 @@
                 <Selection>
                     <Candidate>
                         <CandidateIdentifier Id="1"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">H.</xnl:NameLine>
+                                <xnl:FirstName>Hanneke</xnl:FirstName>
+                                <xnl:LastName>Kuperus</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>female</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
                     <Ranking>1</Ranking>
                     <Elected>yes</Elected>
@@ -311,16 +499,22 @@
                 <Selection>
                     <Candidate>
                         <CandidateIdentifier Id="2"/>
+                        <CandidateFullName>
+                            <xnl:PersonName>
+                                <xnl:NameLine NameType="Initials">R.</xnl:NameLine>
+                                <xnl:FirstName>Rik</xnl:FirstName>
+                                <xnl:LastName>Lammerts</xnl:LastName>
+                            </xnl:PersonName>
+                        </CandidateFullName>
+                        <Gender>male</Gender>
+                        <QualifyingAddress>
+                            <xal:Locality>
+                                <xal:LocalityName>Juinen</xal:LocalityName>
+                            </xal:Locality>
+                        </QualifyingAddress>
                     </Candidate>
-                    <Ranking>2</Ranking>
+                    <Ranking>1</Ranking>
                     <Elected>yes</Elected>
-                </Selection>
-                <Selection>
-                    <Candidate>
-                        <CandidateIdentifier Id="3"/>
-                    </Candidate>
-                    <Ranking>3</Ranking>
-                    <Elected>no</Elected>
                 </Selection>
             </Contest>
         </Election>
