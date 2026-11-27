@@ -190,6 +190,21 @@ class Kandidatenlijsten:
     meldingen: list
 
 
+ROMEINS = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
+
+
+def kieskring_nr(x: str) -> str:
+    """Kieskringnummer als gewoon getal. Abacus schrijft de kieskringen van Limburg met Romeinse cijfers ("II")."""
+    x = (x or "").strip()
+    if x and re.fullmatch(r"[IVXLC]+", x):
+        n, vorig = 0, 0
+        for ch in reversed(x):
+            w = ROMEINS[ch]
+            n, vorig = (n - w, vorig) if w < vorig else (n + w, w)
+        return str(n)
+    return x
+
+
 def voeg_230_samen(a: Kandidatenlijsten, b: Kandidatenlijsten) -> Kandidatenlijsten:
     """Twee 230-bestanden van dezelfde verkiezing (bijvoorbeeld een 230b per kieskring, zoals OSV2020 die publiceert)
     samen; een lijst (lijstnummer, kieskring) die in beide staat, telt één keer."""
@@ -259,7 +274,7 @@ def lees_230(data: bytes) -> Kandidatenlijsten:
     personen = {}  # korte code -> Kandidaat (eerste volledige vermelding)
     for contest in root.iter(E + "Contest"):
         ci = contest.find("eml:ContestIdentifier", NS)
-        kk = ci.get("Id", "") if ci is not None else ""
+        kk = kieskring_nr(ci.get("Id", "")) if ci is not None else ""
         for aff in contest.findall("eml:Affiliation", NS):
             ai = aff.find("eml:AffiliationIdentifier", NS)
             nr = int(ai.get("Id")) if ai is not None and (ai.get("Id") or "").isdigit() else 0
@@ -388,9 +403,9 @@ def eenheid_per_kieskring(t: Telling, kieskringen: list) -> dict:
     uit = {}
     namen = {(n or "").strip().lower(): str(nr) for nr, n in kieskringen}
     for sleutel, e in t.eenheden.items():
-        m = re.fullmatch(r"(?:HSB)?0*(\d+)", sleutel or "", re.I)
+        m = re.fullmatch(r"(?:HSB)?0*(\d+|[IVXLC]+)", sleutel or "")
         naam = re.sub(r"^kieskring\s+", "", (e["naam"] or "").strip(), flags=re.I).lower()   # OSV2020: "Kieskring Tilburg"
-        nr = m.group(1) if m else namen.get(naam)
+        nr = kieskring_nr(m.group(1)) if m else namen.get(naam)
         if nr is None:
             continue
         uit[nr] = e

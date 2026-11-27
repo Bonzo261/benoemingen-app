@@ -277,3 +277,10 @@ def test_230b_per_kieskring_samengevoegd():
     b = eml.Kandidatenlijsten(k.soort, k.verkiezing, k.autoriteit, [l for l in k.lijsten if l.kieskring != "1"], [])
     samen = eml.voeg_230_samen(eml.voeg_230_samen(a, b), a)
     assert len(samen.lijsten) == len(k.lijsten)
+
+
+def test_romeinse_kieskringen():
+    assert [eml.kieskring_nr(x) for x in ("I", "II", "IV", "IX", "XII", "3", "alle")] == ["1", "2", "4", "9", "12", "3", "alle"]
+    data = open(os.path.join(PSG, "Totaallijsten_PS2027_Oostmark.eml.xml"), "rb").read()
+    data = data.replace(b'<ContestIdentifier Id="2">', b'<ContestIdentifier Id="II">')
+    assert {l.kieskring for l in eml.lees_230(data).lijsten} == {"1", "2", "3"}

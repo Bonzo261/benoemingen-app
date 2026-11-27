@@ -20,6 +20,7 @@
   - zonder korte codes in de 230b haalt de app ze uit de telling per kieskring;
   - een zip in een zip (zoals de pakketjes met .eml.xml en .signature) wordt geopend;
   - 510c-bestanden naast een 510d worden genegeerd, ongeacht de volgorde.
+- Kieskringen met Romeinse cijfers (zoals Abacus ze voor Limburg schrijft, "II") worden als gewone nummers gelezen.
 - Schema 14: de tabel `lijst` wordt bij het bijwerken omgebouwd (hetzelfde lijstnummer mag nu per kieskring voorkomen).
 - Testset: fictieve provinciale staten van Oostmark (39 zetels, drie kieskringen, twee lijstengroepen) in `testdata/ps-groep/`.
 
