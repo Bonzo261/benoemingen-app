@@ -507,9 +507,11 @@ async def inlezen(request: Request):
         if s not in GEBRUIKTE_SOORTEN:
             afgewezen.append(("fout", f"{naam}: EML {s or '?'} wordt niet gebruikt in deze app en is niet toegevoegd."))
             continue
-        # één bestand per soort: een nieuw bestand van dezelfde soort vervangt het vorige
+        # één bestand per soort: een nieuw bestand van dezelfde soort vervangt het vorige. Kandidatenlijsten en
+        # tellingen per kieskring kunnen er meer zijn (OSV2020 publiceert bijv. een 230b per kieskring).
+        meer = s in ("230b", "230c", "510b", "510c")
         for oud in os.listdir(map_):
-            if oud.split("__", 1)[0] == s:
+            if oud.split("__", 1)[0] == s and (not meer or oud.split("__", 1)[1] == naam):
                 os.remove(os.path.join(map_, oud))
                 if oud.split("__", 1)[1] != naam:
                     afgewezen.append(("info", f"{oud.split('__', 1)[1]} ({s}) is vervangen door {naam}."))
@@ -522,19 +524,29 @@ GEBRUIKTE_SOORTEN = ("110a", "230b", "230c", "510b", "510c", "510d", "520")
 MAX_UPLOAD = 50 * 1024 * 1024
 
 
-def _uit_upload(naam: str, data: bytes) -> list[tuple[str, bytes]]:
-    """Een los EML-bestand, of de EML-bestanden uit een zip."""
+def _uit_upload(naam: str, data: bytes, diepte: int = 0) -> list[tuple[str, bytes]]:
+    """Een los EML-bestand, of de EML-bestanden uit een zip. Een zip in de zip (zoals de Abacus-pakketjes met
+    .eml.xml en .signature) wordt ook geopend, één niveau diep."""
     if not zipfile.is_zipfile(io.BytesIO(data)):
         return [(naam, data)]
     out, totaal = [], 0
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         for info in z.infolist():
             n = os.path.basename(info.filename)
-            if info.is_dir() or not n or n.startswith(".") or not n.lower().endswith((".xml", ".eml")):
+            if info.is_dir() or not n or n.startswith("."):
+                continue
+            binnen = n.lower().endswith(".zip") and diepte == 0
+            if not binnen and not n.lower().endswith((".xml", ".eml")):
                 continue
             totaal += info.file_size
             if totaal > 4 * MAX_UPLOAD:
                 raise register.RegisterFout(f"{naam}: de bestanden in de zip zijn samen te groot.")
+            if binnen:
+                try:
+                    out += _uit_upload(n, z.read(info), diepte + 1)
+                except register.RegisterFout:
+                    pass  # een zip zonder EML-bestanden erin
+                continue
             out.append((n, z.read(info)))
     if not out:
         raise register.RegisterFout(f"{naam}: in deze zip staan geen EML-bestanden (.xml of .eml).")

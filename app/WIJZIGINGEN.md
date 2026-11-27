@@ -14,6 +14,12 @@
   - W 3: is de eigen lijst uitgeput, dan gaat de plaats door voortgezette toepassing van P 12 naar een andere lijst van de groep (berekening op de vacaturepagina; loting volgens W 5 bij gelijke stand). Pas daarna geldt W 4.
 - **W 2 per persoon:** staat iemand op meer lijsten van een groep, dan telt wat hij of zij op de ene lijst is (lid, benoemd, verklaring, overleden) ook op de andere. De kandidaatpagina toont de andere lijsten.
 - Lijsten van een groep heten overal "lijst 17 (JA21), kieskring 2 Tilburg", ook in brieven en besluiten.
+- **Echte bestanden van OSV2020** (PS2023 Noord-Brabant) worden gelezen en de berekening komt daarmee overeen met de 520 (55 zetels, zes lijstengroepen):
+  - in het totaal van de 510d staan kandidaten alleen met hun korte code; per hoofdstembureau met nummer en korte code ("Kieskring Tilburg");
+  - meer kandidatenlijsten tegelijk (een 230b per kieskring) worden samengevoegd; bij het inlezen vervangt een tweede 230b of 230c de eerste niet meer;
+  - zonder korte codes in de 230b haalt de app ze uit de telling per kieskring;
+  - een zip in een zip (zoals de pakketjes met .eml.xml en .signature) wordt geopend;
+  - 510c-bestanden naast een 510d worden genegeerd, ongeacht de volgorde.
 - Schema 14: de tabel `lijst` wordt bij het bijwerken omgebouwd (hetzelfde lijstnummer mag nu per kieskring voorkomen).
 - Testset: fictieve provinciale staten van Oostmark (39 zetels, drie kieskringen, twee lijstengroepen) in `testdata/ps-groep/`.
 

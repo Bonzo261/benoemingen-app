@@ -245,3 +245,35 @@ def test_migratie_unique_lijst(tmp_path):
     sql = c.execute("SELECT sql FROM sqlite_master WHERE name='lijst'").fetchone()[0]
     assert "UNIQUE (periode_id, nr, kieskringen)" in sql
     assert c.execute("PRAGMA user_version").fetchone()[0] == db.SCHEMA_VERSIE
+
+
+def test_510d_osv2020_korte_codes():
+    """OSV2020 (PS2023): het totaal noemt kandidaten alleen bij korte code; per hoofdstembureau Id en korte code,
+    en de eenheid heet "Kieskring <naam>"."""
+    xml = b"""<?xml version="1.0" encoding="UTF-8"?>
+<EML xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:kr="http://www.kiesraad.nl/extensions" Id="510d" SchemaVersion="5">
+<Count><Election><ElectionIdentifier Id="PS2023_Test"><ElectionCategory>PS</ElectionCategory></ElectionIdentifier>
+<Contests><Contest><ContestIdentifier Id="alle"/>
+<TotalVotes><Selection><AffiliationIdentifier Id="1"><RegisteredName>A</RegisteredName></AffiliationIdentifier><ValidVotes>30</ValidVotes></Selection>
+<Selection><Candidate><CandidateIdentifier ShortCode="JansenP"/></Candidate><ValidVotes>20</ValidVotes></Selection>
+<Selection><Candidate><CandidateIdentifier ShortCode="VriesK"/></Candidate><ValidVotes>10</ValidVotes></Selection></TotalVotes>
+<ReportingUnitVotes><ReportingUnitIdentifier Id="HSB2">Kieskring Tilburg</ReportingUnitIdentifier>
+<Selection><AffiliationIdentifier Id="1"><RegisteredName>A</RegisteredName></AffiliationIdentifier><ValidVotes>30</ValidVotes></Selection>
+<Selection><Candidate><CandidateIdentifier Id="1" ShortCode="JansenP"/></Candidate><ValidVotes>20</ValidVotes></Selection>
+<Selection><Candidate><CandidateIdentifier Id="2" ShortCode="VriesK"/></Candidate><ValidVotes>10</ValidVotes></Selection></ReportingUnitVotes>
+</Contest></Contests></Election></Count></EML>"""
+    t = eml.lees_510(xml)
+    assert t.kandidaatstemmen == {} and t.kandidaatstemmen_code == {(1, "JansenP"): 20, (1, "VriesK"): 10}
+    per = eml.eenheid_per_kieskring(t, [("2", "Tilburg")])
+    assert per["2"]["kandidaat"][(1, 2)] == 10 and per["2"]["code"][(1, 1)] == "JansenP"
+    t.eenheden = {"x": dict(t.eenheden["HSB2"])}
+    assert eml.eenheid_per_kieskring(t, [("2", "Tilburg")])["2"]["naam"] == "Kieskring Tilburg"
+
+
+def test_230b_per_kieskring_samengevoegd():
+    data = open(os.path.join(PSG, "Totaallijsten_PS2027_Oostmark.eml.xml"), "rb").read()
+    k = eml.lees_230(data)
+    a = eml.Kandidatenlijsten(k.soort, k.verkiezing, k.autoriteit, [l for l in k.lijsten if l.kieskring == "1"], [])
+    b = eml.Kandidatenlijsten(k.soort, k.verkiezing, k.autoriteit, [l for l in k.lijsten if l.kieskring != "1"], [])
+    samen = eml.voeg_230_samen(eml.voeg_230_samen(a, b), a)
+    assert len(samen.lijsten) == len(k.lijsten)

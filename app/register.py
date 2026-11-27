@@ -88,19 +88,30 @@ def lees_bestanden(bestanden: list[tuple[str, bytes]]):
     """Herkent en leest de bestanden. Geeft (Invoer, meldingen, [(soort, naam, data)])."""
     inv = Invoer()
     meldingen, gelezen = [], []
+    soort_510 = ""
     for naam, data in bestanden:
         try:
             s = eml.soort(data)
             if s == "110a":
                 inv.def110a = eml.lees_110a(data)
             elif s == "230c":
-                inv.k230 = eml.lees_230(data)
+                k = eml.lees_230(data)
+                inv.k230 = eml.voeg_230_samen(inv.k230, k) if inv.k230 is not None else k
             elif s == "230b":
-                inv.k230b = eml.lees_230(data)
+                k = eml.lees_230(data)
+                inv.k230b = eml.voeg_230_samen(inv.k230b, k) if inv.k230b is not None else k
             elif s.startswith("510"):
                 if s != "510d":
+                    if soort_510 == "510d":
+                        meldingen.append(("info", f"{naam}: een {s} wordt niet gebruikt; de 510d (CSB) is er al."))
+                        continue
                     meldingen.append(("let_op", f"{naam}: dit is een {s}. Voor de uitslag is de 510d (CSB) bedoeld."))
-                inv.t510 = eml.lees_510(data)
+                elif soort_510 and soort_510 != "510d":
+                    meldingen[:] = [x for x in meldingen if "Voor de uitslag is de 510d" not in x[1]]
+                    gelezen = [x for x in gelezen if not x[0].startswith("510")]
+                if soort_510 == "510d" and s == "510d":
+                    meldingen.append(("let_op", f"{naam}: er is meer dan één 510d; de app gebruikt de laatste."))
+                inv.t510, soort_510 = eml.lees_510(data), s
             elif s == "520":
                 inv.u520 = eml.lees_520(data)
             else:
@@ -207,8 +218,9 @@ def importeer(con, orgaan_id: int, inv: Invoer, gelezen, gebruiker_id: int, hand
         kandidaat_ids = {}
         eenheden, _ = lijstenmod.samenvoegen(inv.k230)
         groep_nrs = {e.nr for e in eenheden if e.groep}
-        per_kk = eml.eenheid_per_kieskring(inv.t510, inv.def110a.kieskringen) if groep_nrs else {}
+        per_kk = eml.eenheid_per_kieskring(inv.t510, inv.def110a.kieskringen)
         for l in eenheden:
+            heeft_kk = bool(l.kieskringen) and all(kk in per_kk for kk in l.kieskringen)
             if l.groep:
                 # binnen een lijstengroep: de stemmen van de kieskringen van deze lijst (de totalen van de 510d tellen
                 # per nummer op, over de lijsten van de groep heen)
@@ -217,7 +229,20 @@ def importeer(con, orgaan_id: int, inv: Invoer, gelezen, gebruiker_id: int, hand
                             for k in l.kandidaten}
             else:
                 lijststemmen = inv.t510.lijststemmen.get(l.nr, 0)
-                kstemmen = {k.positie: inv.t510.kandidaatstemmen.get((l.nr, k.positie), 0) for k in l.kandidaten}
+                if any((l.nr, k.positie) in inv.t510.kandidaatstemmen for k in l.kandidaten):
+                    kstemmen = {k.positie: inv.t510.kandidaatstemmen.get((l.nr, k.positie), 0) for k in l.kandidaten}
+                elif heeft_kk:
+                    # OSV2020 noemt kandidaten in het totaal alleen bij korte code; per kieskring staat ook het nummer
+                    kstemmen = {k.positie: sum(per_kk[kk]["kandidaat"].get((l.nr, k.positie), 0) for kk in l.kieskringen)
+                                for k in l.kandidaten}
+                else:
+                    kstemmen = {k.positie: inv.t510.kandidaatstemmen_code.get((l.nr, k.korte_code), 0) for k in l.kandidaten}
+            if heeft_kk:
+                # korte codes uit de telling per kieskring, als de kandidatenlijst (bijv. een 230b) ze niet heeft
+                for k in l.kandidaten:
+                    if not k.korte_code:
+                        k.korte_code = next((per_kk[kk]["code"].get((l.nr, k.positie)) for kk in l.kieskringen
+                                             if per_kk[kk]["code"].get((l.nr, k.positie))), "")
             lid = con.execute("INSERT INTO lijst (periode_id, nr, naam, type, stemmen, kieskringen, groep) VALUES (?,?,?,?,?,?,?)",
                               (pid, l.nr, l.naam, l.type, lijststemmen, ",".join(l.kieskringen), 1 if l.groep else 0)).lastrowid
             for k in l.kandidaten:
@@ -415,10 +440,6 @@ def lijst_label(l, kk_namen: dict | None = None) -> str:
     return t
 
 
-def _gekozen_sleutel(voorletters, tussenvoegsel, achternaam, korte_code=""):
-    return ("code", korte_code) if korte_code else ("naam",) + _sleutel_naam(voorletters, tussenvoegsel, achternaam)
-
-
 def verdeel_lijstengroepen(con, pid, zetels_per_lijst: dict, u520: eml.Uitslag | None = None) -> list:
     """Verdeelt de zetels van elke lijstengroep over de lijsten van de groep en wijst de gekozenen aan (P 12 – P 19).
     De 520 noemt bij een lijstengroep alleen namen per groep; die worden vergeleken met de berekening."""
@@ -458,20 +479,20 @@ def verdeel_lijstengroepen(con, pid, zetels_per_lijst: dict, u520: eml.Uitslag |
             pos = next(pos for pos, _ in r.gekozen[kreeg] if (kand[kreeg][pos]["persoon"] or f"id{kand[kreeg][pos]['id']}") == persoon)
             con.execute("UPDATE kandidaat SET p16_onthouden_lijst_id=? WHERE id=?", (weg, kand[kreeg][pos]["id"]))
         if u520 is not None and not u520.oud_formaat and nr in u520.per_lijst:
-            volgens520 = {_gekozen_sleutel(g.voorletters, g.tussenvoegsel, g.achternaam, g.korte_code) for g in u520.per_lijst[nr]}
-            berekend, namen = set(), {}
-            for lid, gk in r.gekozen.items():
-                for pos, _ in gk:
-                    k = kand[lid][pos]
-                    s1 = _gekozen_sleutel(k["voorletters"], k["tussenvoegsel"], k["achternaam"])
-                    berekend.add(s1)
-                    namen[s1] = f"{_naam(k)} ({next(x.naam for x in lijsten if x.sleutel == lid)})"
-            if volgens520 != berekend:
-                weg520 = [g.naam for g in u520.per_lijst[nr]
-                          if _gekozen_sleutel(g.voorletters, g.tussenvoegsel, g.achternaam, g.korte_code) not in berekend]
+            def zelfde(g, k):
+                if g.korte_code and k["korte_code"]:
+                    return g.korte_code == k["korte_code"]
+                return _sleutel_naam(g.voorletters, g.tussenvoegsel, g.achternaam) == \
+                    _sleutel_naam(k["voorletters"], k["tussenvoegsel"], k["achternaam"])
+            berekend = [(kand[lid][pos], lid) for lid, gk in r.gekozen.items() for pos, _ in gk]
+            alleen_520 = [g for g in u520.per_lijst[nr] if not any(zelfde(g, k) for k, _ in berekend)]
+            alleen_app = [(k, lid) for k, lid in berekend if not any(zelfde(g, k) for g in u520.per_lijst[nr])]
+            if alleen_520 or alleen_app:
                 meldingen.append(("let_op", f"Lijstengroep {nr}: de 520 noemt andere gekozenen dan de berekening per lijst. "
-                                            f"Volgens de berekening gekozen: {', '.join(namen[x] for x in berekend - volgens520)}; "
-                                            f"volgens de 520: {', '.join(weg520)}. De app gebruikt de berekening, omdat de 520 "
+                                            "Volgens de berekening gekozen: "
+                                            + ", ".join(f"{_naam(k)} ({next(x.naam for x in lijsten if x.sleutel == lid)})"
+                                                        for k, lid in alleen_app)
+                                            + f"; volgens de 520: {', '.join(g.naam for g in alleen_520)}. De app gebruikt de berekening, omdat de 520 "
                                             "niet zegt op welke lijst van de groep iemand gekozen is. Controleer dit aan de hand "
                                             "van het proces-verbaal (model P 22-1)."))
         if sum(r.zetels.values()) != G:
