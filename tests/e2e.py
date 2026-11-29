@@ -163,6 +163,12 @@ h = b.post("/orgaan/2/inlezen", {"stap": "bevestig", "token": _tok})
 check("ingelezen" in (melding(h) or ("", ""))[1] and h.count('label gekozen') == 39, "PS: 39 gekozen kandidaten")
 check("stel gelijkluidende lijsten" in h or "kieskring" in h.lower(), "PS: kieskringen zichtbaar")
 
+# naam en favicon
+import urllib.request as _ur
+with _ur.urlopen(BASE + "/favicon.ico") as _r:
+    check(_r.status == 200 and _r.headers.get("Content-Type") == "image/x-icon", "favicon.ico bereikbaar")
+check("Zetel<span>wacht</span>" in b.get("/") and "favicon.svg" in b.get("/"), "naam Zetelwacht en favicon in de kop")
+
 # eerste vergadering en benoemingen na de uitslag
 m.post("/periode/1", {"actie": "data", "eerste_vergadering": "2026-03-26"})
 h = m.post("/periode/1", {"actie": "benoem_uitslag", "datum": "2026-03-23"})

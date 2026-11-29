@@ -1,4 +1,4 @@
-"""Webapp Benoemingen CSB (Starlette)."""
+"""Zetelwacht: webapp voor benoemingen en opvolging bij centrale stembureaus (Starlette)."""
 from __future__ import annotations
 
 import asyncio
@@ -235,6 +235,12 @@ async def installeren(request: Request):
         return templates.TemplateResponse(request, "installeren.html", {"csrf": csrf_token(request), "fout": fout, "gebruiker": None, "melding": None})
     finally:
         con.close()
+
+
+async def favicon(request: Request):
+    from starlette.responses import FileResponse
+    return FileResponse(os.path.join(HIER, "static", "favicon.ico"), media_type="image/x-icon",
+                        headers={"Cache-Control": "public, max-age=604800"})
 
 
 async def inloggen(request: Request):
@@ -1800,8 +1806,8 @@ def maak_app():
     ruim_uploads_op()
     routes = [
         Route("/", dashboard),
-        Route("/favicon.ico", lambda request: Response(status_code=204)),
         Route("/installeren", installeren, methods=["GET", "POST"]),
+        Route("/favicon.ico", favicon),
         Route("/inloggen", inloggen, methods=["GET", "POST"]),
         Route("/uitloggen", uitloggen, methods=["POST"]),
         Route("/wachtwoord", wachtwoord, methods=["GET", "POST"]),
