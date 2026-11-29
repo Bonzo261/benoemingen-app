@@ -1,7 +1,7 @@
 # systemd-unit voor een LXC-container of VM zonder Docker.
 # Installatie: zie README.md, onderdeel "LXC".
 [Unit]
-Description=Benoemingen CSB
+Description=Zetelwacht (benoemingen en opvolging voor centrale stembureaus)
 After=network.target
 
 [Service]

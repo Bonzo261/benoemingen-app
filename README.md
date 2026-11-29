@@ -1,4 +1,8 @@
-# Benoemingen CSB – fase 1
+<p><img src="app/static/logo.svg" alt="Zetelwacht – benoemingen en opvolging voor centrale stembureaus" width="470"></p>
+
+# Zetelwacht
+
+*Benoemingen en opvolging voor centrale stembureaus.* Tot en met versie 1.16.0 heette de app Benoemingen CSB; de repository en het Docker-image (`bonzo261/benoemingen-app`) houden voorlopig hun naam.
 
 Een webapp die een centraal stembureau (CSB) helpt bij de benoeming van leden na de verkiezing en bij opvolging tijdens de zittingsperiode. De app leest de EML-bestanden van de verkiezing, houdt het register bij, zoekt de opvolger en maakt de brieven en besluiten.
 

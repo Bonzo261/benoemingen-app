@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.16.1 – 29-11-2026
+- **Nieuwe naam: Zetelwacht**, met de ondertitel "Benoemingen en opvolging voor centrale stembureaus". Tot en met 1.16.0 heette de app Benoemingen CSB.
+- **Logo en favicon:** een halfrond van zetels, met één zetel in rood. In de kop van elke pagina (ook in donkere modus), als favicon (ico, svg met donkere variant), als icoon voor telefoons en in een webmanifest. Losse bestanden in `app/static/`: `logo.svg`, `merk.svg`, `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`.
+- Back-ups heten in het manifest nu "Zetelwacht"; back-ups van Benoemingen CSB blijven terug te zetten.
+- De repository en het Docker-image houden voorlopig hun naam.
+
 ## 1.16.0 – 26-11-2026
 - **Provinciale staten** (eerste deel van fase 3): een uitslag met meer kieskringen inlezen.
   - Een stel gelijkluidende lijsten (dezelfde kandidaten in dezelfde volgorde in meer kieskringen) geldt als één lijst (Kieswet P 2); de app herkent het aan de kandidaten, niet alleen aan het type in de EML.
