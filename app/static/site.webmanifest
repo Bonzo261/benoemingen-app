@@ -1,0 +1,12 @@
+{
+  "name": "Zetelwacht",
+  "short_name": "Zetelwacht",
+  "description": "Benoemingen en opvolging voor centrale stembureaus",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ],
+  "theme_color": "#c4122f",
+  "background_color": "#f5f6f4",
+  "display": "browser"
+}

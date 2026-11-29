@@ -1,6 +1,6 @@
 # Wijzigingen
 
-## 1.17.0 – 27-11-2026
+## 1.17.0 – nog niet uitgebracht (wacht op informatie van de Kiesraad)
 - **Lijstengroepen bij provinciale staten.** Levert een partij niet in alle kieskringen dezelfde lijst in, dan vormen die lijsten een lijstengroep. De app leest zo'n uitslag nu in en rekent zelf:
   - de zetels van de groep worden met de groepskiesdeler over de lijsten van de groep verdeeld, restzetels naar de grootste overschotten (P 12), met overloop als een lijst te weinig kandidaten heeft (P 13);
   - gekozen met voorkeurstemmen is wie op de gezamenlijke lijsten meer stemmen heeft dan de voorkeurdrempel (P 15), op de lijst met de meeste stemmen voor die kandidaat (P 16, ook het tweede lid);
@@ -23,6 +23,11 @@
 - Kieskringen met Romeinse cijfers (zoals Abacus ze voor Limburg schrijft, "II") worden als gewone nummers gelezen.
 - Schema 14: de tabel `lijst` wordt bij het bijwerken omgebouwd (hetzelfde lijstnummer mag nu per kieskring voorkomen).
 - Testset: fictieve provinciale staten van Oostmark (39 zetels, drie kieskringen, twee lijstengroepen) in `testdata/ps-groep/`.
+## 1.16.1 – 29-11-2026
+- **Nieuwe naam: Zetelwacht**, met de ondertitel "Benoemingen en opvolging voor centrale stembureaus". Tot en met 1.16.0 heette de app Benoemingen CSB.
+- **Logo en favicon:** een halfrond van zetels, met één zetel in rood. In de kop van elke pagina (ook in donkere modus), als favicon (ico, svg met donkere variant), als icoon voor telefoons en in een webmanifest. Losse bestanden in `app/static/`: `logo.svg`, `merk.svg`, `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`.
+- Back-ups heten in het manifest nu "Zetelwacht"; back-ups van Benoemingen CSB blijven terug te zetten.
+- De repository en het Docker-image houden voorlopig hun naam.
 
 ## 1.16.0 – 26-11-2026
 - **Provinciale staten** (eerste deel van fase 3): een uitslag met meer kieskringen inlezen.

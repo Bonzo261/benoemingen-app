@@ -3,12 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block titel %}Benoemingen{% endblock %} · Benoemingen CSB</title>
+<title>{% block titel %}Benoemingen{% endblock %} · Zetelwacht</title>
+<meta name="description" content="Zetelwacht – benoemingen en opvolging voor centrale stembureaus">
+<meta name="theme-color" content="#c4122f">
+<link rel="icon" href="{{ P }}/favicon.ico" sizes="48x48">
+<link rel="icon" href="{{ P }}/static/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{ P }}/static/apple-touch-icon.png">
+<link rel="manifest" href="{{ P }}/static/site.webmanifest">
 <link rel="stylesheet" href="{{ P }}/static/style.css">
 </head>
 <body>
 <header class="top">
-  <a class="merk" href="{{ P }}/">Benoemingen <span>CSB</span></a>
+  <a class="merk" href="{{ P }}/" aria-label="Zetelwacht – naar het overzicht">{% include "_merkteken.html" %}<span class="merknaam">Zetel<span>wacht</span></span><span class="merksub">Benoemingen en opvolging voor centrale stembureaus</span></a>
   {% if gebruiker %}
   <nav>
     <a href="{{ P }}/">Overzicht</a>

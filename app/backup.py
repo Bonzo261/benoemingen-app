@@ -32,6 +32,9 @@ from datetime import datetime, timedelta
 
 from . import db, versie
 
+APP_NAAM = "Zetelwacht"
+APP_NAMEN = ("Zetelwacht", "Benoemingen CSB")   # tot en met 1.16.0 heette de app Benoemingen CSB
+
 KOP = b"BCSB-BACKUP-1\n"  # begin van een versleutelde back-up
 VOORVOEGSEL = "benoemingen-backup-"
 NAAMPATROON = re.compile(r"^benoemingen-backup-(\d{8})-(\d{6})-([a-z-]+)\.(zip|bcsb)$")
@@ -107,7 +110,7 @@ def maak(con, soort: str = "handmatig", wachtwoord: str = "", doelmap: str | Non
             raise BackupFout(f"De database is niet in orde ({controle}); er is geen back-up gemaakt.")
         inhoud = open(kopie, "rb").read()
     manifest = {
-        "app": "Benoemingen CSB", "app_versie": versie.volledig(), "schema_versie": schema,
+        "app": APP_NAAM, "app_versie": versie.volledig(), "schema_versie": schema,
         "gemaakt": nu.isoformat(timespec="seconds"), "soort": soort, "versleuteld": bool(wachtwoord),
         "database_sha256": hashlib.sha256(inhoud).hexdigest(), "database_bytes": len(inhoud), "tellingen": tellingen,
     }
@@ -115,7 +118,7 @@ def maak(con, soort: str = "handmatig", wachtwoord: str = "", doelmap: str | Non
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2))
         z.writestr("benoemingen.sqlite", inhoud)
-        z.writestr("LEESMIJ.txt", "Back-up van de app Benoemingen CSB. Bevat persoonsgegevens: zorgvuldig bewaren.\n"
+        z.writestr("LEESMIJ.txt", "Back-up van de app Zetelwacht (voorheen Benoemingen CSB). Bevat persoonsgegevens: zorgvuldig bewaren.\n"
                                   "Terugzetten via Beheer > Back-up en herstel, of: python -m app.backup herstel <bestand> --ja\n")
     data = buf.getvalue()
     if wachtwoord:
@@ -205,7 +208,7 @@ def lees(data: bytes, wachtwoord: str = "") -> tuple[dict, bytes]:
             inhoud = z.read("benoemingen.sqlite")
     except (zipfile.BadZipFile, KeyError, ValueError):
         raise BackupFout("Dit is geen back-up van deze app.") from None
-    if manifest.get("app") != "Benoemingen CSB":
+    if manifest.get("app") not in APP_NAMEN:
         raise BackupFout("Dit is geen back-up van deze app.")
     if hashlib.sha256(inhoud).hexdigest() != manifest.get("database_sha256"):
         raise BackupFout("De back-up is beschadigd: de controlesom klopt niet.")
@@ -337,7 +340,7 @@ async def planner(interval: int = 60):
 # ------------------------------------------------------------------ opdrachtregel
 
 def _cli(argv=None):
-    a = argparse.ArgumentParser(prog="python -m app.backup", description="Back-up en herstel van Benoemingen CSB")
+    a = argparse.ArgumentParser(prog="python -m app.backup", description="Back-up en herstel van Zetelwacht")
     sub = a.add_subparsers(dest="opdracht", required=True)
     m = sub.add_parser("maak", help="back-up maken")
     m.add_argument("--map", help="map voor de back-up (standaard de back-upmap)")

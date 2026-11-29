@@ -177,6 +177,11 @@ _tok = re.search(r'name="token" value="([^"]+)"', h).group(1)
 h = b.post(f"/orgaan/{_og.group(1)}/inlezen", {"stap": "bevestig", "token": _tok})
 check("ingelezen" in (melding(h) or ("", ""))[1] and h.count('label gekozen') == 39, "PS-groep: 39 gekozen kandidaten")
 check("lijstengroep: kieskring 3 Veldhuizen" in h, "PS-groep: kieskring per lijst van de groep zichtbaar")
+# naam en favicon
+import urllib.request as _ur
+with _ur.urlopen(BASE + "/favicon.ico") as _r:
+    check(_r.status == 200 and _r.headers.get("Content-Type") == "image/x-icon", "favicon.ico bereikbaar")
+check("Zetel<span>wacht</span>" in b.get("/") and "favicon.svg" in b.get("/"), "naam Zetelwacht en favicon in de kop")
 
 # eerste vergadering en benoemingen na de uitslag
 m.post("/periode/1", {"actie": "data", "eerste_vergadering": "2026-03-26"})
