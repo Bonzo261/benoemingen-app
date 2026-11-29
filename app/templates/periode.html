@@ -1,5 +1,4 @@
-{% extends "base.html" %}{% block titel %}{{ p.verkiezing_naam }}<script src="{{ P }}/static/bulk.js" defer></script>
-{% endblock %}
+{% extends "base.html" %}{% block titel %}{{ p.verkiezing_naam }}{% endblock %}
 {% block inhoud %}
 <div class="kruimel"><a href="{{ P }}/">Overzicht</a> › {{ o.csb_naam }} › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a></div>
 <h1>{{ p.verkiezing_naam }}{% if p.status != 'actief' %} <span class="label">archief</span>{% endif %}</h1>
@@ -166,5 +165,5 @@
   {% endif %}
 </div>
 {% endif %}
-<script src="{{ P }}/static/bulk.js" defer></script>
+<script src="{{ P }}/static/bulk.js?v={{ sv("bulk.js") }}" defer></script>
 {% endblock %}

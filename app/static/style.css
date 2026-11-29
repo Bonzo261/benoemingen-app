@@ -21,7 +21,7 @@ header.top .merkteken .r{fill:var(--accent)}
 header.top .merknaam{font:600 21px/1 var(--display);letter-spacing:.2px}
 header.top .merknaam span{color:var(--accent)}
 header.top .merksub{font:400 12px/1.3 var(--body);color:var(--muted)}
-@media (max-width:640px){header.top .merksub{display:none}header.top .merkteken{grid-row:1}}
+@media (max-width:640px){header.top .merksub{font-size:11px}header.top .merknaam{font-size:19px}header.top .merkteken{width:50px;height:29px}}
 nav{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:14px}
 nav form{display:inline}
 main{max-width:1180px;margin:0 auto;padding:20px 24px 60px}

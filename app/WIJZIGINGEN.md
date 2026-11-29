@@ -23,6 +23,12 @@
 - Kieskringen met Romeinse cijfers (zoals Abacus ze voor Limburg schrijft, "II") worden als gewone nummers gelezen.
 - Schema 14: de tabel `lijst` wordt bij het bijwerken omgebouwd (hetzelfde lijstnummer mag nu per kieskring voorkomen).
 - Testset: fictieve provinciale staten van Oostmark (39 zetels, drie kieskringen, twee lijstengroepen) in `testdata/ps-groep/`.
+## 1.16.2 – 29-11-2026
+- **Na een update geen oude opmaak meer.** De links naar het stylesheet en de scripts krijgen een versiekenmerk (`?v=`), zodat de browser na een update de nieuwe versie ophaalt. Met een oude stylesheet uit de cache bleef het beeldmerk zwart en groot, ontbrak de rode zetel en was de ondertitel niet te onderscheiden van de naam.
+- Het beeldmerk in de kop heeft zijn kleuren en afmeting nu ook zonder stylesheet.
+- De ondertitel blijft ook op een telefoon zichtbaar (iets kleiner).
+- Op de pagina's Uitslag inlezen, Back-up en herstel en de zittingsperiode stond een script-regel in de paginatitel (zichtbaar in de tab); verwijderd.
+
 ## 1.16.1 – 29-11-2026
 - **Nieuwe naam: Zetelwacht**, met de ondertitel "Benoemingen en opvolging voor centrale stembureaus". Tot en met 1.16.0 heette de app Benoemingen CSB.
 - **Logo en favicon:** een halfrond van zetels, met één zetel in rood. In de kop van elke pagina (ook in donkere modus), als favicon (ico, svg met donkere variant), als icoon voor telefoons en in een webmanifest. Losse bestanden in `app/static/`: `logo.svg`, `merk.svg`, `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`.

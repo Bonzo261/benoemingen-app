@@ -1,5 +1,4 @@
-{% extends "base.html" %}{% block titel %}Back-up en herstel<script src="{{ P }}/static/extern.js"></script>
-{% endblock %}
+{% extends "base.html" %}{% block titel %}Back-up en herstel{% endblock %}
 {% block inhoud %}
 <div class="kruimel"><a href="{{ P }}/beheer">Beheer</a></div>
 <h1>Back-up en herstel</h1>
@@ -137,5 +136,5 @@
 </div>
 <h2>Logboek</h2>
 <div class="paneel tabel"><table>{% for l in log %}<tr><td>{{ l.op[:16] }}</td><td>{{ l.gebruikersnaam or 'systeem' }}</td><td>{{ l.actie }}</td></tr>{% else %}<tr><td class="dim">Nog niets.</td></tr>{% endfor %}</table></div>
-<script src="{{ P }}/static/extern.js"></script>
+<script src="{{ P }}/static/extern.js?v={{ sv("extern.js") }}"></script>
 {% endblock %}

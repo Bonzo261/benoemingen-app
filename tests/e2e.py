@@ -182,6 +182,10 @@ import urllib.request as _ur
 with _ur.urlopen(BASE + "/favicon.ico") as _r:
     check(_r.status == 200 and _r.headers.get("Content-Type") == "image/x-icon", "favicon.ico bereikbaar")
 check("Zetel<span>wacht</span>" in b.get("/") and "favicon.svg" in b.get("/"), "naam Zetelwacht en favicon in de kop")
+_h = b.get("/")
+check(re.search(r'style\.css\?v=[0-9a-f]{10}"', _h) is not None, "stylesheet met versie in de link (geen oude cache)")
+check('fill="#c4122f"' in _h, "rode zetel ook zonder stylesheet")
+check("<script" not in re.search(r"<title>(.*?)</title>", b.get(f"/periode/1"), re.S).group(1), "geen script in de paginatitel")
 
 # eerste vergadering en benoemingen na de uitslag
 m.post("/periode/1", {"actie": "data", "eerste_vergadering": "2026-03-26"})

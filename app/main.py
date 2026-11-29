@@ -69,6 +69,19 @@ templates.env.globals["onverenigbaar"] = register.onverenigbaar
 templates.env.globals["onverenigbaar_melding"] = register.onverenigbaar_melding
 templates.env.globals["orgaanwet"] = register.orgaanwet
 templates.env.globals["llabel"] = lambda l, p=None: register.lijst_label(l, register.kieskring_namen(p) if p else {})
+
+
+def _statische_versies() -> dict:
+    """Korte hash per statisch bestand, voor ?v= in de links: na een update haalt de browser het nieuwe bestand op
+    in plaats van een oude versie uit de cache."""
+    import hashlib
+    map_ = os.path.join(HIER, "static")
+    return {n: hashlib.sha256(open(os.path.join(map_, n), "rb").read()).hexdigest()[:10]
+            for n in os.listdir(map_) if os.path.isfile(os.path.join(map_, n))}
+
+
+_SV = _statische_versies()
+templates.env.globals["sv"] = lambda naam: _SV.get(naam, "")
 templates.env.globals["SJABLONEN"] = documenten.SJABLONEN
 templates.env.globals["vandaag"] = lambda: date.today().isoformat()
 
