@@ -1,5 +1,4 @@
-{% extends "base.html" %}{% block titel %}Uitslag inlezen<script src="{{ P }}/static/inlezen.js" defer></script>
-{% endblock %}
+{% extends "base.html" %}{% block titel %}Uitslag inlezen{% endblock %}
 {% block inhoud %}
 <div class="kruimel"><a href="{{ P }}/">Overzicht</a> › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a></div>
 <h1>Uitslag inlezen</h1>
@@ -82,5 +81,5 @@
 {% endif %}
 <p><a href="{{ P }}/orgaan/{{ o.id }}/inlezen">Opnieuw beginnen</a></p>
 {% endif %}
-<script src="{{ P }}/static/inlezen.js" defer></script>
+<script src="{{ P }}/static/inlezen.js?v={{ sv("inlezen.js") }}" defer></script>
 {% endblock %}
