@@ -8,8 +8,8 @@
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <label>Gebruikersnaam <input type="text" name="gebruikersnaam" required autocomplete="username"></label>
   <label>Naam <input type="text" name="naam"></label>
-  <label>Wachtwoord (minstens 12 tekens) <input type="password" name="wachtwoord" required autocomplete="new-password"></label>
-  <label>Wachtwoord nogmaals <input type="password" name="wachtwoord2" required autocomplete="new-password"></label>
+  <label>Wachtwoord (minstens 12 tekens) <input type="password" name="wachtwoord" required minlength="12" autocomplete="new-password"></label>
+  <label>Wachtwoord nogmaals <input type="password" name="wachtwoord2" required minlength="12" autocomplete="new-password"></label>
   <button class="primair" type="submit">Account maken</button>
 </form>
 </div>
