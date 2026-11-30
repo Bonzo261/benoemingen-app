@@ -379,9 +379,9 @@ async def beheer(request: Request):
                 if not naam:
                     fout = "Vul een gebruikersnaam in."
                 if fout:
-                    raise register.RegisterFout(fout)
+                    raise register.RegisterFout(f"Gebruiker {naam or ''} is niet toegevoegd. {fout}".replace("  ", " "))
                 if con.execute("SELECT 1 FROM gebruiker WHERE gebruikersnaam=?", (naam,)).fetchone():
-                    raise register.RegisterFout("Deze gebruikersnaam bestaat al.")
+                    raise register.RegisterFout(f"Gebruiker {naam} is niet toegevoegd: deze gebruikersnaam bestaat al.")
                 con.execute("INSERT INTO gebruiker (gebruikersnaam, naam, wachtwoord, is_appbeheerder, aangemaakt) VALUES (?,?,?,?,?)",
                             (naam, str(f.get("naam") or naam), auth.hash_wachtwoord(str(f["wachtwoord"])),
                              1 if f.get("is_appbeheerder") else 0, db.nu()))

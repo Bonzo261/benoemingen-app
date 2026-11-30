@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.16.3 – 30-11-2026
+- **Wachtwoorden:** de formulieren voor een nieuwe gebruiker, een nieuw wachtwoord, het eerste gebruik en een versleutelde back-up controleren de lengte (minstens 12 tekens) al in de browser, voordat het formulier wordt verstuurd. Eerder werd een te kort wachtwoord pas na het versturen geweigerd; het formulier klapte dan dicht en de melding bovenaan was makkelijk te missen.
+- Bij *Gebruiker toevoegen* vult de browser de gebruikersnaam niet meer zelf in met de eigen inloggegevens.
+- De melding bij een geweigerde nieuwe gebruiker noemt nu de gebruikersnaam ("Gebruiker jan is niet toegevoegd …").
+
 ## 1.16.2 – 29-11-2026
 - **Na een update geen oude opmaak meer.** De links naar het stylesheet en de scripts krijgen een versiekenmerk (`?v=`), zodat de browser na een update de nieuwe versie ophaalt. Met een oude stylesheet uit de cache bleef het beeldmerk zwart en groot, ontbrak de rode zetel en was de ondertitel niet te onderscheiden van de naam.
 - Het beeldmerk in de kop heeft zijn kleuren en afmeting nu ook zonder stylesheet.

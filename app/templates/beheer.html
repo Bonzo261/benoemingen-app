@@ -67,15 +67,15 @@
     <tr><td>{{ u.gebruikersnaam }}{% if u.is_appbeheerder %} <span class="label">appbeheerder</span>{% endif %}{% if not u.actief %} <span class="label vertrokken">uit</span>{% endif %}</td>
     <td>{{ u.naam }}</td>
     <td><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="actief"><input type="hidden" name="gebruiker_id" value="{{ u.id }}"><button class="klein" type="submit">{{ 'Uitzetten' if u.actief else 'Aanzetten' }}</button></form>
-    <details><summary class="hint">Nieuw wachtwoord</summary><form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="reset"><input type="hidden" name="gebruiker_id" value="{{ u.id }}"><input type="password" name="wachtwoord" autocomplete="new-password" placeholder="minstens 12 tekens"><button class="klein" type="submit">Instellen</button></form></details></td></tr>
+    <details><summary class="hint">Nieuw wachtwoord</summary><form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="reset"><input type="hidden" name="gebruiker_id" value="{{ u.id }}"><input type="password" name="wachtwoord" required minlength="12" autocomplete="new-password" placeholder="minstens 12 tekens"><button class="klein" type="submit">Instellen</button></form></details></td></tr>
   {% endfor %}
   </table>
   <details><summary>Gebruiker toevoegen</summary>
     <form method="post" class="stack">
       <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="gebruiker">
-      <label>Gebruikersnaam <input type="text" name="gebruikersnaam" required></label>
-      <label>Naam <input type="text" name="naam"></label>
-      <label>Wachtwoord (minstens 12 tekens) <input type="password" name="wachtwoord" required autocomplete="new-password"></label>
+      <label>Gebruikersnaam <input type="text" name="gebruikersnaam" required autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <label>Naam <input type="text" name="naam" autocomplete="off"></label>
+      <label>Wachtwoord (minstens 12 tekens) <input type="password" name="wachtwoord" required minlength="12" autocomplete="new-password"></label>
       <label class="vink"><input type="checkbox" name="is_appbeheerder" value="1"> Applicatiebeheerder (mag alles)</label>
       <button class="primair" type="submit">Gebruiker toevoegen</button>
     </form>

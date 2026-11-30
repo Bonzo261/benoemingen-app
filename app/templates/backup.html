@@ -7,7 +7,7 @@
 <div>
   <h2>Nu een back-up maken</h2>
   <form method="post" class="paneel stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="maken">
-    <label>Wachtwoord (niet verplicht, minstens 12 tekens) <input type="password" name="wachtwoord" autocomplete="new-password"></label>
+    <label>Wachtwoord (niet verplicht, minstens 12 tekens) <input type="password" name="wachtwoord" minlength="12" autocomplete="new-password"></label>
     <p class="hint">Met een wachtwoord wordt de back-up versleuteld (AES-256). Zonder het wachtwoord is hij niet terug te zetten: bewaar het goed.</p>
     <button class="primair" type="submit">Back-up maken</button>
   </form>
