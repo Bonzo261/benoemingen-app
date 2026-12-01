@@ -131,6 +131,11 @@ def voor_plannen(con, o, vandaag: date) -> list[dict]:
 
 def voor_beheer(con, vandaag: date) -> list[dict]:
     uit = []
+    from . import logboek
+    n = logboek.mislukt_recent(con)
+    if n >= logboek.WAARSCHUW_MISLUKT_24U:
+        _m(uit, "beheer", f"{n} mislukte of geblokkeerde inlogpogingen in de afgelopen 24 uur.",
+           "/beheer/logboek?soort=inloggen&q=mislukt", "", "", "inloggen")
     b = backup.instellingen(con)
     if b.get("laatste_fout"):
         _m(uit, "beheer", f"De laatste automatische back-up is mislukt ({b['laatste_fout']}).", "/beheer/backup", "", "", "backup")

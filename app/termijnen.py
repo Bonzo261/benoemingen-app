@@ -205,7 +205,7 @@ def vergelijk(pagina: str) -> dict:
 
 def haal_pagina(url: str | None = None, timeout: int = 15) -> str:
     url = url or os.environ.get("BENOEMINGEN_FEESTDAGEN_URL", BRON_URL)
-    req = urllib.request.Request(url, headers={"User-Agent": "BenoemingenCSB/termijnen-controle"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Zetelwacht/termijnen-controle"})
     with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (vaste https-bron)
         return r.read(2_000_000).decode("utf-8", "replace")
 
@@ -219,8 +219,13 @@ def controleer_online(con, ophalen=None) -> dict:
     except Exception as e:  # noqa: BLE001 — netwerkfouten mogen de app nooit hinderen
         uitkomst = {"status": "fout", "tekst": f"De online controle is niet gelukt ({type(e).__name__}). De app rekent "
                     "gewoon met de eigen lijst.", "namen": [], "nieuw": [], "weg": []}
+        import logging
+        logging.getLogger("zetelwacht.feestdagen").warning("online controle feestdagen mislukt: %s", e)
     uitkomst["op"] = nu
     uitkomst["bron"] = os.environ.get("BENOEMINGEN_FEESTDAGEN_URL", BRON_URL)
+    if uitkomst["status"] != "fout":
+        import logging
+        logging.getLogger("zetelwacht.feestdagen").info("online controle feestdagen: %s", uitkomst["status"])
     with db.transactie(con):
         db.zet_instelling(con, "feestdagen_controle", json.dumps(uitkomst, ensure_ascii=False))
         if uitkomst["status"] != "gelijk":
@@ -271,5 +276,6 @@ async def planner(interval: int = 3600):
         try:
             await asyncio.to_thread(ronde)
         except Exception as e:  # noqa: BLE001
-            print(f"[feestdagen] planner: {e}", file=sys.stderr)
+            import logging
+            logging.getLogger("zetelwacht.feestdagen").exception("planner feestdagen: %s", e)
         await asyncio.sleep(interval)

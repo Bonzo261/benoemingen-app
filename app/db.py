@@ -353,6 +353,8 @@ CREATE TABLE IF NOT EXISTS logboek (
   details TEXT NOT NULL DEFAULT '',
   op TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS logboek_op ON logboek(op);
+CREATE INDEX IF NOT EXISTS logboek_periode ON logboek(periode_id);
 """
 
 
@@ -447,6 +449,12 @@ def transactie(con: sqlite3.Connection):
 
 
 def log(con, gebruiker_id, periode_id, actie, details=""):
+    """Regel in het logboek. In de technische log komt alleen de actie, zonder details (geen persoonsgegevens)."""
+    import logging
+    logging.getLogger("zetelwacht").log(
+        logging.WARNING if actie in ("inloggen mislukt", "inloggen geblokkeerd") else logging.INFO,
+        "logboek: %s (gebruiker %s%s)", actie, gebruiker_id if gebruiker_id is not None else "-",
+        f", periode {periode_id}" if periode_id is not None else "")
     if not isinstance(details, str):
         details = json.dumps(details, ensure_ascii=False)
     con.execute("INSERT INTO logboek (gebruiker_id, periode_id, actie, details, op) VALUES (?,?,?,?,?)",

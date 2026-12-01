@@ -25,6 +25,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
 
+from . import logboek as logmod
 from . import aanduidingen, auth, backup, brieven, db, deelname, documenten, eml, extern, opmaak, register, sjablonen, meldingen, overzicht, termijnen, versie, voorbeeld, wordbrief
 
 HIER = os.path.dirname(__file__)
@@ -268,16 +269,20 @@ async def inloggen(request: Request):
             pogingen = [t for t in _mislukt.get(naam, []) if t > time.time() - 900]
             if len(pogingen) >= 5:
                 fout = "Te veel mislukte pogingen. Probeer het over een kwartier opnieuw."
+                db.log(con, None, None, "inloggen geblokkeerd", {"gebruikersnaam": naam[:80], "ip": logmod.ip(request)})
             else:
                 g = con.execute("SELECT * FROM gebruiker WHERE gebruikersnaam=? AND actief=1", (naam,)).fetchone()
                 if g and auth.controleer_wachtwoord(str(f.get("wachtwoord", "")), g["wachtwoord"]):
                     _mislukt.pop(naam, None)
                     request.session.clear()
                     request.session["uid"] = g["id"]
-                    db.log(con, g["id"], None, "ingelogd")
+                    db.log(con, g["id"], None, "ingelogd", {"ip": logmod.ip(request)})
                     naar = str(f.get("naar") or "/")
                     return RedirectResponse(u(naar if naar.startswith("/") and not naar.startswith("//") else "/"), status_code=303)
                 _mislukt[naam] = pogingen + [time.time()]
+                db.log(con, g["id"] if g else None, None, "inloggen mislukt",
+                       {"gebruikersnaam": naam[:80], "ip": logmod.ip(request),
+                        "reden": "wachtwoord" if g else "onbekende of uitgeschakelde gebruikersnaam"})
                 time.sleep(0.5)
                 fout = "Gebruikersnaam of wachtwoord klopt niet."
         return templates.TemplateResponse(request, "inloggen.html", {"csrf": csrf_token(request), "fout": fout,
@@ -288,6 +293,13 @@ async def inloggen(request: Request):
 
 async def uitloggen(request: Request):
     await formulier(request)
+    uid = request.session.get("uid")
+    if uid:
+        con = get_con()
+        try:
+            db.log(con, uid, None, "uitgelogd", {"ip": logmod.ip(request)})
+        finally:
+            con.close()
     request.session.clear()
     return RedirectResponse(u("/inloggen"), status_code=303)
 
@@ -1746,6 +1758,61 @@ async def sjabloon_download(request: Request):
 
 
 @met_login
+async def logboek_beheer(request: Request):
+    """Algemeen logboek van de hele installatie, alleen voor de applicatiebeheerder."""
+    con, g = request.state.con, request.state.g
+    vereis_appbeheerder(request)
+    if request.method == "POST":
+        f = await formulier(request)
+        if f.get("actie") == "bewaren":
+            try:
+                inlog, alg = int(f.get("inlog") or 0), int(f.get("algemeen") or 0)
+            except ValueError:
+                raise register.RegisterFout("Vul de bewaartermijn in hele maanden in (0 = altijd bewaren).")
+            if inlog < 0 or alg < 0 or inlog > 240 or alg > 240:
+                raise register.RegisterFout("Kies een bewaartermijn tussen 0 en 240 maanden (0 = altijd bewaren).")
+            with db.transactie(con):
+                db.zet_instelling(con, "log_inlog_maanden", inlog)
+                db.zet_instelling(con, "log_algemeen_maanden", alg)
+                db.log(con, g["id"], None, "bewaartermijn logboek gewijzigd", {"inlog_maanden": inlog, "overig_maanden": alg})
+            return terug("/beheer/logboek", request, "Bewaartermijn opgeslagen.")
+        if f.get("actie") == "opruimen":
+            weg = logmod.opruimen(con)
+            return terug("/beheer/logboek", request,
+                         f"Opgeruimd: {weg['inlog']} regels over inloggen en {weg['algemeen']} overige regels.")
+        raise HTTPException(400)
+    q = request.query_params
+    filt = {k: q.get(k, "").strip() for k in ("soort", "periode_id", "gebruiker_id", "q", "van", "tot")}
+    for k in ("van", "tot"):
+        try:
+            if filt[k]:
+                date.fromisoformat(filt[k])
+        except ValueError:
+            filt[k] = ""
+    for k in ("periode_id", "gebruiker_id"):
+        if not filt[k].isdigit():
+            filt[k] = ""
+    if filt["soort"] not in logmod.SOORTEN:
+        filt["soort"] = ""
+    if q.get("vorm") == "csv":
+        db.log(con, g["id"], None, "logboek gedownload", {k: v for k, v in filt.items() if v})
+        return Response(logmod.csv_export(con, filt), media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="logboek_{date.today():%Y%m%d}.csv"'})
+    try:
+        pagina = max(int(q.get("pagina", "1")), 1)
+    except ValueError:
+        pagina = 1
+    regels, totaal = logmod.zoek(con, filt, pagina)
+    from urllib.parse import urlencode
+    return render(request, "logboek_beheer.html", con, regels=regels, totaal=totaal, pagina=pagina,
+                  paginas=max((totaal + logmod.PER_PAGINA - 1) // logmod.PER_PAGINA, 1), filt=filt,
+                  qs=urlencode({k: v for k, v in filt.items() if v}), SOORTEN=logmod.SOORTEN,
+                  gebruikers=con.execute("SELECT id, gebruikersnaam FROM gebruiker ORDER BY gebruikersnaam").fetchall(),
+                  perioden=con.execute("SELECT id, verkiezing_id FROM periode ORDER BY id DESC").fetchall(),
+                  bewaar=logmod.bewaartermijnen(con), mislukt=logmod.mislukt_recent(con))
+
+
+@met_login
 async def logboek(request: Request):
     con = request.state.con
     pid = int(request.path_params["id"])
@@ -1753,6 +1820,31 @@ async def logboek(request: Request):
     regels = con.execute("SELECT l.*, g.gebruikersnaam FROM logboek l LEFT JOIN gebruiker g ON g.id=l.gebruiker_id "
                          "WHERE l.periode_id=? ORDER BY l.id DESC", (pid,)).fetchall()
     return render(request, "logboek.html", con, p=p, o=o, regels=regels)
+
+
+async def onverwachte_fout(request: Request, exc: Exception):
+    """Onverwachte fout: volledige traceback in de technische log, met een kenmerk dat ook op het scherm staat."""
+    kenmerk = secrets.token_hex(4)
+    try:
+        uid = request.session.get("uid")
+    except Exception:  # noqa: BLE001
+        uid = None
+    logmod.log.error("onverwachte fout %s bij %s %s (gebruiker %s)", kenmerk, request.method, request.url.path,
+                     uid if uid else "-", exc_info=exc)
+    try:
+        con = get_con()
+        try:
+            db.log(con, uid, None, "onverwachte fout", {"kenmerk": kenmerk, "pad": request.url.path, "fout": type(exc).__name__})
+        finally:
+            con.close()
+    except Exception:  # noqa: BLE001
+        pass
+    from starlette.responses import HTMLResponse
+    return HTMLResponse(
+        "<!doctype html><meta charset=utf-8><title>Fout · Zetelwacht</title>"
+        "<p style='font-family:sans-serif;max-width:40em;margin:3em auto'>Er ging iets mis in Zetelwacht. "
+        f"De fout is vastgelegd met kenmerk <b>{kenmerk}</b>; geef dat door aan de beheerder. "
+        f"<a href='{u('/')}'>Terug naar het overzicht</a></p>", status_code=500)
 
 
 async def fout(request: Request, exc: HTTPException):
@@ -1813,6 +1905,7 @@ def ruim_uploads_op(max_uur=24):
 
 
 def maak_app():
+    logmod.stel_in()
     con = db.connect()
     db.init(con)
     con.close()
@@ -1862,6 +1955,7 @@ def maak_app():
         Route("/sjablonen/download", sjabloon_download),
         Route("/sjablonen/brief", sjabloon_brief_upload, methods=["POST"]),
         Route("/beheer/feestdagen", feestdagen_pagina, methods=["GET", "POST"]),
+        Route("/beheer/logboek", logboek_beheer, methods=["GET", "POST"]),
         Route("/sjablonen/brief/{id:int}", sjabloon_brief, methods=["GET", "POST"]),
         Route("/sjablonen/{naam:str}.docx", sjabloon_download),
         Mount("/static", StaticFiles(directory=os.path.join(HIER, "static")), name="static"),
@@ -1874,13 +1968,18 @@ def maak_app():
             taken.append(asyncio.create_task(backup.planner()))
         if termijnen.online_aan():
             taken.append(asyncio.create_task(termijnen.planner()))
+        taken.append(asyncio.create_task(logmod.planner()))
+        logmod.log.info("Zetelwacht %s gestart (data %s, submap %s, https %s, back-upplanner %s, feestdagen online %s)",
+                        versie.VERSIE, os.path.dirname(db.DB_PATH), PREFIX or "-", "aan" if HTTPS_AAN else "uit",
+                        "aan" if os.environ.get("BENOEMINGEN_BACKUP_PLANNER", "1") != "0" else "uit",
+                        "aan" if termijnen.online_aan() else "uit")
         try:
             yield
         finally:
             for t in taken:
                 t.cancel()
 
-    return Starlette(routes=routes, exception_handlers={HTTPException: fout}, lifespan=levensloop,
+    return Starlette(routes=routes, exception_handlers={HTTPException: fout, Exception: onverwachte_fout}, lifespan=levensloop,
                      middleware=[Middleware(Submap, prefix=PREFIX), Middleware(Beveiligingskoppen),
                                  Middleware(SessionMiddleware, secret_key=secret_key(), session_cookie="benoemingen",
                                             path=PREFIX or "/", max_age=8 * 3600, same_site="strict", https_only=secure)])

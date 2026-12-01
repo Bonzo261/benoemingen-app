@@ -262,6 +262,10 @@ def na_automatische_backup(con, pad: str, nu: datetime):
         ruim_op(con, int(db.instelling(con, "backup_bewaren", backup.STANDAARD["backup_bewaren"])))
         db.zet_instelling(con, "extern_laatste", nu.isoformat(timespec="seconds"))
         db.zet_instelling(con, "extern_laatste_fout", "")
+        import logging
+        logging.getLogger("zetelwacht.backup").info("kopie naar externe opslag gemaakt: %s", os.path.basename(pad))
     except Exception as e:  # noqa: BLE001
+        import logging
+        logging.getLogger("zetelwacht.backup").error("kopie naar externe opslag mislukt: %s", e)
         db.zet_instelling(con, "extern_laatste_fout", f"{nu:%d-%m-%Y %H:%M}: {e}")
         db.log(con, None, None, "back-up naar externe opslag mislukt", {"fout": str(e)})
