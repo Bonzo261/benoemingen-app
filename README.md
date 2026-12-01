@@ -24,7 +24,7 @@ De app is een hulpmiddel. Het CSB blijft verantwoordelijk: controleer elke benoe
   - kennisgeving aan de benoemde, met antwoordformulier;
   - geloofsbrief aan het orgaan;
   - besluiten W 1-1, W 1-2 en W 1-3.
-- **Logboek** per zittingsperiode.
+- **Logboek** per zittingsperiode, en een algemeen logboek voor de applicatiebeheerder (zie *Logging*).
 
 **Fase 2 (tijdelijke vervanging):**
 - Tijdelijk ontslag wegens zwangerschap en bevalling of ziekte vastleggen (X 10, X 11). Het duurt 16 weken, kan hoogstens 3 keer per zittingsperiode, en bij zwangerschap gaat het in tussen 6 en 4 weken voor de vermoedelijke bevallingsdatum.
@@ -176,6 +176,7 @@ Instellingen via omgevingsvariabelen:
 | `BENOEMINGEN_BACKUP_WACHTWOORD` | Wachtwoord waarmee automatische back-ups worden versleuteld. |
 | `BENOEMINGEN_BACKUP_PLANNER` | `0` zet de automatische back-up in de app uit (bijvoorbeeld als u alleen met cron werkt). |
 | `BENOEMINGEN_FEESTDAGEN_ONLINE` | `0` zet de online controle van de feestdagen uit (bijvoorbeeld zonder internet). |
+| `BENOEMINGEN_LOGNIVEAU` | Niveau van de technische log: `DEBUG`, `INFO` (standaard), `WARNING` of `ERROR`. |
 | `BENOEMINGEN_FEESTDAGEN_URL` | Andere bron voor de online controle (standaard de pagina van de Rijksoverheid). |
 
 Vanaf de opdrachtregel, ook als de app niet meer werkt:
@@ -206,9 +207,19 @@ Onder **Externe opslag** op dezelfde pagina stelt u een tweede plek in, buiten d
 
 Een back-up bevat persoonsgegevens. Bewaar hem net zo zorgvuldig als de app zelf. Gegevens van een vernietigde zittingsperiode blijven in oudere back-ups staan tot die zijn opgeruimd.
 
+## Logging
+
+**Logboek (in de app).** Elke actie komt in het logboek in de database: wie, wanneer, wat en met welke details.
+- Per zittingsperiode: link *Logboek* op de periodepagina.
+- Alles samen: **Beheer → Logboek** (alleen de applicatiebeheerder). Filteren op soort (inloggen, beheer, zittingsperioden), zittingsperiode, gebruiker, datum en tekst; downloaden als CSV.
+- Inloggen, uitloggen, mislukte en geblokkeerde inlogpogingen staan erin, met het IP-adres. Bij 10 of meer mislukte pogingen in 24 uur verschijnt een melding op het dashboard.
+- **Bewaartermijn:** regels over inloggen worden standaard na 12 maanden opgeruimd, overige regels zonder zittingsperiode standaard nooit (in te stellen op dezelfde pagina; 0 = altijd bewaren). Regels van een zittingsperiode blijven staan tot de periode wordt vernietigd. Het opruimen gebeurt elke dag vanzelf.
+
+**Technische log (de containerlog).** Naar stderr: te zien met `docker logs zetelwacht`, in Plesk bij de container onder *Logs*, in ZimaOS bij de app, of met `journalctl` bij systemd. Daarin staan het opstarten (versie en instellingen), back-ups, externe opslag, de feestdagencontrole, een korte regel per logboekactie en onverwachte fouten met de volledige foutmelding. Bij een onverwachte fout toont de app een kenmerk; zoek dat kenmerk op in de technische log. De technische log bevat geen persoonsgegevens: alleen de actie en de nummers van gebruiker en zittingsperiode. Het IP-adres en de details staan alleen in het logboek in de app.
+
 ## Versies
 
-De app heeft een versienummer (`app/versie.py`) en een overzicht van de wijzigingen (`app/WIJZIGINGEN.md`), te zien via de link onderaan elke pagina. Daar staat ook de korte commit-hash en de bouwdatum.
+De app heeft een versienummer (`app/versie.py`) en een overzicht van de wijzigingen ([`app/WIJZIGINGEN.md`](app/WIJZIGINGEN.md), ook via [`CHANGELOG.md`](CHANGELOG.md)), te zien via de link onderaan elke pagina. Daar staat ook de korte commit-hash en de bouwdatum.
 
 Een nieuwe versie uitbrengen: verhoog het nummer en vul de wijzigingen aan in dezelfde pull request. Zet na het mergen een tag op main (`git tag v1.7.0 && git push origin v1.7.0`); de workflow publiceert het image dan ook als `bonzo261/benoemingen-app:1.7.0`. Zo kunt u in Plesk een vaste versie kiezen in plaats van `latest`.
 

@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% block titel %}Logboek{% endblock %}
+{% block inhoud %}
+<div class="kruimel"><a href="{{ P }}/">Overzicht</a> › <a href="{{ P }}/beheer">Beheer</a></div>
+<h1>Logboek</h1>
+<p class="hint">Alles wat in deze installatie is gedaan: inloggen en uitloggen (ook mislukte pogingen, met IP-adres), gebruikers,
+rechten, CSB's en organen, back-ups, en alle acties binnen de zittingsperioden. Fouten en achtergrondtaken staan ook in de
+technische log van de container (zonder persoonsgegevens).</p>
+{% if mislukt %}<div class="melding {{ 'let_op' if mislukt >= 10 else 'info' }}">In de afgelopen 24 uur {{ mislukt }} mislukte of geblokkeerde inlogpoging{{ 'en' if mislukt != 1 }}. <a href="{{ P }}/beheer/logboek?soort=inloggen&amp;q=mislukt">Bekijken</a></div>{% endif %}
+
+<form method="get" class="paneel regel filters">
+  <label>Soort <select name="soort">{% for k, v in SOORTEN.items() %}<option value="{{ k }}"{% if filt.soort == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+  <label>Zittingsperiode <select name="periode_id"><option value="">alle</option>{% for p in perioden %}<option value="{{ p.id }}"{% if filt.periode_id == p.id|string %} selected{% endif %}>{{ p.verkiezing_id }}</option>{% endfor %}</select></label>
+  <label>Gebruiker <select name="gebruiker_id"><option value="">iedereen</option>{% for u in gebruikers %}<option value="{{ u.id }}"{% if filt.gebruiker_id == u.id|string %} selected{% endif %}>{{ u.gebruikersnaam }}</option>{% endfor %}</select></label>
+  <label>Van <input type="date" name="van" value="{{ filt.van }}"></label>
+  <label>Tot en met <input type="date" name="tot" value="{{ filt.tot }}"></label>
+  <label>Zoeken <input type="search" name="q" value="{{ filt.q }}" placeholder="actie of details"></label>
+  <button type="submit">Filteren</button>
+  {% if qs %}<a class="knop" href="{{ P }}/beheer/logboek">Wissen</a>{% endif %}
+  <a class="knop" href="{{ P }}/beheer/logboek?{{ qs }}{{ '&' if qs }}vorm=csv">Download als CSV</a>
+</form>
+
+<p class="dim">{{ totaal }} regel{{ 's' if totaal != 1 }}{% if paginas > 1 %} · pagina {{ pagina }} van {{ paginas }}{% endif %}</p>
+<div class="paneel tabel"><table><tr><th>Wanneer</th><th>Wie</th><th>Zittingsperiode</th><th>Wat</th><th>Details</th></tr>
+{% for r in regels %}<tr{% if r.actie in ("inloggen mislukt", "inloggen geblokkeerd", "onverwachte fout") %} class="opvallend"{% endif %}>
+  <td class="dim nowrap">{{ r.op }}</td><td>{{ r.gebruikersnaam or '–' }}</td>
+  <td>{% if r.periode_id %}<a href="{{ P }}/periode/{{ r.periode_id }}">{{ r.verkiezing_id or r.periode_id }}</a>{% endif %}</td>
+  <td>{{ r.actie }}</td><td class="mono">{{ r.details }}</td></tr>
+{% else %}<tr><td colspan="5" class="dim">Geen regels gevonden.</td></tr>{% endfor %}</table></div>
+{% if paginas > 1 %}<p>{% if pagina > 1 %}<a class="knop" href="{{ P }}/beheer/logboek?{{ qs }}{{ '&' if qs }}pagina={{ pagina - 1 }}">Nieuwer</a>{% endif %}
+{% if pagina < paginas %}<a class="knop" href="{{ P }}/beheer/logboek?{{ qs }}{{ '&' if qs }}pagina={{ pagina + 1 }}">Ouder</a>{% endif %}</p>{% endif %}
+
+<h2>Bewaartermijn</h2>
+<div class="paneel">
+  <p class="hint">Regels van een zittingsperiode blijven bewaard zolang de periode bestaat; bij vernietigen van de periode gaan ze mee.
+  Voor de overige regels kunt u een bewaartermijn kiezen. 0 = altijd bewaren. Opruimen gebeurt elke dag vanzelf.</p>
+  <form method="post" class="regel">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="bewaren">
+    <label>Inloggen en uitloggen (maanden) <input class="smal" type="number" min="0" max="240" name="inlog" value="{{ bewaar.inlog }}"></label>
+    <label>Overige regels zonder zittingsperiode (maanden) <input class="smal" type="number" min="0" max="240" name="algemeen" value="{{ bewaar.algemeen }}"></label>
+    <button type="submit">Opslaan</button>
+  </form>
+  <form method="post" class="regel">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="opruimen">
+    <button type="submit">Nu opruimen</button>{% if bewaar.laatst %} <span class="dim">Laatst opgeruimd: {{ bewaar.laatst }}</span>{% endif %}
+  </form>
+</div>
+{% endblock %}

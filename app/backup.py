@@ -31,6 +31,9 @@ import zipfile
 from datetime import datetime, timedelta
 
 from . import db, versie
+import logging
+
+log = logging.getLogger("zetelwacht.backup")
 
 APP_NAAM = "Zetelwacht"
 APP_NAMEN = ("Zetelwacht", "Benoemingen CSB")   # tot en met 1.16.0 heette de app Benoemingen CSB
@@ -312,11 +315,12 @@ def automatisch(con, nu: datetime | None = None) -> str | None:
         from . import extern  # hier, om een kringverwijzing te voorkomen
 
         extern.na_automatische_backup(con, pad, nu)
+        log.info("automatische back-up gemaakt: %s", os.path.basename(pad))
         return pad
     except Exception as e:  # noqa: BLE001 - de planner mag niet stoppen
         db.zet_instelling(con, "backup_laatste", nu.isoformat(timespec="seconds"))
         db.zet_instelling(con, "backup_laatste_fout", f"{nu:%d-%m-%Y %H:%M}: {e}")
-        print(f"[back-up] mislukt: {e}", file=sys.stderr)
+        log.error("automatische back-up mislukt: %s", e, exc_info=True)
         return None
 
 
@@ -333,7 +337,7 @@ async def planner(interval: int = 60):
         try:
             await asyncio.to_thread(ronde)
         except Exception as e:  # noqa: BLE001
-            print(f"[back-up] planner: {e}", file=sys.stderr)
+            log.exception("planner back-up: %s", e)
         await asyncio.sleep(interval)
 
 
