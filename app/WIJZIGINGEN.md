@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.17.0 – 01-12-2026
+- **Algemeen logboek** (Beheer → Logboek, alleen de applicatiebeheerder): alle acties van de hele installatie op één plek, ook die zonder zittingsperiode (gebruikers, rechten, CSB's, organen, back-ups). Filteren op soort, zittingsperiode, gebruiker, datum en tekst; 200 regels per pagina; downloaden als CSV.
+- **Inlogpogingen:** ook mislukte en geblokkeerde inlogpogingen en uitloggen worden vastgelegd, met het IP-adres (achter een proxy het adres uit X-Forwarded-For). Bij 10 of meer mislukte pogingen in 24 uur een melding op het dashboard.
+- **Technische log** naar de containerlog: opstarten met versie en instellingen, back-ups en externe opslag, de feestdagencontrole, een korte regel per logboekactie (zonder details of persoonsgegevens) en onverwachte fouten met de volledige foutmelding. Bij een onverwachte fout toont de app een kenmerk dat ook in de log staat. Niveau via `BENOEMINGEN_LOGNIVEAU`.
+- **Bewaartermijn:** regels over inloggen standaard 12 maanden, overige regels zonder zittingsperiode standaard altijd (instelbaar; 0 = altijd). Elke dag automatisch opgeruimd, of met *Nu opruimen*. Regels van een zittingsperiode blijven staan tot de periode wordt vernietigd.
+
 ## 1.16.3 – 30-11-2026
 - **Wachtwoorden:** de formulieren voor een nieuwe gebruiker, een nieuw wachtwoord, het eerste gebruik en een versleutelde back-up controleren de lengte (minstens 12 tekens) al in de browser, voordat het formulier wordt verstuurd. Eerder werd een te kort wachtwoord pas na het versturen geweigerd; het formulier klapte dan dicht en de melding bovenaan was makkelijk te missen.
 - Bij *Gebruiker toevoegen* vult de browser de gebruikersnaam niet meer zelf in met de eigen inloggegevens.
