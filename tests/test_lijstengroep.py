@@ -51,7 +51,7 @@ def test_p18_op_beide_lijsten_gekozen():
     assert r.zetels == {"a": 3, "b": 1}
     assert namen(r, "a") == [1, 2, 3]
     assert namen(r, "b") == [3]        # "twee" telt op a (meer stemmen), b3 schuift door
-    assert any("P 18" in t for _, t in r.meldingen)
+    assert r.p18 == [("twee", "a", ["b"])]
 
 
 def test_p16_tweede_lid():
@@ -284,3 +284,17 @@ def test_romeinse_kieskringen():
     data = open(os.path.join(PSG, "Totaallijsten_PS2027_Oostmark.eml.xml"), "rb").read()
     data = data.replace(b'<ContestIdentifier Id="2">', b'<ContestIdentifier Id="II">')
     assert {l.kieskring for l in eml.lees_230(data).lijsten} == {"1", "2", "3"}
+
+
+def test_belongstoset_wijkt_af():
+    """e-KS markeert een stel met BelongsToSet; klopt dat niet met de kandidaten, dan een waarschuwing."""
+    data = open(os.path.join(PSG, "Totaallijsten_PS2027_Oostmark.eml.xml"), "rb").read().decode()
+    k = eml.lees_230(data.encode())
+    for l in k.lijsten:
+        if l.nr == 3:
+            l.stel = "1"          # zegt: kieskring 1, 2 en 3 zijn een stel, maar de kandidaten verschillen
+        if l.nr == 1:
+            l.stel = "1" if l.kieskring in ("1", "2") else ""   # klopt met de kandidaten
+    _, m = lijsten.samenvoegen(k)
+    let_op = [t for n, t in m if n == "let_op"]
+    assert len(let_op) == 1 and let_op[0].startswith("Lijst 3:") and "BelongsToSet" in let_op[0]

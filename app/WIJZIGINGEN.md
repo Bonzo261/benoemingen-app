@@ -20,6 +20,8 @@
   - zonder korte codes in de 230b haalt de app ze uit de telling per kieskring;
   - een zip in een zip (zoals de pakketjes met .eml.xml en .signature) wordt geopend;
   - 510c-bestanden naast een 510d worden genegeerd, ongeacht de volgorde.
+- **Getest met echte kandidatenlijsten uit e-KS** (PS2027 Limburg en Noord-Holland, EML_NL 1.3.1): lijstengroepen, een stel binnen een lijstengroep, kandidaten die op meer lijsten staan (verwijzing met korte code), correspondentieadressen. Komt de indeling in stellen volgens e-KS (`BelongsToSet`) niet overeen met de vergelijking van de kandidaten, dan volgt een waarschuwing.
+- De meldingen over P 18 zijn per lijstengroep samengevoegd tot één melding met de namen.
 - Kieskringen met Romeinse cijfers (zoals Abacus ze voor Limburg schrijft, "II") worden als gewone nummers gelezen.
 - Schema 14: de tabel `lijst` wordt bij het bijwerken omgebouwd (hetzelfde lijstnummer mag nu per kieskring voorkomen).
 - Testset: fictieve provinciale staten van Oostmark (39 zetels, drie kieskringen, twee lijstengroepen) in `testdata/ps-groep/`.

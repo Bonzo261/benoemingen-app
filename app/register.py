@@ -466,6 +466,18 @@ def verdeel_lijstengroepen(con, pid, zetels_per_lijst: dict, u520: eml.Uitslag |
             f"{next(x.naam for x in lijsten if x.sleutel == q['sleutel'])}: {q['stemcijfer']} stemmen, {q['volle']} volle zetel(s)"
             + (f" + {q['rest']} restzetel" if q["rest"] else "") for q in r.p12) + " (P 12)."))
         meldingen += [(niveau, f"Lijstengroep {nr}: {t}") for niveau, t in r.meldingen]
+        if r.p18:
+            naam_van = {}
+            for lid, per_pos in kand.items():
+                for k in per_pos.values():
+                    naam_van.setdefault(k["persoon"] or f"id{k['id']}", _naam(k))
+            label = {x.sleutel: x.naam for x in lijsten}
+            meldingen.append(("info", f"Lijstengroep {nr}: P 18 – {len(r.p18)} kandida{'at stond' if len(r.p18) == 1 else 'ten stonden'} "
+                                      "op meer lijsten van de groep op een plaats die op lijstvolgorde gekozen werd, en tel"
+                                      f"{'t' if len(r.p18) == 1 else 'len'} op de lijst met de meeste stemmen; op de andere lijst "
+                                      "schoof de volgende kandidaat door: "
+                                      + "; ".join(f"{naam_van.get(p, p)} op {label[best].split('), ', 1)[-1]}" for p, best, _ in r.p18)
+                                      + "."))
         for l in rijen:
             lid = l["id"]
             con.execute("UPDATE lijst SET zetels=? WHERE id=?", (r.zetels.get(lid, 0), lid))

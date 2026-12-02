@@ -55,6 +55,7 @@ class Uitkomst:
     rangschikking: dict                  # sleutel -> [posities]
     groepsstemmen: dict                  # persoon -> stemmen op de gezamenlijke lijsten
     onthouden: list = field(default_factory=list)   # P 16 lid 2: [(persoon, sleutel_kreeg, sleutel_onthouden)]
+    p18: list = field(default_factory=list)         # [(persoon, sleutel waarop hij telt, [andere sleutels])]
     meldingen: list = field(default_factory=list)
 
 
@@ -159,6 +160,7 @@ def verdeel(zetels_groep: int, lijsten: list[Lijst], drempel: Fraction) -> Uitko
 
     # ---- P 17 en P 18
     uitgesloten = {l.sleutel: set() for l in lijsten}   # personen die (P 18) op een andere lijst tellen
+    p18 = []
     for _ronde in range(1000):
         p17 = {}
         for l in lijsten:
@@ -176,8 +178,7 @@ def verdeel(zetels_groep: int, lijsten: list[Lijst], drempel: Fraction) -> Uitko
             for s in ss:
                 if s != best:
                     uitgesloten[s].add(p)
-            meldingen.append(("info", f"P 18: een kandidaat is op meer lijsten van de groep gekozen en telt op {_label(per[best])} "
-                                      "(de meeste stemmen); op de andere lijst schuift de volgende kandidaat door."))
+            p18.append((p, best, [s for s in ss if s != best]))
     for s, ks in p17.items():
         for k in ks:
             gekozen[s].append((k.positie, "P 17"))
@@ -193,4 +194,4 @@ def verdeel(zetels_groep: int, lijsten: list[Lijst], drempel: Fraction) -> Uitko
                        key=lambda k: (-T[k.persoon], k.positie))
         bovenpos = [k.positie for k in boven]
         rangschikking[l.sleutel] = eerst + bovenpos + [k.positie for k in l.kandidaten if k.positie not in eerst and k.positie not in bovenpos]
-    return Uitkomst(gkd, zetels, p12, gekozen, rangschikking, T, onthouden, meldingen)
+    return Uitkomst(gkd, zetels, p12, gekozen, rangschikking, T, onthouden=onthouden, meldingen=meldingen, p18=p18)

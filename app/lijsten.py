@@ -33,6 +33,10 @@ def _persoon(k: eml.Kandidaat) -> tuple:
     return ("naam", k.voorletters.replace(" ", "").upper(), k.tussenvoegsel.lower(), k.achternaam.lower(), k.geboortedatum)
 
 
+def _kk_tekst(groepen) -> str:
+    return "; ".join("kieskring " + ", ".join(g) for g in groepen)
+
+
 def _kk_sleutel(kk: str):
     return (0, int(kk)) if str(kk).isdigit() else (1, str(kk))
 
@@ -49,6 +53,19 @@ def samenvoegen(k230: eml.Kandidatenlijsten) -> tuple[list[Eenheid], list]:
         for l in lijsten:
             varianten.setdefault(tuple(_persoon(k) for k in l.kandidaten), []).append(l)
         groep = len(varianten) > 1
+        # e-KS geeft in kr:ListData BelongsToSet aan welke lijsten samen een stel vormen. Dat moet kloppen met de
+        # vergelijking van de kandidaten; zo niet, dan een waarschuwing (de app gaat uit van de kandidaten).
+        stellen_eks = {}
+        for l in lijsten:
+            if l.stel:
+                stellen_eks.setdefault(l.stel, set()).add(str(l.kieskring))
+        if stellen_eks:
+            eigen = sorted(sorted(str(x.kieskring) for x in ls) for ls in varianten.values() if len(ls) > 1)
+            eks = sorted(sorted(v) for v in stellen_eks.values() if len(v) > 1)
+            if eigen != eks:
+                meldingen.append(("let_op", f"Lijst {nr}: volgens het bestand (BelongsToSet) vormen de lijsten in "
+                                            f"{_kk_tekst(eks) or 'geen kieskringen'} een stel, maar volgens de kandidaten "
+                                            f"{_kk_tekst(eigen) or 'geen kieskringen'}. De app gaat uit van de kandidaten."))
         if groep:
             types = {l.type for l in lijsten if l.type}
             if types and types != {"lijstengroep"}:
