@@ -63,6 +63,11 @@ def _label(l: Lijst) -> str:
     return l.naam or f"kieskring {l.kieskring}"
 
 
+def _haal_laatste_weg(rij: list, waarde) -> None:
+    """Haalt het laatste voorkomen van waarde uit de lijst."""
+    del rij[len(rij) - 1 - rij[::-1].index(waarde)]
+
+
 def verdeel(zetels_groep: int, lijsten: list[Lijst], drempel: Fraction) -> Uitkomst:
     meldingen = []
     lijsten = sorted(lijsten, key=lambda l: l.kieskring)
@@ -80,7 +85,6 @@ def verdeel(zetels_groep: int, lijsten: list[Lijst], drempel: Fraction) -> Uitko
         p12.append({"sleutel": l.sleutel, "stemcijfer": l.stemcijfer, "volle": volle,
                     "overschot": Fraction(l.stemcijfer) - volle * gkd if gkd else Fraction(0), "rest": 0})
     rest = G - sum(zetels.values())
-    rij = {r["sleutel"]: r for r in p12}
     overschot_volgorde = sorted(p12, key=lambda r: (-r["overschot"], per[r["sleutel"]].kieskring))
     if 0 < rest < len(overschot_volgorde) and overschot_volgorde[rest - 1]["overschot"] == overschot_volgorde[rest]["overschot"]:
         a, b = overschot_volgorde[rest - 1], overschot_volgorde[rest]
@@ -110,7 +114,7 @@ def verdeel(zetels_groep: int, lijsten: list[Lijst], drempel: Fraction) -> Uitko
                 break
             zetels[s] -= 1
             zetels[ander] += 1
-            volgorde_toewijzing.reverse(); volgorde_toewijzing.remove(s); volgorde_toewijzing.reverse()
+            _haal_laatste_weg(volgorde_toewijzing, s)
             volgorde_toewijzing.append(ander)
             meldingen.append(("info", f"P 13: {_label(per[s])} had meer zetels dan kandidaten; een zetel gaat naar {_label(per[ander])}."))
             i += 1
@@ -148,7 +152,7 @@ def verdeel(zetels_groep: int, lijsten: list[Lijst], drempel: Fraction) -> Uitko
                 continue
             zetels[doel.sleutel] += 1
             zetels[weg] -= 1
-            volgorde_toewijzing.reverse(); volgorde_toewijzing.remove(weg); volgorde_toewijzing.reverse()
+            _haal_laatste_weg(volgorde_toewijzing, weg)
             onthouden.append((p, doel.sleutel, weg))
             meldingen.append(("let_op", f"P 16, tweede lid: een kandidaat met voorkeurstemmen krijgt een zetel op {_label(doel)}; "
                                         f"daartegenover vervalt een zetel van {_label(per[weg])}. Controleer dit."))

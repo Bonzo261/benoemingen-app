@@ -83,3 +83,19 @@ def test_mislukt_recent(con):
     db.log(con, None, None, "inloggen geblokkeerd", {})
     regel(con, "2001-01-01 00:00:00", "inloggen mislukt", gebruiker=None)
     assert logboek.mislukt_recent(con) == 2
+
+
+def test_mislukte_pogingen_uit_het_logboek(con):
+    from datetime import datetime, timedelta
+
+    def geleden(minuten):
+        return (datetime.now() - timedelta(minutes=minuten)).replace(microsecond=0).isoformat(sep=" ")
+
+    for m in (20, 10, 8, 6):
+        regel(con, geleden(m), "inloggen mislukt", gebruiker=None, details='{"gebruikersnaam": "a", "ip": "1.2.3.4"}')
+    regel(con, geleden(5), "inloggen mislukt", gebruiker=None, details='{"gebruikersnaam": "b"}')
+    assert logboek.mislukte_pogingen(con, "a") == 3  # die van 20 minuten geleden telt niet meer
+    assert logboek.mislukte_pogingen(con, "b") == 1
+    assert logboek.mislukte_pogingen(con, "onbekend") == 0
+    regel(con, geleden(7), "ingelogd")  # geslaagde inlog van 'a' zet de teller terug
+    assert logboek.mislukte_pogingen(con, "a") == 1

@@ -1,6 +1,5 @@
 """De 520 zoals Abacus en OSV2020 hem maken: Id = volgorde van verkiezing, koppelen op naam of korte code."""
 import os
-import re
 import sys
 
 import pytest

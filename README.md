@@ -176,6 +176,8 @@ Instellingen via omgevingsvariabelen:
 | `BENOEMINGEN_BACKUP_WACHTWOORD` | Wachtwoord waarmee automatische back-ups worden versleuteld. |
 | `BENOEMINGEN_BACKUP_PLANNER` | `0` zet de automatische back-up in de app uit (bijvoorbeeld als u alleen met cron werkt). |
 | `BENOEMINGEN_FEESTDAGEN_ONLINE` | `0` zet de online controle van de feestdagen uit (bijvoorbeeld zonder internet). |
+| `BENOEMINGEN_SESSIESLEUTEL` | Sleutel voor de sessiecookies (een lange willekeurige tekst). Zonder deze variabele maakt de app zelf een sleutel in de datamap (`sessiesleutel`). Wie de sleutel wijzigt, logt alle gebruikers uit. |
+| `BENOEMINGEN_SESSIESLEUTEL_FILE` | Pad naar een bestand met de sleutel, bijvoorbeeld een Docker secret (`/run/secrets/...`). |
 | `BENOEMINGEN_LOGNIVEAU` | Niveau van de technische log: `DEBUG`, `INFO` (standaard), `WARNING` of `ERROR`. |
 | `BENOEMINGEN_FEESTDAGEN_URL` | Andere bron voor de online controle (standaard de pagina van de Rijksoverheid). |
 
@@ -213,6 +215,8 @@ Een back-up bevat persoonsgegevens. Bewaar hem net zo zorgvuldig als de app zelf
 - Per zittingsperiode: link *Logboek* op de periodepagina.
 - Alles samen: **Beheer → Logboek** (alleen de applicatiebeheerder). Filteren op soort (inloggen, beheer, zittingsperioden), zittingsperiode, gebruiker, datum en tekst; downloaden als CSV.
 - Inloggen, uitloggen, mislukte en geblokkeerde inlogpogingen staan erin, met het IP-adres. Bij 10 of meer mislukte pogingen in 24 uur verschijnt een melding op het dashboard.
+- **Blokkade:** na 5 mislukte pogingen voor dezelfde gebruikersnaam binnen een kwartier weigert de app die naam een kwartier lang. De app telt de pogingen in het logboek, dus een herstart van de container heft de blokkade niet op. Een geslaagde inlog zet de teller terug.
+- **IP-adressen zijn persoonsgegevens.** De app legt ze vast om misbruik van accounts te kunnen herkennen en uitzoeken (beveiliging van de verwerking, artikel 32 AVG). Neem dit op in het verwerkingsregister van de organisatie, met de grondslag die de organisatie daarvoor hanteert en de bewaartermijn hieronder. Alleen de applicatiebeheerder ziet de inlogregels.
 - **Bewaartermijn:** regels over inloggen worden standaard na 12 maanden opgeruimd, overige regels zonder zittingsperiode standaard nooit (in te stellen op dezelfde pagina; 0 = altijd bewaren). Regels van een zittingsperiode blijven staan tot de periode wordt vernietigd. Het opruimen gebeurt elke dag vanzelf.
 
 **Technische log (de containerlog).** Naar stderr: te zien met `docker logs zetelwacht`, in Plesk bij de container onder *Logs*, in ZimaOS bij de app, of met `journalctl` bij systemd. Daarin staan het opstarten (versie en instellingen), back-ups, externe opslag, de feestdagencontrole, een korte regel per logboekactie en onverwachte fouten met de volledige foutmelding. Bij een onverwachte fout toont de app een kenmerk; zoek dat kenmerk op in de technische log. De technische log bevat geen persoonsgegevens: alleen de actie en de nummers van gebruiker en zittingsperiode. Het IP-adres en de details staan alleen in het logboek in de app.
@@ -260,6 +264,7 @@ pip install -r requirements-dev.txt
 python3 -m pytest tests                # kerntests
 BENOEMINGEN_DATA=/tmp/bdata uvicorn app.main:app --port 8765 &
 BENOEMINGEN_DATA=/tmp/bdata python3 tests/e2e.py http://127.0.0.1:8765
+ruff check app tests        # dezelfde lintcontrole als in de CI (regels in ruff.toml)
 ```
 
 De testset volgt de opbouw van de Kandidatenlijsten-maker (230c met ShortCode en gemachtigde) en van de Uitslagen-generator (510d). In de testset zitten deze gevallen:

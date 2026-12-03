@@ -19,7 +19,23 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements-dev.txt
+      - name: Lint (ruff)
+        run: ruff check app tests
+      - name: Compileren
+        run: python -m compileall -q app
       - run: python -m pytest -q tests
+
+  beveiliging:
+    # Bekende kwetsbaarheden in de afhankelijkheden. Een melding hier houdt het publiceren niet tegen,
+    # maar is wel zichtbaar als rode controle.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install pip-audit
+      - run: pip-audit -r requirements.txt --strict --desc
 
   image-proef:
     # Bij een pull request: het image bouwen (zonder publiceren) en kort starten, zodat een fout in de

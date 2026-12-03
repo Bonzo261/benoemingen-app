@@ -20,7 +20,6 @@ import html as html_mod
 import json
 import os
 import re
-import sys
 import urllib.request
 from datetime import date, datetime, timedelta
 

@@ -25,6 +25,18 @@
 - Kieskringen met Romeinse cijfers (zoals Abacus ze voor Limburg schrijft, "II") worden als gewone nummers gelezen.
 - Schema 14: de tabel `lijst` wordt bij het bijwerken omgebouwd (hetzelfde lijstnummer mag nu per kieskring voorkomen).
 - Testset: fictieve provinciale staten van Oostmark (39 zetels, drie kieskringen, twee lijstengroepen) in `testdata/ps-groep/`.
+## 1.17.1 – 03-12-2026
+- **Inlogblokkade overleeft een herstart.** De app telt mislukte inlogpogingen nu in het logboek in plaats van in het geheugen. Na 5 mislukte pogingen binnen een kwartier blijft een gebruikersnaam ook na een herstart van de container een kwartier geblokkeerd.
+- Na een mislukte inlogpoging wachtte de app een halve seconde, en zolang moesten ook alle andere gebruikers wachten. Nu wacht alleen die ene poging.
+- **Zip-bestanden** bij het inlezen mogen hoogstens 500 bestanden bevatten.
+- **Sessiesleutel van buiten:** via `BENOEMINGEN_SESSIESLEUTEL` of `BENOEMINGEN_SESSIESLEUTEL_FILE` (bijvoorbeeld een Docker secret). Zonder die variabelen blijft de sleutel in de datamap staan, zoals eerder.
+- In de veldenlijst van de sjablooneditor stond bij `besluit_datum` de uitleg voor de registratie van een aanduiding, ook bij de benoemingsbrieven. In het voorbeeld van een benoemingsbrief stond als besluitdatum 8 december 2025. Beide kloppen nu.
+- In de handleiding: hoe de inlogblokkade werkt, en waarom de app IP-adressen vastlegt (voor het verwerkingsregister).
+- **Afhankelijkheden bijgewerkt.** De nieuwe controle met pip-audit vond bekende kwetsbaarheden in Pillow 12.3.0 (29) en pypdf 6.17.0 (25).
+  - Pillow gaat naar 13.0.0. Pillow leest de logo's die gebruikers uploaden bij het register van aanduidingen.
+  - pypdf gaat naar 6.21.4. pypdf voegt alleen de PDF's samen die de app zelf maakt.
+- **Kwaliteitscontroles in de CI:** lintcontrole met ruff (regels in `ruff.toml`), een controle op bekende kwetsbaarheden in de afhankelijkheden met pip-audit, en een test die een database van elke eerdere schemaversie opwaardeert en vergelijkt met een nieuwe installatie (`tests/test_migraties.py`).
+
 ## 1.17.0 – 01-12-2026
 - **Algemeen logboek** (Beheer → Logboek, alleen de applicatiebeheerder): alle acties van de hele installatie op één plek, ook die zonder zittingsperiode (gebruikers, rechten, CSB's, organen, back-ups). Filteren op soort, zittingsperiode, gebruiker, datum en tekst; 200 regels per pagina; downloaden als CSV.
 - **Inlogpogingen:** ook mislukte en geblokkeerde inlogpogingen en uitloggen worden vastgelegd, met het IP-adres (achter een proxy het adres uit X-Forwarded-For). Bij 10 of meer mislukte pogingen in 24 uur een melding op het dashboard.
