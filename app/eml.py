@@ -190,6 +190,32 @@ class Kandidatenlijsten:
     meldingen: list
 
 
+ROMEINS = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
+
+
+def kieskring_nr(x: str) -> str:
+    """Kieskringnummer als gewoon getal. Abacus schrijft de kieskringen van Limburg met Romeinse cijfers ("II")."""
+    x = (x or "").strip()
+    if x and re.fullmatch(r"[IVXLC]+", x):
+        n, vorig = 0, 0
+        for ch in reversed(x):
+            w = ROMEINS[ch]
+            n, vorig = (n - w, vorig) if w < vorig else (n + w, w)
+        return str(n)
+    return x
+
+
+def voeg_230_samen(a: Kandidatenlijsten, b: Kandidatenlijsten) -> Kandidatenlijsten:
+    """Twee 230-bestanden van dezelfde verkiezing (bijvoorbeeld een 230b per kieskring, zoals OSV2020 die publiceert)
+    samen; een lijst (lijstnummer, kieskring) die in beide staat, telt één keer."""
+    if a.verkiezing.id != b.verkiezing.id:
+        raise EMLFout(f"De kandidatenlijsten horen bij verschillende verkiezingen ({a.verkiezing.id}, {b.verkiezing.id}).")
+    gezien = {(l.nr, str(l.kieskring)) for l in a.lijsten}
+    return Kandidatenlijsten(a.soort, a.verkiezing, a.autoriteit,
+                             a.lijsten + [l for l in b.lijsten if (l.nr, str(l.kieskring)) not in gezien],
+                             a.meldingen + b.meldingen)
+
+
 def _naam(pn):
     out = {"voorletters": "", "voornaam": "", "tussenvoegsel": "", "achternaam": ""}
     if pn is None:
@@ -248,7 +274,7 @@ def lees_230(data: bytes) -> Kandidatenlijsten:
     personen = {}  # korte code -> Kandidaat (eerste volledige vermelding)
     for contest in root.iter(E + "Contest"):
         ci = contest.find("eml:ContestIdentifier", NS)
-        kk = ci.get("Id", "") if ci is not None else ""
+        kk = kieskring_nr(ci.get("Id", "")) if ci is not None else ""
         for aff in contest.findall("eml:Affiliation", NS):
             ai = aff.find("eml:AffiliationIdentifier", NS)
             nr = int(ai.get("Id")) if ai is not None and (ai.get("Id") or "").isdigit() else 0
@@ -306,6 +332,11 @@ class Telling:
     lijststemmen: dict          # lijstnr -> stemmen
     kandidaatstemmen: dict      # (lijstnr, positie) -> stemmen
     lijstnamen: dict
+    # Stemmen per telling-eenheid (ReportingUnitVotes): bij provinciale staten één per hoofdstembureau, dus per kieskring.
+    # sleutel -> {"naam": str, "lijst": {nr: stemmen}, "kandidaat": {(nr, positie): stemmen}, "code": {(nr, positie): korte code}}
+    eenheden: dict = field(default_factory=dict)
+    # OSV2020 noemt kandidaten in het totaal (TotalVotes) alleen bij korte code: (lijstnr, korte code) -> stemmen
+    kandidaatstemmen_code: dict = field(default_factory=dict)
 
 
 def lees_510(data: bytes) -> Telling:
@@ -313,7 +344,7 @@ def lees_510(data: bytes) -> Telling:
     if not (root.get("Id") or "").startswith("510"):
         raise EMLFout(f"Dit is geen telling 510 (Id={root.get('Id')!r}).")
     v = _verkiezing(root)
-    lijst, kand, namen = {}, {}, {}
+    lijst, kand, namen, kand_code = {}, {}, {}, {}
     # Bij meer kieskringen kan een 510d per kieskring een Contest hebben, en/of een Contest "alle" met het totaal.
     # Is er een Contest "alle", dan telt alleen die; anders worden de Contests opgeteld.
     contests = list(root.iter(E + "Contest"))
@@ -333,11 +364,52 @@ def lees_510(data: bytes) -> Telling:
                 continue
             cid = sel.find("eml:Candidate/eml:CandidateIdentifier", NS)
             if cid is not None and huidig is not None:
-                key = (huidig, int(cid.get("Id")))
-                kand[key] = kand.get(key, 0) + votes
+                code = cid.get("ShortCode") or _t(cid.find("eml:ShortCode", NS))
+                if cid.get("Id"):
+                    key = (huidig, int(cid.get("Id")))
+                    kand[key] = kand.get(key, 0) + votes
+                if code:
+                    kand_code[(huidig, code)] = kand_code.get((huidig, code), 0) + votes
     if not lijst:
         raise EMLFout("Geen stemmen per lijst gevonden (TotalVotes).")
-    return Telling(v, lijst, kand, namen)
+    eenheden = {}
+    for c in bronnen:
+        for ru in c.findall("eml:ReportingUnitVotes", NS):
+            rid = ru.find("eml:ReportingUnitIdentifier", NS)
+            if rid is None:
+                continue
+            e = eenheden.setdefault(rid.get("Id", ""), {"naam": _t(rid), "lijst": {}, "kandidaat": {}, "code": {}})
+            huidig = None
+            for sel in ru.findall("eml:Selection", NS):
+                ai = sel.find("eml:AffiliationIdentifier", NS)
+                votes = int(_t(sel.find("eml:ValidVotes", NS)) or 0)
+                if ai is not None:
+                    huidig = int(ai.get("Id"))
+                    e["lijst"][huidig] = e["lijst"].get(huidig, 0) + votes
+                    continue
+                cid = sel.find("eml:Candidate/eml:CandidateIdentifier", NS)
+                if cid is not None and huidig is not None and cid.get("Id"):
+                    key = (huidig, int(cid.get("Id")))
+                    e["kandidaat"][key] = e["kandidaat"].get(key, 0) + votes
+                    code = cid.get("ShortCode") or _t(cid.find("eml:ShortCode", NS))
+                    if code:
+                        e["code"][key] = code
+    return Telling(v, lijst, kand, namen, eenheden, kand_code)
+
+
+def eenheid_per_kieskring(t: Telling, kieskringen: list) -> dict:
+    """Koppelt de telling-eenheden aan kieskringen: kieskringnummer -> eenheid. Een hoofdstembureau heet in de 510d
+    meestal "HSB<kieskringnummer>"; anders wordt op de naam van de kieskring gezocht."""
+    uit = {}
+    namen = {(n or "").strip().lower(): str(nr) for nr, n in kieskringen}
+    for sleutel, e in t.eenheden.items():
+        m = re.fullmatch(r"(?:HSB)?0*(\d+|[IVXLC]+)", sleutel or "")
+        naam = re.sub(r"^kieskring\s+", "", (e["naam"] or "").strip(), flags=re.I).lower()   # OSV2020: "Kieskring Tilburg"
+        nr = kieskring_nr(m.group(1)) if m else namen.get(naam)
+        if nr is None:
+            continue
+        uit[nr] = e
+    return uit
 
 
 # ---------------------------------------------------------------- 520

@@ -1,5 +1,30 @@
 # Wijzigingen
 
+## 1.18.0 – nog niet uitgebracht (wacht op informatie van de Kiesraad)
+- **Lijstengroepen bij provinciale staten.** Levert een partij niet in alle kieskringen dezelfde lijst in, dan vormen die lijsten een lijstengroep. De app leest zo'n uitslag nu in en rekent zelf:
+  - de zetels van de groep worden met de groepskiesdeler over de lijsten van de groep verdeeld, restzetels naar de grootste overschotten (P 12), met overloop als een lijst te weinig kandidaten heeft (P 13);
+  - gekozen met voorkeurstemmen is wie op de gezamenlijke lijsten meer stemmen heeft dan de voorkeurdrempel (P 15), op de lijst met de meeste stemmen voor die kandidaat (P 16, ook het tweede lid);
+  - de overige zetels gaan per lijst op lijstvolgorde (P 17); wie zo op twee lijsten gekozen is, telt op de lijst met de meeste stemmen (P 18);
+  - rangschikking per lijst (P 19).
+- **Stemmen per kieskring.** Het totaal in de 510d telt de stemmen per lijstnummer en kandidaatnummer op, ook als dat per kieskring verschillende personen zijn. Voor een lijstengroep gebruikt de app daarom de tellingen per hoofdstembureau in dezelfde 510d.
+- **De 520** zegt bij een lijstengroep niet op welke lijst van de groep iemand gekozen is. De app vergelijkt alleen de namen en waarschuwt als die afwijken van de berekening; de berekening gaat voor.
+- **Opvolging in een lijstengroep:**
+  - W 1, derde lid: staat op een andere lijst van de groep een kandidaat die niet gekozen is en op de gezamenlijke lijsten de voorkeurdrempel haalde, dan wordt die benoemd;
+  - W 1, tweede en vijfde lid: een plaats die door P 16, tweede lid, of door het derde lid werd vervuld, gaat terug naar de lijst waaraan toen een zetel werd onthouden;
+  - W 3: is de eigen lijst uitgeput, dan gaat de plaats door voortgezette toepassing van P 12 naar een andere lijst van de groep (berekening op de vacaturepagina; loting volgens W 5 bij gelijke stand). Pas daarna geldt W 4.
+- **W 2 per persoon:** staat iemand op meer lijsten van een groep, dan telt wat hij of zij op de ene lijst is (lid, benoemd, verklaring, overleden) ook op de andere. De kandidaatpagina toont de andere lijsten.
+- Lijsten van een groep heten overal "lijst 17 (JA21), kieskring 2 Tilburg", ook in brieven en besluiten.
+- **Echte bestanden van OSV2020** (PS2023 Noord-Brabant) worden gelezen en de berekening komt daarmee overeen met de 520 (55 zetels, zes lijstengroepen):
+  - in het totaal van de 510d staan kandidaten alleen met hun korte code; per hoofdstembureau met nummer en korte code ("Kieskring Tilburg");
+  - meer kandidatenlijsten tegelijk (een 230b per kieskring) worden samengevoegd; bij het inlezen vervangt een tweede 230b of 230c de eerste niet meer;
+  - zonder korte codes in de 230b haalt de app ze uit de telling per kieskring;
+  - een zip in een zip (zoals de pakketjes met .eml.xml en .signature) wordt geopend;
+  - 510c-bestanden naast een 510d worden genegeerd, ongeacht de volgorde.
+- **Getest met echte kandidatenlijsten uit e-KS** (PS2027 Limburg en Noord-Holland, EML_NL 1.3.1): lijstengroepen, een stel binnen een lijstengroep, kandidaten die op meer lijsten staan (verwijzing met korte code), correspondentieadressen. Komt de indeling in stellen volgens e-KS (`BelongsToSet`) niet overeen met de vergelijking van de kandidaten, dan volgt een waarschuwing.
+- De meldingen over P 18 zijn per lijstengroep samengevoegd tot één melding met de namen.
+- Kieskringen met Romeinse cijfers (zoals Abacus ze voor Limburg schrijft, "II") worden als gewone nummers gelezen.
+- Schema 14: de tabel `lijst` wordt bij het bijwerken omgebouwd (hetzelfde lijstnummer mag nu per kieskring voorkomen).
+- Testset: fictieve provinciale staten van Oostmark (39 zetels, drie kieskringen, twee lijstengroepen) in `testdata/ps-groep/`.
 ## 1.17.1 – 03-12-2026
 - **Inlogblokkade overleeft een herstart.** De app telt mislukte inlogpogingen nu in het logboek in plaats van in het geheugen. Na 5 mislukte pogingen binnen een kwartier blijft een gebruikersnaam ook na een herstart van de container een kwartier geblokkeerd.
 - Na een mislukte inlogpoging wachtte de app een halve seconde, en zolang moesten ook alle andere gebruikers wachten. Nu wacht alleen die ene poging.

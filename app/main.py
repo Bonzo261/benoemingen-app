@@ -69,6 +69,7 @@ templates.env.globals["ONVERENIGBAAR"] = register.ONVERENIGBAAR
 templates.env.globals["onverenigbaar"] = register.onverenigbaar
 templates.env.globals["onverenigbaar_melding"] = register.onverenigbaar_melding
 templates.env.globals["orgaanwet"] = register.orgaanwet
+templates.env.globals["llabel"] = lambda l, p=None: register.lijst_label(l, register.kieskring_namen(p) if p else {})
 
 
 def _statische_versies() -> dict:
@@ -538,9 +539,11 @@ async def inlezen(request: Request):
         if s not in GEBRUIKTE_SOORTEN:
             afgewezen.append(("fout", f"{naam}: EML {s or '?'} wordt niet gebruikt in deze app en is niet toegevoegd."))
             continue
-        # één bestand per soort: een nieuw bestand van dezelfde soort vervangt het vorige
+        # één bestand per soort: een nieuw bestand van dezelfde soort vervangt het vorige. Kandidatenlijsten en
+        # tellingen per kieskring kunnen er meer zijn (OSV2020 publiceert bijv. een 230b per kieskring).
+        meer = s in ("230b", "230c", "510b", "510c")
         for oud in os.listdir(map_):
-            if oud.split("__", 1)[0] == s:
+            if oud.split("__", 1)[0] == s and (not meer or oud.split("__", 1)[1] == naam):
                 os.remove(os.path.join(map_, oud))
                 if oud.split("__", 1)[1] != naam:
                     afgewezen.append(("info", f"{oud.split('__', 1)[1]} ({s}) is vervangen door {naam}."))
@@ -554,8 +557,9 @@ MAX_UPLOAD = 50 * 1024 * 1024
 MAX_ZIP_BESTANDEN = 500
 
 
-def _uit_upload(naam: str, data: bytes) -> list[tuple[str, bytes]]:
-    """Een los EML-bestand, of de EML-bestanden uit een zip."""
+def _uit_upload(naam: str, data: bytes, diepte: int = 0) -> list[tuple[str, bytes]]:
+    """Een los EML-bestand, of de EML-bestanden uit een zip. Een zip in de zip (zoals de Abacus-pakketjes met
+    .eml.xml en .signature) wordt ook geopend, één niveau diep."""
     if not zipfile.is_zipfile(io.BytesIO(data)):
         return [(naam, data)]
     out, totaal = [], 0
@@ -564,11 +568,20 @@ def _uit_upload(naam: str, data: bytes) -> list[tuple[str, bytes]]:
             raise register.RegisterFout(f"{naam}: in deze zip staan meer dan {MAX_ZIP_BESTANDEN} bestanden.")
         for info in z.infolist():
             n = os.path.basename(info.filename)
-            if info.is_dir() or not n or n.startswith(".") or not n.lower().endswith((".xml", ".eml")):
+            if info.is_dir() or not n or n.startswith("."):
+                continue
+            binnen = n.lower().endswith(".zip") and diepte == 0
+            if not binnen and not n.lower().endswith((".xml", ".eml")):
                 continue
             totaal += info.file_size
             if totaal > 4 * MAX_UPLOAD:
                 raise register.RegisterFout(f"{naam}: de bestanden in de zip zijn samen te groot.")
+            if binnen:
+                try:
+                    out += _uit_upload(n, z.read(info), diepte + 1)
+                except register.RegisterFout:
+                    pass  # een zip zonder EML-bestanden erin
+                continue
             out.append((n, z.read(info)))
     if not out:
         raise register.RegisterFout(f"{naam}: in deze zip staan geen EML-bestanden (.xml of .eml).")
@@ -844,7 +857,10 @@ async def kandidaat(request: Request):
     lopend_vervanger = con.execute("SELECT * FROM kandidaat WHERE vervanger_van=?", (lopend["id"],)).fetchone() if lopend else None
     tijdelijke_benoeming = {r["id"] for r in con.execute(
         "SELECT b.id FROM benoeming b JOIN vacature v ON v.id=b.vacature_id WHERE b.kandidaat_id=? AND v.soort='tijdelijk'", (kid,))}
-    return render(request, "kandidaat.html", con, andere=overzicht.andere_organen(con, k, request.state.g), eigen=sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]), k=k, l=l, p=p, o=o, rol=rol, adressen=adressen, benoemingen=benoemingen,
+    zelfde = [con.execute("SELECT k.id, k.positie, k.status, k.gekozen, l.nr, l.naam, l.kieskringen, l.groep FROM kandidaat k "
+                          "JOIN lijst l ON l.id=k.lijst_id WHERE k.id=?", (z["id"],)).fetchone()
+              for z in register.zelfde_persoon(con, k)]
+    return render(request, "kandidaat.html", con, andere=overzicht.andere_organen(con, k, request.state.g), zelfde=zelfde, eigen=sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]), k=k, l=l, p=p, o=o, rol=rol, adressen=adressen, benoemingen=benoemingen,
                   tijdelijk=tijdelijk, vervangt=vervangt, lopend=lopend, lopend_vac=lopend_vac, lopend_vervanger=lopend_vervanger,
                   tijdelijke_benoeming=tijdelijke_benoeming,
                   docs=docs, kdocs=kdocs, verklaringen=verklaringen, plaatsen=plaatsen,
@@ -958,7 +974,8 @@ async def vacature(request: Request):
     return render(request, "vacature.html", con, v=v, p=p, o=o, rol=rol, weg=weg, l=l, opv=opv, uit=uit,
                   benoemd=benoemd, termijn_csb=termijn_csb, termijn_csb_uitleg=termijn_csb_uitleg,
                   termijn=register.termijn_voor(bool(v["na_eerste_vergadering"]), v["soort"] == "tijdelijk"),
-                  tijdelijk=tijdelijk_info, lu=lu, vdocs=vdocs, W4_GRENS=register.W4_GRENS,
+                  tijdelijk=tijdelijk_info, lu=lu, vdocs=vdocs, W4_GRENS=register.W4_GRENS, opv_melding=melding,
+                  opv_lijst=con.execute("SELECT * FROM lijst WHERE id=?", (opv["lijst_id"],)).fetchone() if opv else None,
                   mag=mag_fn(rol, p))
 
 
