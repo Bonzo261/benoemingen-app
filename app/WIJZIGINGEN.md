@@ -7,7 +7,9 @@
 - **Sessiesleutel van buiten:** via `BENOEMINGEN_SESSIESLEUTEL` of `BENOEMINGEN_SESSIESLEUTEL_FILE` (bijvoorbeeld een Docker secret). Zonder die variabelen blijft de sleutel in de datamap staan, zoals eerder.
 - In de veldenlijst van de sjablooneditor stond bij `besluit_datum` de uitleg voor de registratie van een aanduiding, ook bij de benoemingsbrieven. In het voorbeeld van een benoemingsbrief stond als besluitdatum 8 december 2025. Beide kloppen nu.
 - In de handleiding: hoe de inlogblokkade werkt, en waarom de app IP-adressen vastlegt (voor het verwerkingsregister).
-- **Pillow bijgewerkt naar 13.0.0.** De nieuwe controle met pip-audit vond in versie 12.3.0 29 bekende kwetsbaarheden. Pillow leest de logo's die gebruikers uploaden bij het register van aanduidingen.
+- **Afhankelijkheden bijgewerkt.** De nieuwe controle met pip-audit vond bekende kwetsbaarheden in Pillow 12.3.0 (29) en pypdf 6.17.0 (25).
+  - Pillow gaat naar 13.0.0. Pillow leest de logo's die gebruikers uploaden bij het register van aanduidingen.
+  - pypdf gaat naar 6.21.4. pypdf voegt alleen de PDF's samen die de app zelf maakt.
 - **Kwaliteitscontroles in de CI:** lintcontrole met ruff (regels in `ruff.toml`), een controle op bekende kwetsbaarheden in de afhankelijkheden met pip-audit, en een test die een database van elke eerdere schemaversie opwaardeert en vergelijkt met een nieuwe installatie (`tests/test_migraties.py`).
 
 ## 1.17.0 – 01-12-2026
