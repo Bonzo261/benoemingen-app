@@ -169,7 +169,7 @@ def vergelijk_230(c: eml.Kandidatenlijsten, b: eml.Kandidatenlijsten) -> list:
                 m.append(("let_op", f"Lijst {k.lijst}, kandidaat {k.positie} ({k.naam}) staat wel in de 230c, niet in de 230b."))
             elif (o.achternaam, o.voorletters, o.geboortedatum) != (k.achternaam, k.voorletters, k.geboortedatum):
                 m.append(("let_op", f"Lijst {k.lijst}, kandidaat {k.positie}: 230c ({k.naam}) en 230b ({o.naam}) verschillen."))
-    for (kk, l, p), o in idx.items():
+    for (_kk, l, p), o in idx.items():
         m.append(("let_op", f"Lijst {l}, kandidaat {p} ({o.naam}) staat wel in de 230b, niet in de 230c."))
     return m
 

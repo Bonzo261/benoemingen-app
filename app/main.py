@@ -100,13 +100,20 @@ def get_con():
 
 
 def secret_key() -> str:
+    """De sleutel voor de sessiecookies: uit BENOEMINGEN_SESSIESLEUTEL(_FILE), of anders een bestand in de datamap."""
+    if os.environ.get("BENOEMINGEN_SESSIESLEUTEL", "").strip():
+        return os.environ["BENOEMINGEN_SESSIESLEUTEL"].strip()
+    if os.environ.get("BENOEMINGEN_SESSIESLEUTEL_FILE"):  # bijvoorbeeld een Docker secret
+        with open(os.environ["BENOEMINGEN_SESSIESLEUTEL_FILE"]) as f:
+            return f.read().strip()
     pad = os.path.join(db.DATA_DIR, "sessiesleutel")
     os.makedirs(db.DATA_DIR, exist_ok=True)
     if not os.path.exists(pad):
         with open(pad, "w") as f:
             f.write(secrets.token_urlsafe(48))
         os.chmod(pad, 0o600)
-    return open(pad).read().strip()
+    with open(pad) as f:
+        return f.read().strip()
 
 
 # ------------------------------------------------------------------ hulpfuncties
@@ -221,9 +228,6 @@ templates.env.globals["knaam"] = kandidaat_naam
 
 # ------------------------------------------------------------------ installeren / inloggen
 
-_mislukt: dict[str, list[float]] = {}
-
-
 async def installeren(request: Request):
     con = get_con()
     try:
@@ -266,24 +270,21 @@ async def inloggen(request: Request):
         if request.method == "POST":
             f = await formulier(request)
             naam = str(f.get("gebruikersnaam", "")).strip().lower()
-            pogingen = [t for t in _mislukt.get(naam, []) if t > time.time() - 900]
-            if len(pogingen) >= 5:
+            if logmod.mislukte_pogingen(con, naam) >= 5:
                 fout = "Te veel mislukte pogingen. Probeer het over een kwartier opnieuw."
                 db.log(con, None, None, "inloggen geblokkeerd", {"gebruikersnaam": naam[:80], "ip": logmod.ip(request)})
             else:
                 g = con.execute("SELECT * FROM gebruiker WHERE gebruikersnaam=? AND actief=1", (naam,)).fetchone()
                 if g and auth.controleer_wachtwoord(str(f.get("wachtwoord", "")), g["wachtwoord"]):
-                    _mislukt.pop(naam, None)
                     request.session.clear()
                     request.session["uid"] = g["id"]
                     db.log(con, g["id"], None, "ingelogd", {"ip": logmod.ip(request)})
                     naar = str(f.get("naar") or "/")
                     return RedirectResponse(u(naar if naar.startswith("/") and not naar.startswith("//") else "/"), status_code=303)
-                _mislukt[naam] = pogingen + [time.time()]
                 db.log(con, g["id"] if g else None, None, "inloggen mislukt",
                        {"gebruikersnaam": naam[:80], "ip": logmod.ip(request),
                         "reden": "wachtwoord" if g else "onbekende of uitgeschakelde gebruikersnaam"})
-                time.sleep(0.5)
+                await asyncio.sleep(0.5)  # vertraagt raden, zonder de andere gebruikers te laten wachten
                 fout = "Gebruikersnaam of wachtwoord klopt niet."
         return templates.TemplateResponse(request, "inloggen.html", {"csrf": csrf_token(request), "fout": fout,
                                           "naar": request.query_params.get("naar", "/"), "gebruiker": None, "melding": None})
@@ -550,6 +551,7 @@ async def inlezen(request: Request):
 
 GEBRUIKTE_SOORTEN = ("110a", "230b", "230c", "510b", "510c", "510d", "520")
 MAX_UPLOAD = 50 * 1024 * 1024
+MAX_ZIP_BESTANDEN = 500
 
 
 def _uit_upload(naam: str, data: bytes) -> list[tuple[str, bytes]]:
@@ -558,6 +560,8 @@ def _uit_upload(naam: str, data: bytes) -> list[tuple[str, bytes]]:
         return [(naam, data)]
     out, totaal = [], 0
     with zipfile.ZipFile(io.BytesIO(data)) as z:
+        if len(z.infolist()) > MAX_ZIP_BESTANDEN:
+            raise register.RegisterFout(f"{naam}: in deze zip staan meer dan {MAX_ZIP_BESTANDEN} bestanden.")
         for info in z.infolist():
             n = os.path.basename(info.filename)
             if info.is_dir() or not n or n.startswith(".") or not n.lower().endswith((".xml", ".eml")):
@@ -1839,7 +1843,6 @@ async def onverwachte_fout(request: Request, exc: Exception):
             con.close()
     except Exception:  # noqa: BLE001
         pass
-    from starlette.responses import HTMLResponse
     return HTMLResponse(
         "<!doctype html><meta charset=utf-8><title>Fout · Zetelwacht</title>"
         "<p style='font-family:sans-serif;max-width:40em;margin:3em auto'>Er ging iets mis in Zetelwacht. "

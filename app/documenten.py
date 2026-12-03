@@ -21,8 +21,6 @@ import tempfile
 
 from docx import Document
 
-from . import db
-
 
 def _standaardtitels():
     from .opmaak import STANDAARD
@@ -232,7 +230,7 @@ def veldenlijst() -> dict:
         "tijdelijk_ingang": "Ingangsdatum van het tijdelijk ontslag, voluit",
         "vervanging_einde": "Dag waarop de vervanging van rechtswege eindigt, voluit",
         "tijdelijk_zin_orgaan": "Zin voor de geloofsbrief bij een tijdelijke vervanging (leeg = alinea vervalt)",
-        "besluit_datum": "Datum van het benoemingsbesluit, voluit",
+        "besluit_datum": "Datum van het besluit (benoeming, of registratie van een aanduiding), voluit",
         "tijdelijk_zin_mededeling": "Bij een tijdelijke vervanging: ' ter tijdelijke vervanging van … tot en met …' (anders leeg)",
         "onverenigbare_functie": "Functie van de benoemde die onverenigbaar is met het lidmaatschap, bijv. wethouder (leeg = geen)",
         "onverenigbaar_zin": "Alinea voor de benoemde over de onverenigbare functie (leeg = alinea vervalt)",
@@ -259,7 +257,6 @@ def veldenlijst() -> dict:
         "gemachtigde": "Gemachtigde van de politieke groepering",
         "pv_gemachtigde_zin": "Zinsdeel over de plaatsvervangend gemachtigde (leeg als die er niet is)",
         "verzoek_datum": "Datum waarop het registratieverzoek is ontvangen, voluit",
-        "besluit_datum": "Datum van het besluit tot registratie, voluit",
         "artikel_register": "Artikel van de Kieswet over het register, bijv. artikel G 3",
         "publicatieblad": "Waar besluiten worden bekendgemaakt, bijv. het gemeenteblad",
         "logo_zin": "Zin over het geregistreerde logo (leeg = alinea vervalt)",

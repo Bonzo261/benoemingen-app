@@ -127,6 +127,22 @@ def mislukt_recent(con, uren: int = 24) -> int:
                        (grens,)).fetchone()[0]
 
 
+def mislukte_pogingen(con, gebruikersnaam: str, minuten: int = 15) -> int:
+    """Mislukte inlogpogingen voor deze gebruikersnaam in de laatste minuten, na de laatste geslaagde inlog.
+
+    Telt uit het logboek, zodat de blokkade een herstart van de container overleeft.
+    """
+    naam = gebruikersnaam[:80]
+    grens = (datetime.now() - timedelta(minutes=minuten)).replace(microsecond=0).isoformat(sep=" ")
+    gelukt = con.execute("SELECT MAX(l.op) FROM logboek l JOIN gebruiker g ON g.id = l.gebruiker_id"
+                         " WHERE l.actie = 'ingelogd' AND g.gebruikersnaam = ?", (naam,)).fetchone()[0]
+    if gelukt and gelukt > grens:
+        grens = gelukt
+    return con.execute("SELECT COUNT(*) FROM logboek WHERE actie = 'inloggen mislukt' AND op >= ? AND op > ?"
+                       " AND json_extract(details, '$.gebruikersnaam') = ?",
+                       (grens, gelukt or "", naam)).fetchone()[0]
+
+
 # ------------------------------------------------------------------ bewaartermijn
 
 def bewaartermijnen(con) -> dict:

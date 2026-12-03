@@ -293,7 +293,7 @@ VOORBEELDWAARDEN = {
     "aanduiding": "Lokaal Vooruit", "aanduiding_nr": "4", "statutaire_naam": "Vereniging Lokaal Vooruit Juinen",
     "groepering": "Vereniging Lokaal Vooruit Juinen, gevestigd te Juinen",
     "vestigingsplaats": "Juinen", "gemachtigde": "A. de Vries", "pv_gemachtigde_zin": ", met als plaatsvervangend gemachtigde B. Jansen",
-    "verzoek_datum": "1 december 2025", "besluit_datum": "8 december 2025", "artikel_register": "artikel G 3",
+    "verzoek_datum": "1 december 2025", "artikel_register": "artikel G 3",
     "publicatieblad": "het gemeenteblad", "logo_zin": "", "geschrapt_op": "25 maart 2026", "schrap_letter": "d",
     "schrap_grond": "bij de verkiezing van de leden van de gemeenteraad van Juinen van 18 maart 2026 geen geldige kandidatenlijst "
                     "is ingeleverd waarboven de aanduiding Lokaal Vooruit is geplaatst",
