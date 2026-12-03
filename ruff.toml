@@ -1,0 +1,24 @@
+# Lintregels voor de CI. Bewust een beperkte set: echte fouten (pyflakes, syntax) en een paar
+# bugbear- en async-controles. Stijl wordt niet afgedwongen.
+target-version = "py313"
+line-length = 120
+
+[lint]
+select = ["E4", "E7", "E9", "F", "B", "ASYNC"]
+ignore = [
+    "E731",      # lambda-toewijzing: bewust gebruikt voor korte sorteersleutels
+    "E741",      # 'l' als naam voor een lijst is hier gangbaar
+    "B008",      # functieaanroep als standaardargument
+    "B904",      # raise ... from err: de meldingen zijn bedoeld voor de gebruiker
+    "B905",      # zip() zonder strict=
+    "ASYNC230",  # kleine bestanden openen in een handler; de app draait bewust met één worker
+    "ASYNC240",
+]
+
+[lint.per-file-ignores]
+"tests/*" = [
+    "E402",  # sys.path aanpassen vóór de import van de app
+    "F811",  # pytest-fixtures worden geïmporteerd en als argument gebruikt
+    "B007",
+    "B017",
+]

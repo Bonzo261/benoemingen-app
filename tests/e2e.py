@@ -138,6 +138,12 @@ with _zf.ZipFile(buf, "w") as z:
     z.writestr("uitslag/leesmij.txt", "x")
 h = m.upload("/orgaan/1/inlezen", {"token": token}, [("uitslag.zip", buf.getvalue())])
 check("<b>nog nodig</b>" not in h and h.count(">Weghalen<") == 5, "zip met 510d en 520 toegevoegd")
+buf = _io.BytesIO()
+with _zf.ZipFile(buf, "w") as z:
+    for _i in range(501):
+        z.writestr(f"x{_i}.txt", "")
+_h = m.upload("/orgaan/1/inlezen", {"token": token}, [("veel.zip", buf.getvalue())])
+check(melding(_h) and "meer dan 500 bestanden" in melding(_h)[1], "zip met te veel bestanden geweigerd")
 # 520 weghalen en weer toevoegen
 best520 = re.search(r'name="bestand" value="(520__[^"]+)"', h).group(1)
 h = m.post("/orgaan/1/inlezen", {"stap": "verwijder", "token": token, "bestand": best520})
@@ -171,7 +177,7 @@ check("Zetel<span>wacht</span>" in b.get("/") and "favicon.svg" in b.get("/"), "
 _h = b.get("/")
 check(re.search(r'style\.css\?v=[0-9a-f]{10}"', _h) is not None, "stylesheet met versie in de link (geen oude cache)")
 check('fill="#c4122f"' in _h, "rode zetel ook zonder stylesheet")
-check("<script" not in re.search(r"<title>(.*?)</title>", b.get(f"/periode/1"), re.S).group(1), "geen script in de paginatitel")
+check("<script" not in re.search(r"<title>(.*?)</title>", b.get("/periode/1"), re.S).group(1), "geen script in de paginatitel")
 
 # eerste vergadering en benoemingen na de uitslag
 m.post("/periode/1", {"actie": "data", "eerste_vergadering": "2026-03-26"})
@@ -527,4 +533,11 @@ check(melding(h) and "Bewaartermijn opgeslagen" in melding(h)[1] and 'name="inlo
 h = b.post("/beheer/logboek", {"actie": "opruimen"})
 check(melding(h) and melding(h)[1].startswith("Opgeruimd"), "logboek nu opgeruimd")
 check(b3.get("/beheer/logboek").count("Logboek") == 0 or "Inloggen" in b3.get("/beheer/logboek"), "logboek niet zonder inloggen")
+for _i in range(5):
+    h = b3.post("/inloggen", {"gebruikersnaam": "niemand", "wachtwoord": "fout-wachtwoord-99"})
+check("klopt niet" in h, "vijf mislukte pogingen")
+h = b3.post("/inloggen", {"gebruikersnaam": "niemand", "wachtwoord": "fout-wachtwoord-99"})
+check("Te veel mislukte pogingen" in h, "zesde poging geblokkeerd (telt uit het logboek)")
+h = b3.post("/inloggen", {"gebruikersnaam": "beheer", "wachtwoord": "geheim-wachtwoord-1"})
+check("Te veel" not in h and "klopt niet" not in h, "andere gebruiker kan gewoon inloggen")
 print("Alles goed.")
