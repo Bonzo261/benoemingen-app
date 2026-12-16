@@ -252,7 +252,11 @@ Met *Nieuw sjabloon maken* voegt u een eigen brief toe, bijvoorbeeld een uitnodi
 
 Elke wijziging is een nieuwe versie. Een oudere versie kunt u terugzetten; *Eigen versie uitzetten* laat weer het niveau erboven gelden. Het logboek houdt bij wie wat heeft gewijzigd.
 
-De opmaak in de editor: elke regel is een alinea; `# kop`, `## tussenkop`, `- opsomming`, `[ ] aankruisvak`, `**vet**`, `*cursief*`, `---` voor een nieuwe pagina, `[briefhoofd]` en `[ondertekening]`. Velden staan tussen dubbele accolades, bijvoorbeeld `{{kandidaat_naam}}`. Een alinea die alleen uit een leeg veld bestaat, valt weg.
+De opmaak in de editor: elke regel is een alinea; `# kop`, `## tussenkop`, `- opsomming`, `[ ] aankruisvak`, `**vet**`, `*cursief*`, `---` voor een nieuwe pagina, `[briefhoofd]`, `[ondertekening]` en `[ondertekening_tabel]` (plaats, datum, naam voorzitter en handtekening in twee kolommen, zoals in de modellen W 1-1 tot en met W 1-3). Velden staan tussen dubbele accolades, bijvoorbeeld `{{kandidaat_naam}}`. Een alinea die alleen uit een leeg veld bestaat, valt weg.
+
+**Tabellen en afbeeldingen.** Het veld `{{tabel_uitgesloten}}` wordt een Word-tabel (nr., naam, woonplaats en reden van de kandidaten die volgens W 2 buiten beschouwing blijven) als het op een eigen regel staat; `{{inleiding_uitgesloten}}` is de zin uit het model erboven. `{{handtekening}}` en `{{handtekening_lijn}}` worden de handtekening van de voorzitter als afbeelding, als die is opgeslagen en aan staat (CSB-instellingen → *Handtekening van de voorzitter*); anders een lege regel of een stippellijn. Dit werkt ook in een eigen Word-sjabloon.
+
+**Handtekening van de voorzitter.** Een beheerder van het CSB kan een scan van de handtekening uploaden (PNG of JPG, hoogstens 2 MB). De app maakt het wit doorzichtig, snijdt de rand bij, haalt metadata weg en bewaart de afbeelding als PNG in de database, dus ook in de back-ups. Aanzetten, uitzetten en verwijderen komen in het logboek (met de SHA-256 van de upload). Documenten die al gemaakt zijn, veranderen niet.
 
 Word-bestanden die u in een eerdere versie in de datamap hebt gezet (`data/sjablonen/...`), blijven werken. Een sjabloon in de app gaat daar op hetzelfde niveau voor.
 

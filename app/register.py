@@ -816,11 +816,12 @@ def benoem_opvolger(con, vacature_id: int, datum: str, gebruiker_id: int, handma
                         "kiesdeler": str(a["kiesdeler"]) if a["kiesdeler"] else "",
                         "lijsten": [{"nr": r["lijst"]["nr"], "overschot": str(r["overschot"]), "gemiddelde": str(r["gemiddelde"]),
                                      "zetels": r["zetels_nu"]} for r in a["rijen"]]}}
-    # In het besluit staan de hoger geplaatste kandidaten die buiten beschouwing blijven,
-    # behalve de zittende (of benoemde) leden zelf en wie de plaats openliet.
-    lijst_uit = [{"naam": _naam(x), "woonplaats": x["woonplaats_kandidatenlijst"], "reden": r}
-                 for x, r in uitgesloten
-                 if x["status"] not in ("lid", "benoemd") and x["id"] != v["kandidaat_id"] and "onder e" not in r]
+    # Alle hoger geplaatste kandidaten die buiten beschouwing blijven, met hun plaats op de lijst. Het besluit laat de
+    # zittende (of benoemde) leden en wie de plaats openliet standaard weg (brieven.uitgesloten_in_besluit).
+    lijst_uit = [{"positie": x["positie"], "naam": _naam(x), "woonplaats": x["woonplaats_kandidatenlijst"], "reden": r,
+                  "soort": ("opengevallen" if x["id"] == v["kandidaat_id"]
+                            else "lid" if x["status"] in ("lid", "benoemd") or "onder e" in r else "overig")}
+                 for x, r in uitgesloten]
     with db.transactie(con):
         bid = _nieuwe_benoeming(con, v["periode_id"], k["id"], "vacature", vacature_id, datum,
                                 termijn_voor(bool(v["na_eerste_vergadering"]), tijdelijk), lijst_uit, gebruiker_id)

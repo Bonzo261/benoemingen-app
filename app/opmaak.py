@@ -9,7 +9,9 @@ Een sjabloon is gewone tekst. Elke regel is een alinea. Verder:
     **vet**  *cursief*     binnen een regel
     ---                    nieuwe pagina
     [briefhoofd]           naam en adres van het CSB, adres van de ontvanger, datum, kenmerk, onderwerp
-    [ondertekening]        "De voorzitter van het centraal stembureau," met de naam van de voorzitter
+    [ondertekening]        "De voorzitter van het centraal stembureau," met de handtekening (als die aan staat) en de naam
+    [ondertekening_tabel]  ondertekening zoals in de modellen W 1-1 tot en met W 1-3: plaats, datum, naam voorzitter en
+                           handtekening (of een stippellijn) in twee kolommen
     {{veld}}               wordt bij het maken van het document ingevuld
 
 Een lege regel geeft wat extra ruimte. Een regel die alleen uit een veld bestaat en leeg blijft,
@@ -20,10 +22,40 @@ from __future__ import annotations
 import html
 import io
 import re
+from dataclasses import dataclass, field
 
 from docx import Document
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
+
+
+@dataclass
+class Tabel:
+    """Waarde van een tabelveld: kolomkoppen, rijen en de breedte van de vaste kolommen in cm (None = rest)."""
+    kop: list[str]
+    rijen: list[list[str]] = field(default_factory=list)
+    breedtes: list[float | None] = field(default_factory=list)
+
+    def __str__(self) -> str:  # zo staat de tabel in tekst, als het veld midden in een zin staat
+        return "\n".join("– " + ", ".join(c for c in r if c) for r in self.rijen)
+
+    def __bool__(self) -> bool:
+        return bool(self.rijen)
+
+
+@dataclass
+class Afbeelding:
+    """Waarde van een afbeeldingsveld (zoals {{handtekening}}): een PNG, of None. Zonder afbeelding staat er `leeg`."""
+    data: bytes | None = None
+    breedte_cm: float = 4.5
+    leeg: str = ""
+
+    def __str__(self) -> str:
+        return "[handtekening]" if self.data else self.leeg
+
+    def __bool__(self) -> bool:
+        return True  # een afbeeldingsveld laat zijn alinea nooit wegvallen
+
 
 VELD = re.compile(r"\{\{\s*([a-z0-9_]+)\s*\}\}")
 INLINE = re.compile(r"(\*\*.+?\*\*|\*[^*\s][^*]*?\*)")
@@ -85,16 +117,15 @@ De voorzitter van het centraal stembureau voor de verkiezing van de leden van {{
 ## Aanleiding
 <<aanleiding>>
 ## {{kop_uitgesloten}}
-{{tekstblok_uitgesloten}}
+{{inleiding_uitgesloten}}
+{{tabel_uitgesloten}}
 ## Opvolger
 {{lijstuitputting_zin}}
 Volgens {{artikel_opvolging}} van de Kieswet komt {{kandidaat_naam}} te {{kandidaat_woonplaats}} thans in aanmerking voor benoeming.
 ## Besluit
 **De voorzitter van het centraal stembureau verklaart {{kandidaat_naam}} te {{kandidaat_woonplaats}} benoemd tot lid van {{orgaan_naam}}.**
 {{bekendmaking}}
-
-{{csb_plaats}}, {{datum}}
-[ondertekening]"""
+[ondertekening_tabel]"""
 
 for _code, _titel, _sjt, _aanl in [
     ("besluit_w1-1", "Benoemingsbesluit na niet aannemen benoeming (model W 1-1)",
@@ -122,16 +153,15 @@ De voorzitter van het centraal stembureau voor de verkiezing van de leden van {{
 ## Aanleiding
 {{aanleiding}}
 ## {{kop_uitgesloten}}
-{{tekstblok_uitgesloten}}
+{{inleiding_uitgesloten}}
+{{tabel_uitgesloten}}
 ## Vervanger
 Volgens artikel X 12 in samenhang met artikel W 1 van de Kieswet komt {{kandidaat_naam}} te {{kandidaat_woonplaats}}, kandidaat op lijst {{lijst_nr}} ({{lijst_naam}}), thans in aanmerking voor benoeming als vervanger.
 ## Besluit
 **De voorzitter van het centraal stembureau verklaart {{kandidaat_naam}} te {{kandidaat_woonplaats}} benoemd tot lid van {{orgaan_naam}} ter vervanging van {{vervangen_naam}}.**
 Het lidmaatschap van de vervanger eindigt van rechtswege met ingang van {{vervanging_einde}} (artikel X 12, tweede lid, van de Kieswet). De benoemde moet binnen {{termijn_dagen}} dagen laten weten of hij of zij de benoeming aanneemt (artikel X 12, eerste lid).
 {{bekendmaking}}
-
-{{csb_plaats}}, {{datum}}
-[ondertekening]""",
+[ondertekening_tabel]""",
 }
 
 STANDAARD["mededeling_w7"] = {
@@ -276,7 +306,16 @@ VOORBEELDWAARDEN = {
     "aanleiding": "Het centraal stembureau heeft op 23 maart 2026 de uitslag vastgesteld van de verkiezing van de leden van "
                   "de gemeenteraad van Juinen, gehouden op 18 maart 2026.",
     "vertrokken_naam": "S. Teeuwsen", "vertrokken_woonplaats": "Juinen", "vacature_reden": "heeft ontslag genomen",
-    "vacature_datum": "1 juni 2026", "kop_uitgesloten": "", "tekstblok_uitgesloten": "",
+    "vacature_datum": "1 juni 2026", "kop_uitgesloten": "Kandidaten die buiten beschouwing blijven",
+    "tekstblok_uitgesloten": "Volgens artikel W 2 van de Kieswet blijven de volgende kandidaten buiten beschouwing (met de "
+                             "woonplaats zoals vermeld op de kandidatenlijst):\n– B. de Groot te Juinen, omdat deze heeft "
+                             "verklaard niet in aanmerking te willen komen (W 2, eerste lid, onder f)",
+    "tabel_uitgesloten": Tabel(["Nr.", "Naam", "Woonplaats", "Reden"], [
+        ["1", "S. Teeuwsen", "Juinen", "Was lid en zijn of haar plaats moet nog worden vervuld (W 2, eerste lid, onder g)"],
+        ["4", "B. de Groot", "Juinen", "Heeft verklaard niet in aanmerking te willen komen (W 2, eerste lid, onder f)"]],
+        [1.1, 4.6, 3.4, None]),
+    "inleiding_uitgesloten": "Volgens artikel W 2 van de Kieswet worden de volgende kandidaten buiten beschouwing gelaten voor "
+                             "benoeming (waarbij als woonplaats is genoemd de plaats die staat vermeld op de kandidatenlijst):",
     "bekendmaking": "Van deze benoeming wordt terstond mededeling gedaan in het gemeenteblad (artikel W 7, eerste lid, van "
                     "de Kieswet). Een afschrift van dit besluit gaat naar de gemeenteraad van Juinen (artikel W 7, tweede lid).",
     "vervangen_naam": "M. Veltkamp", "vervangen_woonplaats": "Juinen", "tijdelijk_reden": "ziekte",
@@ -284,6 +323,7 @@ VOORBEELDWAARDEN = {
     "benoeming_datum": "12 juni 2026",
     "kandidaat_voorletters": "A.", "kandidaat_achternaam": "Brinkhorst", "voormalig_lid": "S. Teeuwsen",
     "csb_adres_regel": "Postbus 1, 9100 AA Juinen",
+    "handtekening": Afbeelding(None), "handtekening_lijn": Afbeelding(None, leeg=".........................................."),
     "vertrokken_lijst_nr": "4", "vertrokken_lijst_naam": "Samen Sterk", "naar_lijst_nr": "2", "naar_lijst_naam": "Groen Dichtbij",
     "lijstuitputting_zin": "", "artikel_opvolging": "artikel W 1",
     "w4_overweging": "De gemeenteraad telt 23 leden. Artikel W 4, eerste lid, van de Kieswet geldt alleen voor een orgaan met "
@@ -362,8 +402,27 @@ def _briefhoofd(d):
 
 def _ondertekening(d):
     d.add_paragraph("De voorzitter van het centraal stembureau,")
-    d.add_paragraph()
+    d.add_paragraph("{{handtekening}}")
     d.add_paragraph("{{voorzitter}}")
+
+
+ONDERTEKENING_TABEL = [("Plaats:", "{{csb_plaats}}"), ("Datum:", "{{datum}}"), ("Naam voorzitter:", "{{voorzitter}}"),
+                       ("Handtekening:", "{{handtekening_lijn}}")]
+
+
+def _ondertekening_tabel(d):
+    d.add_paragraph()
+    t = d.add_table(rows=len(ONDERTEKENING_TABEL), cols=2)
+    t.autofit = False
+    for i, (a, b) in enumerate(ONDERTEKENING_TABEL):
+        t.cell(i, 0).text = a
+        t.cell(i, 1).text = b
+        for c, w in ((0, Cm(3.6)), (1, Cm(9))):
+            t.cell(i, c).width = w
+            p = t.cell(i, c).paragraphs[0]
+            p.paragraph_format.space_after = Pt(6)
+    for kol, w in zip(t.columns, (Cm(3.6), Cm(9)), strict=True):
+        kol.width = w
 
 
 def naar_docx(tekst: str) -> bytes:
@@ -376,6 +435,9 @@ def naar_docx(tekst: str) -> bytes:
             continue
         if r.strip() == "[briefhoofd]":
             _briefhoofd(d)
+            continue
+        if r.strip() == "[ondertekening_tabel]":
+            _ondertekening_tabel(d)
             continue
         if r.strip() == "[ondertekening]":
             _ondertekening(d)
@@ -446,6 +508,12 @@ def naar_html(tekst: str, waarden: dict | None = None) -> str:
         alleen = VELD.fullmatch(r.strip())
         if alleen and not str(w.get(alleen.group(1), "x")).strip():
             continue  # valt weg, net als in het document
+        if alleen and isinstance(w.get(alleen.group(1)), Tabel):
+            t = w[alleen.group(1)]
+            delen.append('<table class="vb-tabel" title="{{%s}}"><tr>%s</tr>%s</table>' % (
+                alleen.group(1), "".join("<th>%s</th>" % html.escape(k) for k in t.kop),
+                "".join("<tr>%s</tr>" % "".join("<td>%s</td>" % html.escape(str(c)) for c in rij) for rij in t.rijen)))
+            continue
         if r.strip() == "---":
             delen.append('<hr class="pagina" title="Nieuwe pagina">')
         elif r.strip() == "[briefhoofd]":
@@ -454,7 +522,11 @@ def naar_html(tekst: str, waarden: dict | None = None) -> str:
                          '<tr><td>Onderwerp</td><td>%s</td></tr></table></div>' % tuple(
                              _html_inline("{{%s}}" % k, w) for k in ("csb_naam", "csb_adres", "adresblok", "datum", "kenmerk", "onderwerp")))
         elif r.strip() == "[ondertekening]":
-            delen.append("<p>De voorzitter van het centraal stembureau,</p><p><br>%s</p>" % _html_inline("{{voorzitter}}", w))
+            delen.append("<p>De voorzitter van het centraal stembureau,</p><p>%s</p><p>%s</p>" % (
+                _html_inline("{{handtekening}}", w) or "&nbsp;", _html_inline("{{voorzitter}}", w)))
+        elif r.strip() == "[ondertekening_tabel]":
+            delen.append('<table class="vb-ondertekening">%s</table>' % "".join(
+                "<tr><td>%s</td><td>%s</td></tr>" % (html.escape(a), _html_inline(b, w)) for a, b in ONDERTEKENING_TABEL))
         elif r.startswith("## "):
             delen.append("<h4>%s</h4>" % _html_inline(r[3:], w))
         elif r.startswith("# "):

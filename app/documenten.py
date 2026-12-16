@@ -5,7 +5,9 @@ bijvoorbeeld {{kandidaat_naam}}. Regels:
 - zet een veld in één opmaak (niet half vet), anders gaat de opmaak binnen die alinea verloren;
 - een alinea die alleen uit een veld bestaat en leeg blijft, wordt weggelaten
   (zo verdwijnt bijvoorbeeld het tekstblok met uitgesloten kandidaten als er geen zijn);
-- een veld met meerdere regels (zoals het adresblok) krijgt regeleinden.
+- een veld met meerdere regels (zoals het adresblok) krijgt regeleinden;
+- een tabelveld (zoals {{tabel_uitgesloten}}) dat als enige in een alinea staat, wordt een Word-tabel;
+  midden in een zin wordt het een opsomming in tekst.
 
 Welk sjabloon geldt (installatie, CSB, orgaan of standaard) regelt sjablonen.py.
 De standaardsjablonen staan als tekst in opmaak.py.
@@ -20,6 +22,13 @@ import subprocess
 import tempfile
 
 from docx import Document
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt
+
+from .opmaak import Afbeelding, Tabel
+
+STIPPEL_HANDTEKENING = ".........................................."
 
 
 def _standaardtitels():
@@ -39,6 +48,71 @@ def lange_datum(iso: str) -> str:
         return ""
     j, m, d = iso[:10].split("-")
     return f"{int(d)} {MAANDEN[int(m) - 1]} {j}"
+
+
+def _rand(el, naam, kleur="A6A6A6", dikte=4):
+    b = OxmlElement(f"w:{naam}")
+    b.set(qn("w:val"), "single")
+    b.set(qn("w:sz"), str(dikte))
+    b.set(qn("w:space"), "0")
+    b.set(qn("w:color"), kleur)
+    el.append(b)
+
+
+def _maak_tabel(doc, alinea, t: Tabel):
+    """Zet de tabel op de plaats van de alinea (die daarna wordt verwijderd)."""
+    tabel = doc.add_table(rows=1 + len(t.rijen), cols=len(t.kop))
+    tabel.autofit = False
+    tblpr = tabel._tbl.tblPr
+    randen = OxmlElement("w:tblBorders")
+    for naam in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        _rand(randen, naam)
+    tblpr.append(randen)
+    marge = OxmlElement("w:tblCellMar")
+    for naam, w in (("left", 80), ("right", 80), ("top", 30), ("bottom", 30)):
+        m = OxmlElement(f"w:{naam}")
+        m.set(qn("w:w"), str(w))
+        m.set(qn("w:type"), "dxa")
+        marge.append(m)
+    tblpr.append(marge)
+    sec = doc.sections[-1]
+    beschikbaar = (sec.page_width - sec.left_margin - sec.right_margin) if sec.page_width else Cm(16)
+    vast = sum(Cm(b) for b in t.breedtes if b)
+    rest = [b for b in (t.breedtes or [None] * len(t.kop))]
+    rest += [None] * (len(t.kop) - len(rest))
+    vrij = max(int((beschikbaar - vast) / max(1, rest.count(None))), Cm(2))
+    breedtes = [Cm(b) if b else vrij for b in rest]
+    for i, kol in enumerate(tabel.columns):  # het raster (gridCol) bepaalt de breedte in LibreOffice
+        kol.width = breedtes[i]
+    indeling = OxmlElement("w:tblLayout")
+    indeling.set(qn("w:type"), "fixed")
+    tblpr.append(indeling)
+    for r, waarden in enumerate([t.kop] + t.rijen):
+        rij = tabel.rows[r]
+        if r == 0:  # kopregel herhalen op een volgende pagina
+            trpr = rij._tr.get_or_add_trPr()
+            h = OxmlElement("w:tblHeader")
+            h.set(qn("w:val"), "true")
+            trpr.append(h)
+        for c, waarde in enumerate(waarden):
+            cel = rij.cells[c]
+            cel.width = breedtes[c]
+            if r == 0:
+                arc = OxmlElement("w:shd")
+                arc.set(qn("w:val"), "clear")
+                arc.set(qn("w:color"), "auto")
+                arc.set(qn("w:fill"), "EDEDED")
+                cel._tc.get_or_add_tcPr().append(arc)
+            par = cel.paragraphs[0]
+            par.paragraph_format.space_before = Pt(0)
+            par.paragraph_format.space_after = Pt(0)
+            run = par.add_run(str(waarde))
+            run.font.size = Pt(9.5)
+            run.bold = r == 0
+    alinea._p.addnext(tabel._tbl)
+    # een lege alinea na de tabel, zodat de volgende kop niet tegen de tabel aan staat
+    leeg = OxmlElement("w:p")
+    tabel._tbl.addnext(leeg)
 
 
 def _alineas(doc):
@@ -64,6 +138,30 @@ def vul(sjabloon, velden: dict) -> tuple[bytes, list[str]]:
     doc = Document(io.BytesIO(sjabloon) if isinstance(sjabloon, (bytes, bytearray)) else sjabloon)
     onbekend = set()
     weg = []
+    velden = dict(velden)
+    # zonder handtekening: een lege regel in de brief, een stippellijn in de ondertekening als tabel
+    if not isinstance(velden.get("handtekening"), Afbeelding):
+        velden["handtekening"] = Afbeelding(None)
+    if not isinstance(velden.get("handtekening_lijn"), Afbeelding):
+        velden["handtekening_lijn"] = Afbeelding(velden["handtekening"].data, velden["handtekening"].breedte_cm,
+                                                 STIPPEL_HANDTEKENING)
+    for p in list(_alineas(doc)):
+        m = VELD.fullmatch("".join(r.text for r in p.runs).strip())
+        if m and isinstance(velden.get(m.group(1)), Afbeelding):
+            a = velden[m.group(1)]
+            for r in p.runs[1:]:
+                r._element.getparent().remove(r._element)
+            run = p.runs[0]
+            run.text = "" if a.data else a.leeg
+            if a.data:
+                run.add_picture(io.BytesIO(a.data), width=Cm(a.breedte_cm))
+    # tabelvelden die als enige in een alinea van de hoofdtekst staan, worden een Word-tabel
+    for p in list(doc.paragraphs):
+        m = VELD.fullmatch("".join(r.text for r in p.runs).strip())
+        if m and isinstance(velden.get(m.group(1)), Tabel):
+            if velden[m.group(1)]:
+                _maak_tabel(doc, p, velden[m.group(1)])
+            p._element.getparent().remove(p._element)
 
     def sub(m):
         k = m.group(1)
@@ -167,13 +265,15 @@ def voeg_pdfs_samen(pdfs: list[bytes]) -> bytes:
 
 
 VELDGROEPEN = [
-    ("Centraal stembureau", ["csb_naam", "csb_adres", "csb_adres_regel", "csb_plaats", "voorzitter", "kenmerk", "datum"]),
+    ("Centraal stembureau", ["csb_naam", "csb_adres", "csb_adres_regel", "csb_plaats", "voorzitter", "handtekening",
+                             "handtekening_lijn", "kenmerk", "datum"]),
     ("Orgaan en verkiezing", ["orgaan_naam", "orgaan_voorzitter", "orgaan_adres", "verkiezing_naam", "verkiezingsdatum"]),
     ("Brief", ["adresblok", "aanhef", "onderwerp", "gemachtigde_zin"]),
     ("Benoemde", ["kandidaat_naam", "kandidaat_voorletters", "kandidaat_achternaam", "kandidaat_woonplaats", "lijst_nr", "lijst_naam", "benoeming_datum",
                   "uiterste_datum", "termijn_dagen", "reden_benoeming", "aanleiding"]),
     ("Opengevallen plaats", ["vertrokken_naam", "voormalig_lid", "vertrokken_woonplaats", "vacature_reden", "vacature_datum",
-                             "kop_uitgesloten", "tekstblok_uitgesloten", "bekendmaking"]),
+                             "kop_uitgesloten", "inleiding_uitgesloten", "tabel_uitgesloten", "tekstblok_uitgesloten",
+                             "bekendmaking"]),
     ("Lijstuitputting en loting", ["vertrokken_lijst_nr", "vertrokken_lijst_naam", "naar_lijst_nr", "naar_lijst_naam",
                                    "lijstuitputting_zin", "artikel_opvolging", "w4_overweging", "loting_datum", "loting_tijd",
                                    "loting_lijsten", "loting_maatstaf", "loting_toelichting", "loting_aanwezig"]),
@@ -195,6 +295,10 @@ def veldenlijst() -> dict:
         "csb_adres_regel": "Adres van het CSB op één regel",
         "csb_plaats": "Plaats voor de datering",
         "voorzitter": "Naam van de voorzitter van het CSB",
+        "handtekening": "Handtekening van de voorzitter als afbeelding (als die aan staat in de instellingen van het CSB); "
+                        "zet het veld op een eigen regel. Zonder handtekening blijft de regel leeg",
+        "handtekening_lijn": "Als handtekening, maar zonder handtekening een stippellijn (voor een ondertekening om met de "
+                             "hand te tekenen)",
         "orgaan_naam": "Naam van het orgaan, bijv. de gemeenteraad van Juinen",
         "orgaan_voorzitter": "Aanhef voor de voorzitter van het orgaan",
         "orgaan_adres": "Postadres van het orgaan (griffie)",
@@ -221,7 +325,10 @@ def veldenlijst() -> dict:
         "vacature_reden": "Bijv. heeft ontslag genomen",
         "vacature_datum": "Datum waarop de plaats openviel, voluit",
         "kop_uitgesloten": "Kop boven het tekstblok uitgesloten kandidaten (leeg als er geen zijn)",
-        "tekstblok_uitgesloten": "Kandidaten die volgens W 2 buiten beschouwing blijven (leeg = alinea vervalt)",
+        "inleiding_uitgesloten": "Zin uit model W 1-3 boven de tabel met uitgesloten kandidaten (leeg als er geen zijn)",
+        "tabel_uitgesloten": "Tabel met de kandidaten die volgens W 2 buiten beschouwing blijven: nr., naam, woonplaats en reden. "
+                             "Zet het veld op een eigen regel; leeg = regel vervalt",
+        "tekstblok_uitgesloten": "Dezelfde kandidaten als tekst, één per regel (oude vorm; leeg = alinea vervalt)",
         "bekendmaking": "Zin over de mededeling in het blad en het afschrift aan het orgaan (W 7)",
         "aanleiding": "Aanleiding van de benoeming, in de derde persoon (voor de geloofsbrief)",
         "vervangen_naam": "Bij tijdelijke vervanging: het lid met tijdelijk ontslag",

@@ -9,11 +9,35 @@ from __future__ import annotations
 import json
 from datetime import date
 
-from . import db, documenten, register, sjablonen
+from . import db, documenten, handtekening, opmaak, register, sjablonen
 
 
 class GeenAdres(ValueError):
     pass
+
+
+INLEIDING_UITGESLOTEN = ("Volgens artikel W 2 van de Kieswet worden de volgende kandidaten buiten beschouwing gelaten voor "
+                         "benoeming (waarbij als woonplaats is genoemd de plaats die staat vermeld op de kandidatenlijst):")
+
+
+def uitgesloten_in_besluit(uit: list[dict]) -> list[dict]:
+    """De kandidaten die in het besluit staan: zonder de zittende of benoemde leden en zonder wie de plaats openliet.
+
+    Benoemingen van vóór 1.18.0 bewaarden alleen deze kandidaten (zonder 'soort').
+    """
+    return [x for x in uit if x.get("soort", "overig") == "overig"]
+
+
+def tabel_uitgesloten(uit: list[dict]) -> documenten.Tabel:
+    """De kandidaten als tabel. Benoemingen van vóór 1.18.0 bewaarden de plaats op de lijst niet: dan geen kolom Nr."""
+    met_nr = any(x.get("positie") for x in uit)
+    rijen = []
+    for x in uit:
+        reden = x["reden"][:1].upper() + x["reden"][1:]
+        rijen.append(([str(x.get("positie") or "")] if met_nr else []) + [x["naam"], x["woonplaats"], reden])
+    if met_nr:
+        return opmaak.Tabel(["Nr.", "Naam", "Woonplaats", "Reden"], rijen, [1.1, 4.6, 3.4, None])
+    return opmaak.Tabel(["Naam", "Woonplaats", "Reden"], rijen, [5.2, 3.6, None])
 
 
 def _naam(k):
@@ -118,14 +142,14 @@ def context(con, benoeming_id: int) -> dict:
         reden = (aanleiding + f" Op lijst {vl['nr']} komt niemand meer voor benoeming in aanmerking; volgens de artikelen W 1 en "
                  f"W 4 van de Kieswet gaat de plaats over op lijst {l['nr']} ({l['naam'] or 'blanco'}) en komt u als opvolger in "
                  "aanmerking.")
-    uit = json.loads(b["uitgesloten"] or "[]")
+    uit = uitgesloten_in_besluit(json.loads(b["uitgesloten"] or "[]"))
     blok = ""
     if uit:
         blok = ("Volgens artikel W 2 van de Kieswet blijven de volgende kandidaten buiten beschouwing "
                 "(met de woonplaats zoals vermeld op de kandidatenlijst):\n"
                 + "\n".join(f"– {x['naam']} te {x['woonplaats']}, omdat deze {x['reden']}" for x in uit))
     return {
-        "csb_naam": c["naam"], "csb_adres": c["adres"], "csb_plaats": c["plaats"], "voorzitter": c["voorzitter"],
+        "csb_naam": c["naam"], "csb_adres": c["adres"], "csb_plaats": c["plaats"], "voorzitter": c["voorzitter"], "handtekening": handtekening.afbeelding(con, c["id"]),
         "orgaan_naam": o["naam"], "orgaan_voorzitter": o["voorzitter_aanhef"] or f"de voorzitter van {o['naam']}",
         "orgaan_adres": o["adres"],
         "verkiezing_naam": p["verkiezing_naam"], "verkiezingsdatum": documenten.lange_datum(p["verkiezingsdatum"]),
@@ -156,6 +180,8 @@ def context(con, benoeming_id: int) -> dict:
         "vacature_reden": register.REDENEN_VACATURE[v["reden"]] if v else "",
         "vacature_datum": documenten.lange_datum(v["datum"]) if v else "",
         "tekstblok_uitgesloten": blok,
+        "inleiding_uitgesloten": INLEIDING_UITGESLOTEN if uit else "",
+        "tabel_uitgesloten": tabel_uitgesloten(uit),
         "kop_uitgesloten": "Kandidaten die buiten beschouwing blijven" if blok else "",
         "bekendmaking": bekendmaking_zin(p["categorie"], o["naam"]),
         "onderwerp": (f"Benoeming tot lid van {o['naam']} ter tijdelijke vervanging" if tijdelijk
@@ -216,7 +242,7 @@ def context_kandidaat(con, kandidaat_id: int, vacature_id: int | None = None) ->
     ctx = {x: "" for x in documenten.veldenlijst()}
     ctx.update({
         "csb_naam": c["naam"], "csb_adres": c["adres"], "csb_adres_regel": _op_een_regel(c["adres"]), "csb_plaats": c["plaats"],
-        "voorzitter": c["voorzitter"], "orgaan_naam": o["naam"],
+        "voorzitter": c["voorzitter"], "handtekening": handtekening.afbeelding(con, c["id"]), "orgaan_naam": o["naam"],
         "orgaan_voorzitter": o["voorzitter_aanhef"] or f"de voorzitter van {o['naam']}", "orgaan_adres": o["adres"],
         "verkiezing_naam": p["verkiezing_naam"], "verkiezingsdatum": documenten.lange_datum(p["verkiezingsdatum"]),
         "datum": documenten.lange_datum(date.today().isoformat()),
