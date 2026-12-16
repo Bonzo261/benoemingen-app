@@ -291,11 +291,17 @@ h = m.post(f"/kandidaat/{kid31}", {"actie": "tijdelijk_ontslag", "reden": "ziekt
 check("Tijdelijke vervanging" in h and "<b>10 dagen</b>" in h and "1 oktober 2026" in h,
       "tijdelijk ontslag: vervanger gezocht, 10 dagen, einde 1 oktober 2026")
 h = m.post(m.url.replace(BASE, ""), {"datum": "2026-06-12"})
-check("besluit_x12" in h and "einde_vervanging" in h, "vervanger benoemd; besluit X 12 en brief einde vervanging beschikbaar")
+check("besluit_w1-3" in h and "einde_vervanging" in h, "vervanger benoemd; besluit W 1-3 en brief einde vervanging beschikbaar")
 bid_v = re.search(r'action="/benoeming/(\d+)"', h).group(1)
-for sj in ("besluit_x12", "kennisgeving_benoemde", "kennisgeving_orgaan", "einde_vervanging"):
+for sj in ("besluit_w1-3", "kennisgeving_benoemde", "kennisgeving_orgaan", "einde_vervanging"):
     h = m.post(f"/benoeming/{bid_v}", {"actie": "document", "sjabloon": sj})
     check("document is gemaakt" in melding(h)[1], f"document {sj} gemaakt")
+    if sj == "besluit_w1-3":
+        _did = re.findall(r'href="/document/(\d+)\.docx"', h)[-1]
+        with _zf.ZipFile(_io.BytesIO(m.get(f"/document/{_did}.docx"))) as _z:
+            _xml = _z.read("word/document.xml").decode()
+        check("De benoeming geldt tot en met 30 september 2026." in _xml and "tijdelijk ontslag genomen wegens ziekte (artikel X 10" in _xml,
+              "besluit W 1-3 bij tijdelijke vervanging: tot en met 30 september 2026")
 m.post(f"/benoeming/{bid_v}", {"actie": "aangenomen", "datum": "2026-06-15"})
 m.post(f"/benoeming/{bid_v}", {"actie": "toegelaten", "datum": "2026-06-16"})
 h = m.get("/periode/1")

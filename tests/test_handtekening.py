@@ -123,6 +123,15 @@ def test_handtekening_uit_geeft_geen_afbeelding(con):
     assert _plaatjes(d) == 0
 
 
+def test_einddatum_alleen_bij_tijdelijke_vervanging():
+    tekst = opmaak.STANDAARD["besluit_w1-3"]["tekst"]
+    assert "{{benoeming_geldt_zin}}" in tekst and "tot en met" not in tekst  # de zin komt alleen uit het veld
+    d = _vul(tekst, {**{k: "x" for k in opmaak.VELD.findall(tekst) + ["csb_plaats", "datum", "voorzitter"]},
+                     "benoeming_geldt_zin": "", "tijdelijk_zin_besluit": "",
+                     "tabel_uitgesloten": opmaak.Tabel(["a"]), "handtekening": opmaak.Afbeelding(None)})
+    assert "tot en met" not in "\n".join(p.text for p in d.paragraphs)
+
+
 def test_besluiten_w1_hebben_ondertekening_als_tabel():
     for code in ("besluit_w1-1", "besluit_w1-2", "besluit_w1-3", "besluit_x12"):
         tekst = opmaak.STANDAARD[code]["tekst"]

@@ -113,6 +113,9 @@ def context(con, benoeming_id: int) -> dict:
     vervangen = con.execute("SELECT * FROM kandidaat WHERE id=?", (t["kandidaat_id"],)).fetchone() if t else None
     t_reden = register.REDENEN_TIJDELIJK.get(t["reden"], (t["reden"],))[0] if t else ""
     einde = documenten.lange_datum(t["einddatum"]) if t else ""
+    # de vervanger is lid tot en met de dag vóór het herleven van het lidmaatschap van het vervangen lid (X 12, tweede lid)
+    laatste_dag = (documenten.lange_datum(register.plus_dagen(v["einddatum"] or t["einddatum"], -1))
+                   if tijdelijk and t else "")
     # aanleiding: neutraal (derde persoon), ook bruikbaar in de geloofsbrief aan het orgaan
     if b["soort"] == "uitslag":
         aanleiding = (f"Het centraal stembureau heeft op {documenten.lange_datum(p['uitslag_datum'] or b['datum'])} de uitslag "
@@ -168,8 +171,14 @@ def context(con, benoeming_id: int) -> dict:
         "tijdelijk_reden": t_reden, "tijdelijk_ingang": documenten.lange_datum(t["ingangsdatum"]) if t else "",
         "vervanging_einde": einde,
         "besluit_datum": documenten.lange_datum(b["datum"]),
-        "tijdelijk_zin_mededeling": (f" ter tijdelijke vervanging van {_naam(vervangen)}, tot en met "
-                                     f"{documenten.lange_datum(v['einddatum'])}" if tijdelijk and vervangen and v else ""),
+        "tijdelijk_zin_mededeling": (f" ter tijdelijke vervanging van {_naam(vervangen)}, tot en met {laatste_dag}"
+                                     if tijdelijk and vervangen and v else ""),
+        "tijdelijk_tot_en_met": laatste_dag,
+        # model W 1-3, tekstblok 5: alleen bij tijdelijk ontslag
+        "benoeming_geldt_zin": f"De benoeming geldt tot en met {laatste_dag}." if laatste_dag else "",
+        "tijdelijk_zin_besluit": (f"Het gaat om de tijdelijke vervanging van {_naam(vervangen)} te "
+                                  f"{vervangen['woonplaats_kandidatenlijst']} (artikel X 12 van de Kieswet)."
+                                  if tijdelijk and vervangen else ""),
         "tijdelijk_zin_orgaan": (f"Het gaat om een tijdelijke vervanging van {_naam(vervangen)}. Het lidmaatschap van de "
                                  f"benoemde eindigt van rechtswege met ingang van {einde} (artikel X 12, tweede lid, van de "
                                  "Kieswet).") if tijdelijk else "",
@@ -177,7 +186,8 @@ def context(con, benoeming_id: int) -> dict:
         "onverenigbaar_zin": _onverenigbaar_zin(k, b, "benoemde", p["categorie"]).replace("{orgaan}", o["naam"]),
         "onverenigbaar_zin_orgaan": _onverenigbaar_zin(k, b, "orgaan", p["categorie"]),
         "vertrokken_naam": _naam(weg) if weg else "", "vertrokken_woonplaats": weg["woonplaats_kandidatenlijst"] if weg else "",
-        "vacature_reden": register.REDENEN_VACATURE[v["reden"]] if v else "",
+        "vacature_reden": (f"heeft tijdelijk ontslag genomen wegens {t_reden} (artikel X 10 van de Kieswet)" if tijdelijk and t and v["reden"] == "tijdelijk_ontslag"
+                           else register.REDENEN_VACATURE[v["reden"]] if v else ""),
         "vacature_datum": documenten.lange_datum(v["datum"]) if v else "",
         "tekstblok_uitgesloten": blok,
         "inleiding_uitgesloten": INLEIDING_UITGESLOTEN if uit else "",
@@ -392,8 +402,7 @@ def besluitsjabloon(con, benoeming_id: int) -> str | None:
     if b["soort"] != "vacature":
         return None
     v = con.execute("SELECT reden, soort FROM vacature WHERE id=?", (b["vacature_id"],)).fetchone()
-    if v["soort"] == "tijdelijk":
-        return "besluit_x12"
+    # ook bij tijdelijk ontslag model W 1-3 (met "De benoeming geldt tot en met ...")
     return {"niet_aangenomen": "besluit_w1-1", "geacht_niet_aangenomen": "besluit_w1-1",
             "niet_toegelaten": "besluit_w1-2"}.get(v["reden"], "besluit_w1-3")
 
@@ -401,7 +410,7 @@ def besluitsjabloon(con, benoeming_id: int) -> str | None:
 BULK_SJABLONEN = {
     "kennisgeving_benoemde": "Kennisgeving aan de benoemde",
     "kennisgeving_orgaan": "Geloofsbrief aan het orgaan",
-    "besluit": "Benoemingsbesluit (W 1-1, W 1-2, W 1-3 of X 12, per benoeming)",
+    "besluit": "Benoemingsbesluit (W 1-1, W 1-2 of W 1-3, per benoeming)",
     "einde_vervanging": "Brief einde tijdelijke vervanging",
 }
 

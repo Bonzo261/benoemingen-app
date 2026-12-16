@@ -281,7 +281,8 @@ VELDGROEPEN = [
                                    "pv_gemachtigde_zin", "verzoek_datum", "besluit_datum", "artikel_register", "publicatieblad",
                                    "logo_zin", "geschrapt_op", "schrap_letter", "schrap_grond", "laatste_verkiezing"]),
     ("Tijdelijke vervanging", ["vervangen_naam", "vervangen_woonplaats", "tijdelijk_reden", "tijdelijk_ingang",
-                               "vervanging_einde", "tijdelijk_zin_orgaan"]),
+                               "vervanging_einde", "tijdelijk_tot_en_met", "benoeming_geldt_zin", "tijdelijk_zin_besluit",
+                               "tijdelijk_zin_orgaan"]),
     ("Mededeling (W 7)", ["besluit_datum", "tijdelijk_zin_mededeling"]),
     ("Onverenigbare functie", ["onverenigbare_functie", "onverenigbaar_zin", "onverenigbaar_zin_orgaan"]),
 ]
@@ -336,6 +337,10 @@ def veldenlijst() -> dict:
         "tijdelijk_reden": "Reden van het tijdelijk ontslag, bijv. zwangerschap en bevalling",
         "tijdelijk_ingang": "Ingangsdatum van het tijdelijk ontslag, voluit",
         "vervanging_einde": "Dag waarop de vervanging van rechtswege eindigt, voluit",
+        "tijdelijk_tot_en_met": "Laatste dag van de tijdelijke vervanging (de dag vóór het einde), voluit",
+        "benoeming_geldt_zin": "Alleen bij tijdelijke vervanging: \"De benoeming geldt tot en met …\" (model W 1-3, tekstblok 5); "
+                               "anders leeg (regel vervalt)",
+        "tijdelijk_zin_besluit": "Alleen bij tijdelijke vervanging: wie er wordt vervangen (artikel X 12); anders leeg",
         "tijdelijk_zin_orgaan": "Zin voor de geloofsbrief bij een tijdelijke vervanging (leeg = alinea vervalt)",
         "besluit_datum": "Datum van het besluit (benoeming, of registratie van een aanduiding), voluit",
         "tijdelijk_zin_mededeling": "Bij een tijdelijke vervanging: ' ter tijdelijke vervanging van … tot en met …' (anders leeg)",

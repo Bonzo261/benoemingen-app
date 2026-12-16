@@ -122,8 +122,10 @@ De voorzitter van het centraal stembureau voor de verkiezing van de leden van {{
 ## Opvolger
 {{lijstuitputting_zin}}
 Volgens {{artikel_opvolging}} van de Kieswet komt {{kandidaat_naam}} te {{kandidaat_woonplaats}} thans in aanmerking voor benoeming.
+{{tijdelijk_zin_besluit}}
 ## Besluit
 **De voorzitter van het centraal stembureau verklaart {{kandidaat_naam}} te {{kandidaat_woonplaats}} benoemd tot lid van {{orgaan_naam}}.**
+{{benoeming_geldt_zin}}
 {{bekendmaking}}
 [ondertekening_tabel]"""
 
@@ -145,7 +147,7 @@ for _code, _titel, _sjt, _aanl in [
                         "tekst": _BESLUIT.replace("<<titel>>", _sjt).replace("<<aanleiding>>", _aanl)}
 
 STANDAARD["besluit_x12"] = {
-    "titel": "Benoemingsbesluit tijdelijke vervanging (X 12)",
+    "titel": "Oud benoemingsbesluit tijdelijke vervanging (X 12); sinds 1.18.0 geldt model W 1-3",
     "ontvanger": "geen",
     "tekst": """**{{csb_naam}}**
 # Benoemingsbesluit tijdelijke vervanging
@@ -323,6 +325,7 @@ VOORBEELDWAARDEN = {
     "benoeming_datum": "12 juni 2026",
     "kandidaat_voorletters": "A.", "kandidaat_achternaam": "Brinkhorst", "voormalig_lid": "S. Teeuwsen",
     "csb_adres_regel": "Postbus 1, 9100 AA Juinen",
+    "tijdelijk_zin_besluit": "", "benoeming_geldt_zin": "", "tijdelijk_tot_en_met": "30 september 2026",
     "handtekening": Afbeelding(None), "handtekening_lijn": Afbeelding(None, leeg=".........................................."),
     "vertrokken_lijst_nr": "4", "vertrokken_lijst_naam": "Samen Sterk", "naar_lijst_nr": "2", "naar_lijst_naam": "Groen Dichtbij",
     "lijstuitputting_zin": "", "artikel_opvolging": "artikel W 1",
