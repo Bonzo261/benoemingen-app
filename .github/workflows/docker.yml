@@ -35,7 +35,9 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install pip-audit
-      - run: pip-audit -r requirements.txt --strict --desc
+      # Genegeerd, met reden (opnieuw bekijken bij elke update van het pakket):
+      # - CVE-2026-137940 (Pillow): alleen ImageMath met integer-deling; Zetelwacht gebruikt ImageMath niet. Nog geen fix.
+      - run: pip-audit -r requirements.txt --strict --desc --ignore-vuln CVE-2026-137940
 
   image-proef:
     # Bij een pull request: het image bouwen (zonder publiceren) en kort starten, zodat een fout in de
