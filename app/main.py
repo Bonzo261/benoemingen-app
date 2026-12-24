@@ -714,7 +714,7 @@ async def periode(request: Request):
     docs = con.execute("SELECT id, titel, op, pdf IS NOT NULL AS heeft_pdf FROM document WHERE periode_id=? ORDER BY id DESC", (pid,)).fetchall()
     heeft_uitslag_benoemingen = con.execute("SELECT 1 FROM benoeming WHERE periode_id=? AND soort='uitslag'", (pid,)).fetchone() is not None
     return render(request, "periode.html", con, controle520=register.controleer_opgeslagen_520(con, pid),
-                  experimenteel_lijstengroepen=register.EXPERIMENTEEL_LIJSTENGROEPEN, p=p, o=o, rol=rol, lijsten=lijsten, per_lijst=per_lijst, benoemingen=benoemingen,
+                  getoetst_lijstengroepen=register.GETOETST_LIJSTENGROEPEN, p=p, o=o, rol=rol, lijsten=lijsten, per_lijst=per_lijst, benoemingen=benoemingen,
                   van_rechtswege=van_rechtswege, vervangingen=vervangingen,
                   laatste=set(request.session.pop("laatste_documenten", [])), BULK_SJABLONEN=brieven.BULK_SJABLONEN,
                   eigen=sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]), ctl=aanduidingen.controle(con, pid), vacatures=vacatures, bestanden=bestanden, adres_ids=adres_ids, documenten=docs, heeft_uitslag=heeft_uitslag_benoemingen,
@@ -1012,7 +1012,8 @@ async def vacature(request: Request):
         t = con.execute("SELECT * FROM tijdelijk_ontslag WHERE id=?", (v["tijdelijk_id"],)).fetchone()
         tijdelijk_info = {"t": t, "lid": con.execute("SELECT * FROM kandidaat WHERE id=?", (t["kandidaat_id"],)).fetchone(),
                           "reden": register.REDENEN_TIJDELIJK.get(t["reden"], (t["reden"],))[0]}
-    return render(request, "vacature.html", con, v=v, p=p, o=o, rol=rol, weg=weg, l=l, opv=opv, uit=uit,
+    return render(request, "vacature.html", con, experimenteel_lijstengroepen=register.EXPERIMENTEEL_LIJSTENGROEPEN,
+                  v=v, p=p, o=o, rol=rol, weg=weg, l=l, opv=opv, uit=uit,
                   benoemd=benoemd, termijn_csb=termijn_csb, termijn_csb_uitleg=termijn_csb_uitleg,
                   termijn=register.termijn_voor(bool(v["na_eerste_vergadering"]), v["soort"] == "tijdelijk"),
                   tijdelijk=tijdelijk_info, lu=lu, vdocs=vdocs, W4_GRENS=register.W4_GRENS, opv_melding=melding,

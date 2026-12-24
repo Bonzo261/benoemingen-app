@@ -2,6 +2,7 @@
 {% block inhoud %}
 <div class="kruimel"><a href="{{ P }}/">Overzicht</a> › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a> › <a href="{{ P }}/periode/{{ p.id }}">{{ p.verkiezing_id }}</a></div>
 <h1>{{ 'Tijdelijke vervanging' if tijdelijk else 'Opengevallen plaats' }} – {{ llabel(l, p) }} <span class="label {{ v.status }}">{{ STATUS[v.status] }}</span></h1>
+{% if l.groep %}<p class="melding let_op">{{ experimenteel_lijstengroepen }}</p>{% endif %}
 <div class="paneel">
   {% if tijdelijk %}
   <p><b>Tijdelijke vervanging</b> van <a href="{{ P }}/kandidaat/{{ tijdelijk.lid.id }}">{{ knaam(tijdelijk.lid) }}</a>, die tijdelijk

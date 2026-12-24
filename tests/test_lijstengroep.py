@@ -137,8 +137,7 @@ def test_510d_per_kieskring():
 
 def test_inlezen_lijstengroepen(con):
     pid, m = importeer(con)
-    # alleen de melding dat lijstengroepen experimenteel zijn; verder geen let op
-    assert [x for x in m if x[0] == "let_op"] == [("let_op", register.EXPERIMENTEEL_LIJSTENGROEPEN)], m
+    assert not [x for x in m if x[0] == "let_op"], m
     assert con.execute("SELECT SUM(zetels) FROM lijst WHERE periode_id=?", (pid,)).fetchone()[0] == 39
     a, b = lijst(con, 1, "1,2"), lijst(con, 1, "3")
     assert (a["groep"], a["zetels"], b["zetels"]) == (1, 3, 1)

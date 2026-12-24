@@ -1,7 +1,8 @@
 # Wijzigingen
 
 ## 1.19.0 – nog niet uitgebracht
-- **Experimenteel:** bij het inlezen en op de periodepagina staat een melding dat lijstengroepen nieuw zijn. Vergelijk de rangschikking met het proces-verbaal van het centraal stembureau (model P 22) voordat u benoemt.
+- **Getoetst aan PS2023 Noord-Brabant:** de verdeling binnen lijstengroepen en de rangschikking per lijst komen voor alle lijsten en kieskringen overeen met het proces-verbaal P 22 van het centraal stembureau, ook de kieskring waarop een gekozene zijn zetel krijgt (P 18). Dat staat op de periodepagina.
+- **Experimenteel:** de opvolging binnen een lijstengroep (artikel W 1, derde tot en met vijfde lid). Op de vacaturepagina van een lijst in een groep staat een melding om het voorstel te controleren.
 - **Lijstengroepen bij provinciale staten.** Levert een partij niet in alle kieskringen dezelfde lijst in, dan vormen die lijsten een lijstengroep. De app leest zo'n uitslag nu in en rekent zelf:
   - de zetels van de groep worden met de groepskiesdeler over de lijsten van de groep verdeeld, restzetels naar de grootste overschotten (P 12), met overloop als een lijst te weinig kandidaten heeft (P 13);
   - gekozen met voorkeurstemmen is wie op de gezamenlijke lijsten meer stemmen heeft dan de voorkeurdrempel (P 15), op de lijst met de meeste stemmen voor die kandidaat (P 16, ook het tweede lid);

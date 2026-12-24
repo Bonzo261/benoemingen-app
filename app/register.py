@@ -440,10 +440,12 @@ def lijst_label(l, kk_namen: dict | None = None) -> str:
     return t
 
 
+GETOETST_LIJSTENGROEPEN = (
+    "Lijstengroepen: de verdeling van de zetels binnen een groep en de rangschikking per lijst (P 12 – P 19) zijn getoetst aan "
+    "het proces-verbaal P 22 van PS2023 Noord-Brabant en kwamen volledig overeen.")
 EXPERIMENTEEL_LIJSTENGROEPEN = (
-    "Lijstengroepen zijn nieuw in deze versie (experimenteel). De app rekent de verdeling binnen elke groep zelf uit "
-    "(P 12 – P 19). Vergelijk de rangschikking per lijst met het proces-verbaal van het centraal stembureau (model P 22) "
-    "voordat u op basis daarvan benoemt.")
+    "Opvolging binnen een lijstengroep (artikel W 1, derde tot en met vijfde lid) is nog experimenteel: de app kiest de "
+    "opvolger volgens haar eigen uitleg van de Kieswet. Controleer het voorstel voordat u benoemt.")
 
 
 def verdeel_lijstengroepen(con, pid, zetels_per_lijst: dict, u520: eml.Uitslag | None = None) -> list:
@@ -455,8 +457,6 @@ def verdeel_lijstengroepen(con, pid, zetels_per_lijst: dict, u520: eml.Uitslag |
     dr = drempel_periode(con, pid)
     meldingen = []
     nrs = [r["nr"] for r in con.execute("SELECT DISTINCT nr FROM lijst WHERE periode_id=? AND groep=1 ORDER BY nr", (pid,))]
-    if nrs:
-        meldingen.append(("let_op", EXPERIMENTEEL_LIJSTENGROEPEN))
     for nr in nrs:
         rijen = con.execute("SELECT * FROM lijst WHERE periode_id=? AND nr=? AND groep=1", (pid, nr)).fetchall()
         lijsten, kand = [], {}
