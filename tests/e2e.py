@@ -187,6 +187,21 @@ check("ingelezen" in (melding(h) or ("", ""))[1] and h.count('label gekozen') ==
 check("lijstengroep: kieskring 3 Veldhuizen" in h, "PS-groep: kieskring per lijst van de groep zichtbaar")
 check("getoetst aan het proces-verbaal P 22" in h and "experimenteel" not in h, "PS-groep: verdeling getoetst, geen melding experimenteel")
 _pg = re.search(r'/periode/(\d+)', b.url).group(1)
+
+# Tweede Kamer: 150 zetels, 20 kieskringen (fictieve zip)
+b.post("/beheer", {"actie": "orgaan", "csb_id": "2", "naam": "Tweede Kamer der Staten-Generaal", "soort": "TK"})
+_otk = re.search(r'/orgaan/(\d+)">Tweede Kamer der Staten-Generaal', b.get("/")).group(1)
+h = b.upload(f"/orgaan/{_otk}/inlezen", {}, [("tk2027.zip", open(os.path.join(TD, "tk2027.zip"), "rb").read())])
+check("Inlezen en zittingsperiode maken" in h and "lijstengroep" in h, "TK: zip ingelezen, lijstengroepen herkend")
+_tok = re.search(r'name="token" value="([^"]+)"', h).group(1)
+import time as _t
+_t0 = _t.time()
+h = b.post(f"/orgaan/{_otk}/inlezen", {"stap": "bevestig", "token": _tok})
+check("ingelezen" in (melding(h) or ("", ""))[1] and h.count('label gekozen') == 150, "TK: 150 gekozen kandidaten")
+check(_t.time() - _t0 < 10, f"TK: inlezen en periodepagina binnen 10 s ({_t.time() - _t0:.1f} s)")
+_ktk = re.search(r'href="/kandidaat/(\d+)"', h).group(1)
+_h = b.get(f"/kandidaat/{_ktk}")
+check("of een minister of staatssecretaris" in _h, "TK: kandidaatpagina noemt minister of staatssecretaris")
 # naam en favicon
 import urllib.request as _ur
 with _ur.urlopen(BASE + "/favicon.ico") as _r:
