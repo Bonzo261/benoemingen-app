@@ -91,19 +91,17 @@ def _onverenigbaar_zin(k, b, voor: str, categorie: str = "GR") -> str:
     w = register.orgaanwet(categorie)
     if b["soort"] == "uitslag" and k["onverenigbaar"] == w["bestuurder"]:
         if voor == "benoemde":
-            return (f"U bent {w['bestuurder']}. Na de verkiezing mag u tijdelijk {w['lid']} en {w['bestuurder']} zijn, tot de "
-                    f"{w['bestuurders']} aftreden (artikel 13, tweede lid, onder a, van de {w['wet']}).")
-        return (f"De benoemde is {w['bestuurder']}. Hij of zij mag tijdelijk {w['lid']} en {w['bestuurder']} zijn, tot de "
-                f"{w['bestuurders']} aftreden (artikel 13, tweede lid, onder a, van de {w['wet']}).")
+            return f"U bent {f}. Na de verkiezing mag u tijdelijk {w['lid']} en {f} zijn, {w['tijdelijk_tot']}."
+        return f"De benoemde is {f}. Hij of zij mag tijdelijk {w['lid']} en {f} zijn, {w['tijdelijk_tot']}."
     extra = (" " + w["ontslag"].replace("Een " + w["bestuurder"], "Als " + w["bestuurder"] + " kunt u").replace(" kan ", " ")
              if k["onverenigbaar"] == w["bestuurder"] else "")
     if voor == "benoemde":
         return (f"Volgens onze gegevens bent u {f}. Die functie is onverenigbaar met het lidmaatschap van {{orgaan}} "
-                f"(artikel 13, eerste lid, van de {w['wet']}). Neemt u de benoeming aan, dan moet u de functie neerleggen "
+                f"({w['onverenigbaar_bron']}). Neemt u de benoeming aan, dan moet u de functie neerleggen "
                 "voordat over uw toelating wordt beslist (artikel V 4, eerste lid, van de Kieswet)." + extra
                 + " Wilt u niet terugkeren, dan kunt u de benoeming niet aannemen.")
-    return (f"Volgens onze gegevens is de benoemde {f}. Die functie is onverenigbaar met het lidmaatschap (artikel 13, eerste "
-            f"lid, van de {w['wet']}). Wilt u dit betrekken bij het onderzoek van de geloofsbrief (artikel V 4, eerste lid, "
+    return (f"Volgens onze gegevens is de benoemde {f}. Die functie is onverenigbaar met het lidmaatschap "
+            f"({w['onverenigbaar_bron']}). Wilt u dit betrekken bij het onderzoek van de geloofsbrief (artikel V 4, eerste lid, "
             "van de Kieswet)?")
 
 

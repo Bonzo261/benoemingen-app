@@ -87,7 +87,7 @@
   {% if k.status in ('lid', 'tijdelijk_ontslag') and mag('medewerker') %}
   <h2>Plaats valt open</h2>
   <form method="post" class="paneel regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="vertrek">
-    <label>Reden <select name="reden"><option value="ontslag">Ontslag</option>{% if p.categorie == 'PS' %}<option value="gedeputeerde">Benoemd tot gedeputeerde (art. 13, tweede lid, Provinciewet)</option>{% else %}<option value="wethouder">Benoemd tot wethouder (art. 13, tweede lid, Gemeentewet)</option>{% endif %}<option value="overlijden">Overlijden</option><option value="einde_lidmaatschap">Einde lidmaatschap (X 1)</option></select></label>
+    <label>Reden <select name="reden"><option value="ontslag">Ontslag</option>{% if p.categorie == 'PS' %}<option value="gedeputeerde">Benoemd tot gedeputeerde (art. 13, tweede lid, Provinciewet)</option>{% elif p.categorie == 'TK' %}<option value="minister">Benoemd tot minister of staatssecretaris (art. 57, tweede lid, Grondwet)</option>{% else %}<option value="wethouder">Benoemd tot wethouder (art. 13, tweede lid, Gemeentewet)</option>{% endif %}<option value="overlijden">Overlijden</option><option value="einde_lidmaatschap">Einde lidmaatschap (X 1)</option></select></label>
     <label>Met ingang van <input type="date" name="datum" value="{{ vandaag() }}" required></label>
     <label>Toelichting <input type="text" name="toelichting"></label>
     <button class="primair" type="submit">Vacature vastleggen</button>
@@ -145,7 +145,7 @@
   <div class="paneel">
     {% if onverenigbaar(k) %}<p><b>{{ onverenigbaar(k)[:1]|upper }}{{ onverenigbaar(k)[1:] }}</b>{% if k.onverenigbaar_toelichting and k.onverenigbaar != 'anders' %} <span class="dim">({{ k.onverenigbaar_toelichting }})</span>{% endif %}</p>
     <p class="hint">{{ onverenigbaar_melding(k, False, p.categorie) }}</p>
-    {% else %}<p class="hint">Bijvoorbeeld een (oud-)raadslid dat wethouder is. Dit is geen reden om de kandidaat bij de opvolging over te slaan;
+    {% else %}<p class="hint">Bijvoorbeeld een (oud-)raadslid dat wethouder is{% if p.categorie == 'TK' %}, of een minister of staatssecretaris{% endif %}. Dit is geen reden om de kandidaat bij de opvolging over te slaan;
       de app waarschuwt bij benoemen en toelaten en zet een alinea in de kennisgeving.</p>{% endif %}
     {% if mag('medewerker') %}
     <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="onverenigbaar">

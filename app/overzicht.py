@@ -5,7 +5,7 @@ from __future__ import annotations
 from . import auth, register
 
 NIET_DOORGEGAAN = ("niet_aangenomen", "niet_toegelaten")
-VERTREK = ("ontslag", "overlijden", "einde_lidmaatschap", "wethouder")
+VERTREK = ("ontslag", "overlijden", "einde_lidmaatschap") + register.REDENEN_BESTUURDER
 BENOEMING_STATUS = {"open": "benoemd, nog geen antwoord", "aangenomen": "aangenomen, toelating nog niet besloten",
                     "toegelaten": "toegelaten", "niet_aangenomen": "niet aangenomen", "niet_toegelaten": "niet toegelaten"}
 

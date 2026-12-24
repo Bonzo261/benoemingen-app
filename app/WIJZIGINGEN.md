@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.20.0 – 24-12-2026
+- **Tweede Kamer.** Een uitslag van de Tweede Kamer (TK) wordt ingelezen: 150 zetels, twintig kieskringen, stellen gelijkluidende lijsten en lijstengroepen, met dezelfde berekening als bij provinciale staten (P 12 – P 19). Getest met een fictieve set (`testdata/tk2027.zip`).
+- Vacature door benoeming tot **minister of staatssecretaris** (artikel 57, tweede lid, Grondwet). Bij een benoeming na de verkiezing noemt de kennisgeving de uitzondering voor een bewindspersoon die zijn ambt ter beschikking heeft gesteld (artikel 57, derde lid, Grondwet).
+- Meldingen over onverenigbare functies noemen per soort orgaan het juiste artikel (Gemeentewet, Provinciewet of Grondwet). De mededeling van een benoeming (W 7) gaat bij de Tweede Kamer naar de Staatscourant.
+- Dezelfde melding bij het inlezen staat er nog maar één keer.
+
 ## 1.19.0 – 24-12-2026
 - **Getoetst aan PS2023 Noord-Brabant:** de verdeling binnen lijstengroepen en de rangschikking per lijst komen voor alle lijsten en kieskringen overeen met het proces-verbaal P 22 van het centraal stembureau, ook de kieskring waarop een gekozene zijn zetel krijgt (P 18). Dat staat op de periodepagina.
 - **Experimenteel:** de opvolging binnen een lijstengroep (artikel W 1, derde tot en met vijfde lid). Op de vacaturepagina van een lijst in een groep staat een melding om het voorstel te controleren.

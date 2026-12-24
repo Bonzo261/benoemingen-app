@@ -39,7 +39,10 @@ REDENEN_VACATURE = {
                  "(artikel 13, tweede lid, van de Gemeentewet)",
     "gedeputeerde": "is benoemd tot gedeputeerde en wordt geacht ontslag te nemen als lid van provinciale staten "
                     "(artikel 13, tweede lid, van de Provinciewet)",
+    "minister": "is benoemd tot minister of staatssecretaris; dat ambt is onverenigbaar met het lidmaatschap van de "
+                "Tweede Kamer (artikel 57, tweede lid, van de Grondwet)",
 }
+REDENEN_BESTUURDER = ("wethouder", "gedeputeerde", "minister")
 
 # Functies die onverenigbaar zijn met het raadslidmaatschap (artikel 13, eerste lid, Gemeentewet). Dit is geen grond
 # om iemand bij de opvolging over te slaan (W 2 noemt het niet): de kandidaat wordt benoemd en moet de functie
@@ -134,7 +137,7 @@ def lees_bestanden(bestanden: list[tuple[str, bytes]]):
     return inv, meldingen, gelezen
 
 
-ONDERSTEUND = ("GR", "PS")
+ONDERSTEUND = ("GR", "PS", "TK")
 
 
 def controleer_invoer(inv: Invoer) -> list:
@@ -147,8 +150,8 @@ def controleer_invoer(inv: Invoer) -> list:
         m.append(("fout", "De totaaltelling (510d) ontbreekt; zonder stemmen kan de app de rangschikking niet maken."))
     cat = inv.def110a.verkiezing.categorie if inv.def110a else ""
     if inv.def110a and cat not in ONDERSTEUND:
-        m.append(("fout", f"Deze versie ondersteunt de gemeenteraad (GR) en provinciale staten (PS). Dit is {cat}; "
-                          "AB, TK, EK, EP en kiescolleges volgen later."))
+        m.append(("fout", f"Deze versie ondersteunt de gemeenteraad (GR), provinciale staten (PS) en de Tweede Kamer (TK). "
+                          f"Dit is {cat}; AB, EK, EP en kiescolleges volgen later."))
     if inv.k230:
         kks = {l.kieskring for l in inv.k230.lijsten}
         if len(kks) > 1 and cat == "GR":
@@ -282,7 +285,7 @@ def importeer(con, orgaan_id: int, inv: Invoer, gelezen, gebruiker_id: int, hand
         meldingen += verdeel_lijstengroepen(con, pid, zetels_per_lijst, inv.u520)
         db.log(con, gebruiker_id, pid, "uitslag ingelezen",
                {"verkiezing": v.id, "bestanden": [(s, n, eml.sha256(dt)) for s, n, dt in gelezen]})
-    return pid, meldingen
+    return pid, list(dict.fromkeys(meldingen))  # dezelfde melding één keer (bijv. P 16 bij meerdere zetels)
 
 
 def _adres_toevoegen(con, kid, soort, tav, a: eml.Adres, ingang, bron, gebruiker_id):
@@ -658,7 +661,7 @@ def registreer_besluit_bulk(con, benoeming_ids: list[int], uitkomst: str, datum:
 def registreer_vertrek(con, kandidaat_id: int, reden: str, datum: str, gebruiker_id: int, toelichting=""):
     """Een lid (ook een vervanger, of een lid met tijdelijk ontslag) houdt op lid te zijn.
     Geeft het id van de nieuwe vacature terug, of None als er geen plaats te vervullen is."""
-    if reden not in ("ontslag", "overlijden", "einde_lidmaatschap", "wethouder", "gedeputeerde"):
+    if reden not in ("ontslag", "overlijden", "einde_lidmaatschap") + REDENEN_BESTUURDER:
         raise RegisterFout("Onbekende reden.")
     k = con.execute("SELECT * FROM kandidaat WHERE id=?", (kandidaat_id,)).fetchone()
     if k is None or k["status"] not in ("lid", "tijdelijk_ontslag"):
@@ -666,9 +669,9 @@ def registreer_vertrek(con, kandidaat_id: int, reden: str, datum: str, gebruiker
     with db.transactie(con):
         con.execute("UPDATE kandidaat SET status='vertrokken', overleden=? WHERE id=?",
                     (1 if reden == "overlijden" else k["overleden"], kandidaat_id))
-        if reden in ("wethouder", "gedeputeerde"):
+        if reden in REDENEN_BESTUURDER:
             con.execute("UPDATE kandidaat SET onverenigbaar=?, onverenigbaar_toelichting=? WHERE id=?",
-                        (reden, f"benoemd tot {reden}; vacature per {d(datum):%d-%m-%Y}", kandidaat_id))
+                        (reden, f"benoemd tot {ONVERENIGBAAR[reden]}; vacature per {d(datum):%d-%m-%Y}", kandidaat_id))
         vid = None
         if k["vervanger_van"] is not None:
             t = con.execute("SELECT * FROM tijdelijk_ontslag WHERE id=?", (k["vervanger_van"],)).fetchone()
@@ -1269,10 +1272,31 @@ def onverenigbaar(k) -> str:
 ORGAANWET = {
     "GR": {"wet": "Gemeentewet", "bestuurder": "wethouder", "bestuurders": "wethouders", "orgaan": "de raad",
            "lid": "raadslid", "college": "het nieuwe college", "aftreden": "artikel 42 Gemeentewet",
+           "onverenigbaar_art": "artikel 13, eerste lid, Gemeentewet",
+           "onverenigbaar_bron": "artikel 13, eerste lid, van de Gemeentewet",
+           "tijdelijk_tot": "tot de wethouders aftreden (artikel 13, tweede lid, onder a, van de Gemeentewet)",
+           "na_uitslag": ("Na de verkiezing mag een raadslid tijdelijk ook wethouder zijn: tot de wethouders aftreden bij de "
+                          "benoeming van het nieuwe college (artikel 13, tweede lid, onder a, Gemeentewet)."),
            "ontslag": "Een wethouder kan met onmiddellijke ingang ontslag nemen (artikel 43, tweede lid, Gemeentewet)."},
     "PS": {"wet": "Provinciewet", "bestuurder": "gedeputeerde", "bestuurders": "gedeputeerden", "orgaan": "provinciale staten",
            "lid": "statenlid", "college": "het nieuwe college van gedeputeerde staten", "aftreden": "de Provinciewet",
+           "onverenigbaar_art": "artikel 13, eerste lid, Provinciewet",
+           "onverenigbaar_bron": "artikel 13, eerste lid, van de Provinciewet",
+           "tijdelijk_tot": "tot de gedeputeerden aftreden (artikel 13, tweede lid, onder a, van de Provinciewet)",
+           "na_uitslag": ("Na de verkiezing mag een statenlid tijdelijk ook gedeputeerde zijn: tot de gedeputeerden aftreden "
+                          "bij de benoeming van het nieuwe college van gedeputeerde staten (artikel 13, tweede lid, onder a, "
+                          "Provinciewet)."),
            "ontslag": "Een gedeputeerde kan ontslag nemen; dat gaat zo nodig direct in (Provinciewet)."},
+    "TK": {"wet": "Grondwet", "bestuurder": "minister", "bestuurders": "ministers en staatssecretarissen",
+           "orgaan": "de Tweede Kamer", "lid": "Kamerlid", "college": "het nieuwe kabinet", "aftreden": "artikel 57 Grondwet",
+           "onverenigbaar_art": "artikel 57, tweede lid, Grondwet",
+           "onverenigbaar_bron": "artikel 57, tweede lid, van de Grondwet",
+           "tijdelijk_tot": ("zolang het ambt ter beschikking is gesteld en nog niet over het ontslag is beslist (artikel 57, "
+                             "derde lid, van de Grondwet)"),
+           "na_uitslag": ("Een minister of staatssecretaris die zijn of haar ambt ter beschikking heeft gesteld, mag dat ambt "
+                          "na de verkiezing combineren met het Kamerlidmaatschap tot over het ontslag is beslist (artikel 57, "
+                          "derde lid, Grondwet)."),
+           "ontslag": "Ontslag als minister of staatssecretaris gaat bij koninklijk besluit (artikel 43 en 48 Grondwet)."},
 }
 
 
@@ -1287,10 +1311,8 @@ def onverenigbaar_melding(k, uitslag: bool = False, categorie: str = "GR") -> st
         return ""
     w = orgaanwet(categorie)
     if uitslag and k["onverenigbaar"] == w["bestuurder"]:
-        return (f"Deze kandidaat is {f}. Na de verkiezing mag een {w['lid']} tijdelijk ook {w['bestuurder']} zijn: tot de "
-                f"{w['bestuurders']} aftreden bij de benoeming van {w['college']} (artikel 13, tweede lid, onder a, {w['wet']}).")
-    tekst = (f"Deze kandidaat is {f}. Dat is onverenigbaar met het lidmaatschap van {w['orgaan']} (artikel 13, eerste lid, "
-             f"{w['wet']}). Het is geen reden om de kandidaat over te slaan: benoemen moet wel (artikel W 2 noemt het niet). "
+        return f"Deze kandidaat is {f}. {w['na_uitslag']}"
+    tekst = (f"Deze kandidaat is {f}. Dat is onverenigbaar met het lidmaatschap van {w['orgaan']} ({w['onverenigbaar_art']}). Het is geen reden om de kandidaat over te slaan: benoemen moet wel (artikel W 2 noemt het niet). "
              f"Neemt de kandidaat de benoeming aan, dan moet hij of zij de functie neerleggen voordat {w['orgaan']} over de "
              "toelating beslist (artikel V 4, eerste lid, Kieswet).")
     if k["onverenigbaar"] == w["bestuurder"]:

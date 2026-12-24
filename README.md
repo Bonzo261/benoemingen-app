@@ -36,8 +36,7 @@ De app is een hulpmiddel. Het CSB blijft verantwoordelijk: controleer elke benoe
 - Het overzicht toont de lopende vervangingen. Een einddatum binnen 14 dagen staat in rood, binnen 28 dagen in oranje.
 
 **Nog niet:**
-- Alleen de gemeenteraad. PS, AB, TK, EK, EP en kiescolleges volgen in fase 3.
-- Geen loting.
+- Het inlezen van de uitslag werkt voor de gemeenteraad (GR), provinciale staten (PS) en de Tweede Kamer (TK). AB, EK, EP en kiescolleges volgen later.
 
 ## Starten met Docker
 
@@ -158,7 +157,7 @@ Komt op de lijst van wie vertrekt niemand meer in aanmerking, dan toont de pagin
 - **19 of meer leden, of geen lijst met een kandidaat** (W 4, tweede lid): het CSB beslist dat geen opvolger kan worden benoemd. De app maakt het besluit (naar model W 4); de plaats blijft onbezet.
 - Het benoemingsbesluit (W 1-1, W 1-2, W 1-3) en de kennisgeving vermelden de overgang naar de andere lijst en, als dat zo is, de loting.
 
-Lijstengroepen (W 3) spelen bij een gemeenteraad met één kieskring niet; die komen met andere verkiezingen.
+Lijstengroepen (W 3) spelen bij een gemeenteraad met één kieskring niet. Bij provinciale staten en de Tweede Kamer rekent de app ze zelf uit (P 12 – P 19).
 
 ## Back-up en herstel
 
