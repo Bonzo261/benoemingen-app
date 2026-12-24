@@ -1,12 +1,16 @@
 # Wijzigingen
 
-## 1.20.0 – nog niet uitgebracht
+<<<<<<< HEAD
+## 1.20.0 – 24-12-2026
 - **Tweede Kamer.** Een uitslag van de Tweede Kamer (TK) wordt ingelezen: 150 zetels, twintig kieskringen, stellen gelijkluidende lijsten en lijstengroepen, met dezelfde berekening als bij provinciale staten (P 12 – P 19). Getest met een fictieve set (`testdata/tk2027.zip`).
 - Vacature door benoeming tot **minister of staatssecretaris** (artikel 57, tweede lid, Grondwet). Bij een benoeming na de verkiezing noemt de kennisgeving de uitzondering voor een bewindspersoon die zijn ambt ter beschikking heeft gesteld (artikel 57, derde lid, Grondwet).
 - Meldingen over onverenigbare functies noemen per soort orgaan het juiste artikel (Gemeentewet, Provinciewet of Grondwet). De mededeling van een benoeming (W 7) gaat bij de Tweede Kamer naar de Staatscourant.
 - Dezelfde melding bij het inlezen staat er nog maar één keer.
 
 ## 1.19.0 – nog niet uitgebracht
+=======
+## 1.19.0 – 24-12-2026
+>>>>>>> origin/main
 - **Getoetst aan PS2023 Noord-Brabant:** de verdeling binnen lijstengroepen en de rangschikking per lijst komen voor alle lijsten en kieskringen overeen met het proces-verbaal P 22 van het centraal stembureau, ook de kieskring waarop een gekozene zijn zetel krijgt (P 18). Dat staat op de periodepagina.
 - **Experimenteel:** de opvolging binnen een lijstengroep (artikel W 1, derde tot en met vijfde lid). Op de vacaturepagina van een lijst in een groep staat een melding om het voorstel te controleren.
 - **Lijstengroepen bij provinciale staten.** Levert een partij niet in alle kieskringen dezelfde lijst in, dan vormen die lijsten een lijstengroep. De app leest zo'n uitslag nu in en rekent zelf:
@@ -34,7 +38,7 @@
 - Schema 14: de tabel `lijst` wordt bij het bijwerken omgebouwd (hetzelfde lijstnummer mag nu per kieskring voorkomen).
 - Testset: fictieve provinciale staten van Oostmark (39 zetels, drie kieskringen, twee lijstengroepen) in `testdata/ps-groep/`.
 
-## 1.18.0 – nog niet uitgebracht
+## 1.18.0 – 24-12-2026
 - **pypdf bijgewerkt naar 7.2.0** (bekende kwetsbaarheid in 6.21.4: veel geheugengebruik bij een kwaadaardige PDF). Een melding over Pillow (CVE-2026-137940) geldt alleen voor ImageMath, dat Zetelwacht niet gebruikt; die staat met reden op de negeerlijst van de controle in de CI.
 - **Kandidaten die buiten beschouwing blijven als tabel.** In de benoemingsbesluiten (W 1-1, W 1-2, W 1-3 en de tijdelijke vervanging) staan ze nu in een tabel met nr. op de lijst, naam, woonplaats en reden, onder de zin uit model W 1-3. Nieuwe velden: `{{tabel_uitgesloten}}` (een Word-tabel als het veld op een eigen regel staat) en `{{inleiding_uitgesloten}}`. Het oude veld `{{tekstblok_uitgesloten}}` blijft werken in eigen sjablonen.
 - De app bewaart bij een benoeming nu alle hoger geplaatste kandidaten die buiten beschouwing blijven, met hun plaats op de lijst. Het besluit laat zoals voorheen de zittende of benoemde leden en de vertrokken persoon weg. Bij benoemingen van vóór deze versie ontbreekt de kolom Nr.
