@@ -66,7 +66,7 @@ def test_inlezen_ps(con):  # noqa: F811
     assert not [x for x in m if x[0] in ("fout",) or "wijken af" in x[1]]
 
 
-def test_lijstengroep_wordt_geweigerd(con):  # noqa: F811
+def test_lijstengroep_zonder_telling_per_kieskring(con):  # noqa: F811
     def wijzig(data):
         # lijst 3 in kieskring 2 een andere kandidaat 2: geen stel meer maar een lijstengroep
         txt = data.decode()
@@ -75,8 +75,9 @@ def test_lijstengroep_wordt_geweigerd(con):  # noqa: F811
         k = txt.index("<ShortCode>", txt.index('<CandidateIdentifier Id="2">', j))
         return (txt[:k] + "<ShortCode>Onbekend" + txt[k + len("<ShortCode>"):]).encode()
     inv, m, g = register.lees_bestanden(bestanden(("Totaallijsten", wijzig)))
+    # de testset Zuidwold heeft alleen een totaal in de 510d: voor een lijstengroep is de telling per kieskring nodig
     fouten = [x for x in m + register.controleer_invoer(inv) if x[0] == "fout"]
-    assert any("lijstengroep" in x[1] for x in fouten)
+    assert any("lijstengroep" in x[1] and "per kieskring" in x[1] for x in fouten)
 
 
 def test_opvolging_en_gedeputeerde(con):  # noqa: F811

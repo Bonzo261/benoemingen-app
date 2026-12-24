@@ -5,11 +5,13 @@
 {% if andere %}<div class="melding info">Dezelfde persoon (naam, voorletters en geboortedatum) komt ook voor bij
   {% for a in andere %}{% if a.kandidaat_id %}<a href="{{ P }}/kandidaat/{{ a.kandidaat_id }}">{{ a.orgaan }}</a>{% else %}{{ a.orgaan }}{% endif %} ({{ STATUS.get(a.status, a.status) }}, {{ a.verkiezing }}){% if not loop.last %}, {% endif %}{% endfor %}.
   Dat kan van belang zijn voor de toelating (onverenigbare functies, artikel V 4 Kieswet).</div>{% endif %}
+{% if zelfde %}<div class="melding info">Deze kandidaat staat ook op {% for z in zelfde %}<a href="{{ P }}/kandidaat/{{ z.id }}">{{ llabel(z, p) }}, nummer {{ z.positie }}</a> ({{ STATUS[z.status] }}{% if z.gekozen %}, gekozen{% endif %}){% if not loop.last %}; {% endif %}{% endfor %}.
+  Het is dezelfde persoon: is hij of zij op de ene lijst lid of benoemd, dan blijft hij of zij op de andere lijst buiten beschouwing (artikel W 2).</div>{% endif %}
 <div class="feiten">
-  <div><small>Lijst</small><strong>{{ l.nr }} · {{ l.naam or 'blanco' }}</strong></div>
+  <div><small>Lijst</small><strong>{{ l.nr }} · {{ l.naam or 'blanco' }}</strong>{% if l.groep %}<br><small>{{ llabel(l, p).split('), ', 1)[1] }} (lijstengroep)</small>{% endif %}</div>
   <div><small>Nummer op de lijst</small><strong>{{ k.positie }}</strong></div>
   <div><small>Rang</small><strong>{{ k.rang }}</strong></div>
-  <div><small>Stemmen</small><strong>{{ k.stemmen }}</strong></div>
+  <div><small>Stemmen</small><strong>{{ k.stemmen }}</strong>{% if l.groep and k.stemmen_groep is not none and k.stemmen_groep != k.stemmen %}<br><small>{{ k.stemmen_groep }} op de gezamenlijke lijsten van de groep</small>{% endif %}</div>
   <div><small>Woonplaats (kandidatenlijst)</small><strong>{{ k.woonplaats_kandidatenlijst }}{% if k.woonland %} ({{ k.woonland }}){% endif %}</strong></div>
   <div><small>Geboortedatum</small><strong>{{ k.geboortedatum|kort or '–' }}</strong></div>
 </div>

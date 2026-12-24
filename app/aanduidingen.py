@@ -346,7 +346,8 @@ def controle(con, periode_id: int) -> dict:
     op de uiterste dag binnen was, telden mee voor deze verkiezing.
     """
     p = con.execute("SELECT * FROM periode WHERE id=?", (periode_id,)).fetchone()
-    lijsten = con.execute("SELECT nr, naam FROM lijst WHERE periode_id=? ORDER BY nr", (periode_id,)).fetchall()
+    # een lijstengroep heeft meer lijsten met hetzelfde nummer en dezelfde aanduiding: één keer meetellen
+    lijsten = con.execute("SELECT nr, MIN(naam) AS naam FROM lijst WHERE periode_id=? GROUP BY nr ORDER BY nr", (periode_id,)).fetchall()
     uiterste = uiterste_verzoekdatum(p["verkiezingsdatum"])
     norm_lijsten = [(l["nr"], l["naam"], normaliseer(l["naam"])) for l in lijsten]
     regels, gebruikte = [], set()

@@ -71,8 +71,9 @@
   {% else %}
     <p><b>Er is geen 520.</b> Vul het aantal zetels per lijst in, zoals vastgesteld in het proces-verbaal (P 22).</p>
     <table><tr><th>Lijst</th><th>Naam</th><th class="num">Stemmen</th><th>Zetels</th></tr>
-    {% for l in inv.k230.lijsten %}<tr><td>{{ l.nr }}</td><td>{{ l.naam }}</td><td class="num">{{ inv.t510.lijststemmen.get(l.nr, 0) }}</td>
+    {% for nr, ls in inv.k230.lijsten|groupby('nr') %}{% set l = ls[0] %}<tr><td>{{ l.nr }}</td><td>{{ l.naam }}{% if ls|map(attribute='kieskring')|unique|list|length > 1 %} <span class="dim">(kieskring {{ ls|map(attribute='kieskring')|join(', ') }})</span>{% endif %}</td><td class="num">{{ inv.t510.lijststemmen.get(l.nr, 0) }}</td>
       <td><input class="smal" type="number" min="0" name="zetels{{ l.nr }}" value="0"></td></tr>{% endfor %}</table>
+    <p class="hint">Bij een lijstengroep vult u de zetels van de hele groep in; de app verdeelt ze over de lijsten van de groep (P 12).</p>
   {% endif %}
   <button class="primair" type="submit">Inlezen en zittingsperiode maken</button>
 </form>

@@ -9,7 +9,7 @@
 <div class="paneel tabel"><table>
   <tr><th>Lijst</th><th class="num">Zetels uitslag</th><th class="num">Zetels nu</th><th>Leden</th><th>Volgende in aanmerking</th></tr>
   {% for r in samenstelling %}<tr>
-    <td><b>{{ r.l.nr }}</b> {{ r.l.naam or 'blanco' }}</td>
+    <td><b>{{ r.l.nr }}</b> {{ r.l.naam or 'blanco' }}{% if r.l.groep %}<br><small>{{ llabel(r.l, p).split('), ', 1)[1] }}</small>{% endif %}</td>
     <td class="num">{{ r.zetels_uitslag }}</td>
     <td class="num">{{ r.zetels_nu }}{% if r.zetels_nu != r.zetels_uitslag %} <span class="label open">gewijzigd</span>{% endif %}</td>
     <td>{% for k in r.leden %}<a href="{{ P }}/kandidaat/{{ k.id }}">{{ knaam(k) }}</a>{% if k.vervanger_van %} <span class="dim">(vervanger)</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}

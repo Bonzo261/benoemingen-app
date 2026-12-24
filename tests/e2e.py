@@ -171,6 +171,22 @@ h = b.post("/orgaan/2/inlezen", {"stap": "bevestig", "token": _tok})
 check("ingelezen" in (melding(h) or ("", ""))[1] and h.count('label gekozen') == 39, "PS: 39 gekozen kandidaten")
 check("stel gelijkluidende lijsten" in h or "kieskring" in h.lower(), "PS: kieskringen zichtbaar")
 
+# provinciale staten met lijstengroepen (drie kieskringen)
+b.post("/beheer", {"actie": "orgaan", "csb_id": "2", "naam": "Provinciale Staten van Oostmark", "soort": "PS"})
+_og = re.search(r'/orgaan/(\d+)">Provinciale Staten van Oostmark', b.get("/"))
+_psg = os.path.join(TD, "ps-groep")
+buf = _io.BytesIO()
+with _zf.ZipFile(buf, "w") as z:
+    for _n in sorted(os.listdir(_psg)):
+        z.writestr(_n, open(os.path.join(_psg, _n), "rb").read())
+h = b.upload(f"/orgaan/{_og.group(1)}/inlezen", {}, [("ps-groep.zip", buf.getvalue())])
+check("Inlezen en zittingsperiode maken" in h and "lijstengroep" in h, "PS-groep: lijstengroepen herkend")
+_tok = re.search(r'name="token" value="([^"]+)"', h).group(1)
+h = b.post(f"/orgaan/{_og.group(1)}/inlezen", {"stap": "bevestig", "token": _tok})
+check("ingelezen" in (melding(h) or ("", ""))[1] and h.count('label gekozen') == 39, "PS-groep: 39 gekozen kandidaten")
+check("lijstengroep: kieskring 3 Veldhuizen" in h, "PS-groep: kieskring per lijst van de groep zichtbaar")
+check("getoetst aan het proces-verbaal P 22" in h and "experimenteel" not in h, "PS-groep: verdeling getoetst, geen melding experimenteel")
+_pg = re.search(r'/periode/(\d+)', b.url).group(1)
 # naam en favicon
 import urllib.request as _ur
 with _ur.urlopen(BASE + "/favicon.ico") as _r:
@@ -225,6 +241,12 @@ check("document is gemaakt" in melding(h)[1], "besluit W 1-1 gemaakt")
 # iedereen in één keer aannemen en toelaten (bulk)
 import sqlite3  # noqa: E402
 con = sqlite3.connect(os.path.join(os.environ.get("BENOEMINGEN_DATA", "/tmp/bdata"), "benoemingen.sqlite"))
+_lidg = con.execute("SELECT k.id FROM kandidaat k JOIN lijst l ON l.id=k.lijst_id WHERE l.periode_id=? AND l.groep=1 "
+                    "AND k.gekozen=1 ORDER BY k.id LIMIT 1", (_pg,)).fetchone()[0]
+con.execute("UPDATE kandidaat SET status='lid' WHERE id=?", (_lidg,))  # snelkoppeling: benoemd en toegelaten
+con.commit()
+h = b.post(f"/kandidaat/{_lidg}", {"actie": "vertrek", "reden": "ontslag", "datum": "2026-06-01", "toelichting": "test"})
+check("Opengevallen plaats" in h and "nog experimenteel" in h, "PS-groep: vacature in een lijstengroep met melding experimenteel")
 h = m.get("/periode/1")
 open_ids = re.findall(r'name="benoeming" value="(\d+)" data-status="open"', h)
 check(len(open_ids) == 23, "23 open benoemingen met een vinkje")
