@@ -166,3 +166,9 @@ ol.tijdlijn li.vervanger{margin-left:16px}
 .nowrap{white-space:nowrap}
 form.filters{flex-wrap:wrap;align-items:flex-end}
 tr.opvallend td{background:color-mix(in srgb, var(--accent) 9%, transparent)}
+.handtekening-voorbeeld{background:#fff;border:1px solid var(--line);border-radius:4px;padding:8px;max-width:280px;max-height:120px}
+.voorbeeldblad .vb-tabel{border-collapse:collapse;font-size:12.5px;margin:4px 0 10px;width:100%}
+.voorbeeldblad .vb-tabel th,.voorbeeldblad .vb-tabel td{border:1px solid #bbb;padding:2px 6px;text-align:left;vertical-align:top}
+.voorbeeldblad .vb-tabel th{background:#ededed}
+.voorbeeldblad .vb-ondertekening{width:auto;margin-top:14px}
+.voorbeeldblad .vb-ondertekening td{border:0;padding:2px 18px 6px 0}

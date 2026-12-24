@@ -10,6 +10,8 @@ import sys
 import urllib.parse
 import urllib.request
 import uuid
+
+from PIL import Image, ImageDraw
 import html as html_mod
 import io
 
@@ -183,6 +185,7 @@ _tok = re.search(r'name="token" value="([^"]+)"', h).group(1)
 h = b.post(f"/orgaan/{_og.group(1)}/inlezen", {"stap": "bevestig", "token": _tok})
 check("ingelezen" in (melding(h) or ("", ""))[1] and h.count('label gekozen') == 39, "PS-groep: 39 gekozen kandidaten")
 check("lijstengroep: kieskring 3 Veldhuizen" in h, "PS-groep: kieskring per lijst van de groep zichtbaar")
+check("experimenteel" in h and "model P 22" in h, "PS-groep: melding dat lijstengroepen experimenteel zijn")
 # naam en favicon
 import urllib.request as _ur
 with _ur.urlopen(BASE + "/favicon.ico") as _r:
@@ -268,8 +271,31 @@ check("<b>28 dagen</b>" in h, "na de eerste vergadering: 28 dagen")
 h = m.post(m.url.replace(BASE, ""), {"datum": "2026-06-04"})
 check("besluit_w1-3" in h, "besluit W 1-3 voorgesteld")
 bid_o = re.search(r'action="/benoeming/(\d+)"', h).group(1)
+# handtekening van de voorzitter (beheerder van het CSB), daarna komt die in het besluit
+_img = Image.new("RGB", (800, 300), (250, 250, 250))
+ImageDraw.Draw(_img).line([(200, 200), (300, 100), (400, 200), (500, 100)], fill=(20, 40, 140), width=6)
+_buf = _io.BytesIO()
+_img.save(_buf, "PNG")
+h = b.upload("/csb/1", {"actie": "handtekening"}, [("handtekening.png", _buf.getvalue())], veldnaam="handtekening")
+check("opgeslagen en staat aan" in melding(h)[1] and "/csb/1/handtekening.png" in h and "Uitzetten" in h,
+      "handtekening voorzitter opgeslagen")
+check(b.get("/csb/1/handtekening.png")[:8] == b"\x89PNG\r\n\x1a\n", "handtekening als PNG te zien")
+try:
+    m.get("/csb/1/handtekening.png")
+    check(False, "medewerker mag de handtekening niet ophalen")
+except urllib.error.HTTPError as e:
+    check(e.code == 403, "medewerker mag de handtekening niet ophalen (403)")
+_h = b.upload("/csb/1", {"actie": "handtekening"}, [("leeg.txt", b"geen afbeelding")], veldnaam="handtekening")
+check(melding(_h) and melding(_h)[0] == "fout" and "leesbare afbeelding" in melding(_h)[1], "geen afbeelding geweigerd")
 h = m.post(f"/benoeming/{bid_o}", {"actie": "document", "sjabloon": "besluit_w1-3"})
 check("document is gemaakt" in melding(h)[1], "besluit W 1-3 gemaakt")
+_did = re.findall(r'href="/document/(\d+)\.docx"', h)[-1]
+with _zf.ZipFile(_io.BytesIO(m.get(f"/document/{_did}.docx"))) as _z:
+    _xml = _z.read("word/document.xml").decode()
+    check(any(n.startswith("word/media/") for n in _z.namelist()) and "Naam voorzitter:" in _xml,
+          "besluit W 1-3 met de ondertekening als tabel en de handtekening")
+h = b.post("/csb/1", {"actie": "handtekening_uit"})
+check("staat uit" in melding(h)[1] and "Aanzetten" in h, "handtekening uitgezet")
 
 # tijdelijk ontslag wegens ziekte voor lijst 3 nr 1 -> vervanger (10 dagen, ook na de eerste vergadering)
 kid31 = con.execute("SELECT k.id FROM kandidaat k JOIN lijst l ON l.id=k.lijst_id WHERE l.nr=3 AND k.positie=1").fetchone()[0]
@@ -280,11 +306,17 @@ h = m.post(f"/kandidaat/{kid31}", {"actie": "tijdelijk_ontslag", "reden": "ziekt
 check("Tijdelijke vervanging" in h and "<b>10 dagen</b>" in h and "1 oktober 2026" in h,
       "tijdelijk ontslag: vervanger gezocht, 10 dagen, einde 1 oktober 2026")
 h = m.post(m.url.replace(BASE, ""), {"datum": "2026-06-12"})
-check("besluit_x12" in h and "einde_vervanging" in h, "vervanger benoemd; besluit X 12 en brief einde vervanging beschikbaar")
+check("besluit_w1-3" in h and "einde_vervanging" in h, "vervanger benoemd; besluit W 1-3 en brief einde vervanging beschikbaar")
 bid_v = re.search(r'action="/benoeming/(\d+)"', h).group(1)
-for sj in ("besluit_x12", "kennisgeving_benoemde", "kennisgeving_orgaan", "einde_vervanging"):
+for sj in ("besluit_w1-3", "kennisgeving_benoemde", "kennisgeving_orgaan", "einde_vervanging"):
     h = m.post(f"/benoeming/{bid_v}", {"actie": "document", "sjabloon": sj})
     check("document is gemaakt" in melding(h)[1], f"document {sj} gemaakt")
+    if sj == "besluit_w1-3":
+        _did = re.findall(r'href="/document/(\d+)\.docx"', h)[-1]
+        with _zf.ZipFile(_io.BytesIO(m.get(f"/document/{_did}.docx"))) as _z:
+            _xml = _z.read("word/document.xml").decode()
+        check("De benoeming geldt tot en met 30 september 2026." in _xml and "tijdelijk ontslag genomen wegens ziekte (artikel X 10" in _xml,
+              "besluit W 1-3 bij tijdelijke vervanging: tot en met 30 september 2026")
 m.post(f"/benoeming/{bid_v}", {"actie": "aangenomen", "datum": "2026-06-15"})
 m.post(f"/benoeming/{bid_v}", {"actie": "toegelaten", "datum": "2026-06-16"})
 h = m.get("/periode/1")

@@ -44,7 +44,7 @@ def test_tijdelijk_ontslag_en_vervanger(raad):
     b = con.execute("SELECT * FROM benoeming WHERE id=?", (bid,)).fetchone()
     # na de eerste vergadering, toch 10 dagen (X 12 lid 1)
     assert b["termijn_dagen"] == 10 and b["uiterste_datum"] == "2026-09-14"  # 13-9 is een zondag (Atw art. 1)
-    assert brieven.besluitsjabloon(con, bid) == "besluit_x12"
+    assert brieven.besluitsjabloon(con, bid) == "besluit_w1-3"  # ook bij tijdelijk ontslag model W 1-3
     toelaten(con, "2026-09-10")
     assert k(con, 2, 7)["status"] == "lid" and k(con, 2, 7)["vervanger_van"] is not None
     # het lid met tijdelijk ontslag blijft buiten beschouwing bij een andere vacature (W 2 onder b)
@@ -105,7 +105,7 @@ def test_vervanger_weigert(raad):
     opv, uit, _ = register.zoek_opvolger(con, nieuw["id"])
     assert opv["positie"] == 8 and any("onder d" in r for _, r in uit)
     bid2 = register.benoem_opvolger(con, nieuw["id"], "2026-09-06", 1)
-    assert brieven.besluitsjabloon(con, bid2) == "besluit_x12"
+    assert brieven.besluitsjabloon(con, bid2) == "besluit_w1-1"  # vervanger nam niet aan: model W 1-1
 
 
 def test_vervanger_krijgt_vaste_plaats(raad):
@@ -151,14 +151,19 @@ def test_documenten_vervanging(raad):
                                              bevallingsdatum="2026-10-01")
     bid = register.benoem_opvolger(con, vid, "2026-08-26", 1)
     teksten = {}
-    for sj in ("besluit_x12", "kennisgeving_benoemde", "kennisgeving_orgaan", "einde_vervanging"):
+    for sj in ("besluit_w1-3", "besluit_x12", "kennisgeving_benoemde", "kennisgeving_orgaan", "einde_vervanging",
+               "mededeling_w7"):
         did = brieven.maak(con, bid, sj, 1, pdf=False)
         d = Document(io.BytesIO(con.execute("SELECT docx FROM document WHERE id=?", (did,)).fetchone()[0]))
         t = "\n".join(p.text for p in d.paragraphs) + "\n".join(c.text for tb in d.tables for r in tb.rows for c in r.cells)
         assert "{{" not in t, sj
         teksten[sj] = t
-    assert "zwangerschap en bevalling" in teksten["besluit_x12"] and "15 december 2026" in teksten["besluit_x12"]
-    assert "X 12" in teksten["besluit_x12"]
+    w13 = teksten["besluit_w1-3"]
+    assert "tijdelijk ontslag genomen wegens zwangerschap en bevalling (artikel X 10 van de Kieswet)" in w13
+    # de vervanger is lid tot en met de dag vóór het herleven van het lidmaatschap (15 december)
+    assert "De benoeming geldt tot en met 14 december 2026." in w13 and "tijdelijke vervanging van" in w13 and "X 12" in w13
+    assert "tot en met 14 december 2026" in teksten["mededeling_w7"]
+    assert "15 december 2026" in teksten["besluit_x12"]  # het oude sjabloon blijft werken
     assert "10 dagen" in teksten["kennisgeving_benoemde"] and "15 december 2026" in teksten["kennisgeving_benoemde"]
     assert "15 december 2026" in teksten["einde_vervanging"]
 

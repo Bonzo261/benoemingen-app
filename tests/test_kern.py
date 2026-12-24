@@ -155,8 +155,36 @@ def test_hele_cyclus(con):
     b = con.execute("SELECT * FROM benoeming WHERE id=?", (bid,)).fetchone()
     assert b["termijn_dagen"] == 28
     import json
-    namen = [x["naam"] for x in json.loads(b["uitgesloten"])]
+    alle = json.loads(b["uitgesloten"])
+    assert sorted(x["positie"] for x in alle) == list(range(1, 12))  # alle hoger gerangschikten, met hun plaats op de lijst
+    assert {x["soort"] for x in alle} == {"lid", "opengevallen", "overig"}
+    namen = [x["naam"] for x in brieven.uitgesloten_in_besluit(alle)]
     assert namen == [register._naam(k(con, 1, 3)), register._naam(k(con, 1, 11))]  # geen zittende leden, niet de vertrekker
+    t = brieven.tabel_uitgesloten(brieven.uitgesloten_in_besluit(alle))
+    assert t.kop == ["Nr.", "Naam", "Woonplaats", "Reden"] and [r[0] for r in t.rijen] == ["3", "11"]
+    assert t.rijen[0][3].startswith("Heeft verklaard") and "onder f" in t.rijen[0][3]
+    # oude benoemingen (zonder soort en positie) blijven werken, zonder kolom Nr.
+    oud = [{"naam": "A", "woonplaats": "B", "reden": "is overleden (W 2, eerste lid, onder a)"}]
+    assert brieven.uitgesloten_in_besluit(oud) == oud and brieven.tabel_uitgesloten(oud).kop == ["Naam", "Woonplaats", "Reden"]
+    # in het besluit staan ze als Word-tabel
+    did = brieven.maak(con, bid, brieven.besluitsjabloon(con, bid), 1, pdf=False)
+    data = con.execute("SELECT docx FROM document WHERE id=?", (did,)).fetchone()["docx"]
+    if os.environ.get("BENOEMINGEN_TEST_UITVOER"):
+        open(os.path.join(os.environ["BENOEMINGEN_TEST_UITVOER"], "besluit.docx"), "wb").write(data)
+        from app import handtekening
+        from test_handtekening import _scan
+        handtekening.opslaan(con, 1, _scan())
+        did2 = brieven.maak(con, bid, brieven.besluitsjabloon(con, bid), 1, pdf=False)
+        open(os.path.join(os.environ["BENOEMINGEN_TEST_UITVOER"], "besluit_handtekening.docx"), "wb").write(
+            con.execute("SELECT docx FROM document WHERE id=?", (did2,)).fetchone()["docx"])
+        handtekening.verwijderen(con, 1)
+    from docx import Document
+    d = Document(io.BytesIO(data))
+    tabellen = [t for t in d.tables if t.rows[0].cells[0].text == "Nr."]
+    assert len(tabellen) == 1 and len(tabellen[0].rows) == 3
+    assert tabellen[0].rows[1].cells[1].text == register._naam(k(con, 1, 3))
+    tekst = "\n".join(p.text for p in d.paragraphs)
+    assert "buiten beschouwing gelaten voor benoeming" in tekst and "{{" not in tekst
 
 
 def test_w2_onder_d_alleen_voor_dezelfde_plaats(con):

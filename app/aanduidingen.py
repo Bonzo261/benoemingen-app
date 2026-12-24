@@ -20,7 +20,7 @@ import re
 import unicodedata
 from datetime import date, datetime, timedelta
 
-from . import db
+from . import db, handtekening
 
 # ------------------------------------------------------------------ wettelijke kaders per soort verkiezing
 
@@ -511,7 +511,7 @@ def context(con, aanduiding_id) -> dict:
     ctx = {x: "" for x in documenten.veldenlijst()}
     ctx.update({
         "csb_naam": c["naam"], "csb_adres": c["adres"], "csb_adres_regel": ", ".join(r.strip() for r in c["adres"].splitlines() if r.strip()),
-        "csb_plaats": c["plaats"], "voorzitter": c["voorzitter"], "orgaan_naam": o["naam"],
+        "csb_plaats": c["plaats"], "voorzitter": c["voorzitter"], "handtekening": handtekening.afbeelding(con, c["id"]), "orgaan_naam": o["naam"],
         "datum": ld(date.today().isoformat()), "kenmerk": f"REG-{o['domein_id'] or o['id']}-{a['nr']:03d}",
         "aanduiding": a["aanduiding"], "aanduiding_nr": str(a["nr"]), "statutaire_naam": a["statutaire_naam"] or a["aanduiding"],
         "groepering": (a["statutaire_naam"] or a["aanduiding"]) + (f", gevestigd te {a['vestigingsplaats']}" if a["vestigingsplaats"] else ""),

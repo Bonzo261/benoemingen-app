@@ -440,6 +440,12 @@ def lijst_label(l, kk_namen: dict | None = None) -> str:
     return t
 
 
+EXPERIMENTEEL_LIJSTENGROEPEN = (
+    "Lijstengroepen zijn nieuw in deze versie (experimenteel). De app rekent de verdeling binnen elke groep zelf uit "
+    "(P 12 – P 19). Vergelijk de rangschikking per lijst met het proces-verbaal van het centraal stembureau (model P 22) "
+    "voordat u op basis daarvan benoemt.")
+
+
 def verdeel_lijstengroepen(con, pid, zetels_per_lijst: dict, u520: eml.Uitslag | None = None) -> list:
     """Verdeelt de zetels van elke lijstengroep over de lijsten van de groep en wijst de gekozenen aan (P 12 – P 19).
     De 520 noemt bij een lijstengroep alleen namen per groep; die worden vergeleken met de berekening."""
@@ -449,6 +455,8 @@ def verdeel_lijstengroepen(con, pid, zetels_per_lijst: dict, u520: eml.Uitslag |
     dr = drempel_periode(con, pid)
     meldingen = []
     nrs = [r["nr"] for r in con.execute("SELECT DISTINCT nr FROM lijst WHERE periode_id=? AND groep=1 ORDER BY nr", (pid,))]
+    if nrs:
+        meldingen.append(("let_op", EXPERIMENTEEL_LIJSTENGROEPEN))
     for nr in nrs:
         rijen = con.execute("SELECT * FROM lijst WHERE periode_id=? AND nr=? AND groep=1", (pid, nr)).fetchall()
         lijsten, kand = [], {}
@@ -1127,11 +1135,12 @@ def benoem_opvolger(con, vacature_id: int, datum: str, gebruiker_id: int, handma
                         "kiesdeler": str(a["kiesdeler"]) if a["kiesdeler"] else "",
                         "lijsten": [{"nr": r["lijst"]["nr"], "overschot": str(r["overschot"]), "gemiddelde": str(r["gemiddelde"]),
                                      "zetels": r["zetels_nu"]} for r in a["rijen"]]}}
-    # In het besluit staan de hoger geplaatste kandidaten die buiten beschouwing blijven,
-    # behalve de zittende (of benoemde) leden zelf en wie de plaats openliet.
-    lijst_uit = [{"naam": _naam(x), "woonplaats": x["woonplaats_kandidatenlijst"], "reden": r}
-                 for x, r in uitgesloten
-                 if x["status"] not in ("lid", "benoemd") and x["id"] != v["kandidaat_id"] and "onder e" not in r]
+    # Alle hoger geplaatste kandidaten die buiten beschouwing blijven, met hun plaats op de lijst. Het besluit laat de
+    # zittende (of benoemde) leden en wie de plaats openliet standaard weg (brieven.uitgesloten_in_besluit).
+    lijst_uit = [{"positie": x["positie"], "naam": _naam(x), "woonplaats": x["woonplaats_kandidatenlijst"], "reden": r,
+                  "soort": ("opengevallen" if x["id"] == v["kandidaat_id"]
+                            else "lid" if x["status"] in ("lid", "benoemd") or "onder e" in r else "overig")}
+                 for x, r in uitgesloten]
     with db.transactie(con):
         bid = _nieuwe_benoeming(con, v["periode_id"], k["id"], "vacature", vacature_id, datum,
                                 termijn_voor(bool(v["na_eerste_vergadering"]), tijdelijk), lijst_uit, gebruiker_id)

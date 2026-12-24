@@ -1,6 +1,7 @@
 # Wijzigingen
 
-## 1.18.0 – nog niet uitgebracht (wacht op informatie van de Kiesraad)
+## 1.19.0 – nog niet uitgebracht
+- **Experimenteel:** bij het inlezen en op de periodepagina staat een melding dat lijstengroepen nieuw zijn. Vergelijk de rangschikking met het proces-verbaal van het centraal stembureau (model P 22) voordat u benoemt.
 - **Lijstengroepen bij provinciale staten.** Levert een partij niet in alle kieskringen dezelfde lijst in, dan vormen die lijsten een lijstengroep. De app leest zo'n uitslag nu in en rekent zelf:
   - de zetels van de groep worden met de groepskiesdeler over de lijsten van de groep verdeeld, restzetels naar de grootste overschotten (P 12), met overloop als een lijst te weinig kandidaten heeft (P 13);
   - gekozen met voorkeurstemmen is wie op de gezamenlijke lijsten meer stemmen heeft dan de voorkeurdrempel (P 15), op de lijst met de meeste stemmen voor die kandidaat (P 16, ook het tweede lid);
@@ -25,6 +26,15 @@
 - Kieskringen met Romeinse cijfers (zoals Abacus ze voor Limburg schrijft, "II") worden als gewone nummers gelezen.
 - Schema 14: de tabel `lijst` wordt bij het bijwerken omgebouwd (hetzelfde lijstnummer mag nu per kieskring voorkomen).
 - Testset: fictieve provinciale staten van Oostmark (39 zetels, drie kieskringen, twee lijstengroepen) in `testdata/ps-groep/`.
+
+## 1.18.0 – nog niet uitgebracht
+- **Kandidaten die buiten beschouwing blijven als tabel.** In de benoemingsbesluiten (W 1-1, W 1-2, W 1-3 en de tijdelijke vervanging) staan ze nu in een tabel met nr. op de lijst, naam, woonplaats en reden, onder de zin uit model W 1-3. Nieuwe velden: `{{tabel_uitgesloten}}` (een Word-tabel als het veld op een eigen regel staat) en `{{inleiding_uitgesloten}}`. Het oude veld `{{tekstblok_uitgesloten}}` blijft werken in eigen sjablonen.
+- De app bewaart bij een benoeming nu alle hoger geplaatste kandidaten die buiten beschouwing blijven, met hun plaats op de lijst. Het besluit laat zoals voorheen de zittende of benoemde leden en de vertrokken persoon weg. Bij benoemingen van vóór deze versie ontbreekt de kolom Nr.
+- **Ondertekening als tabel** (`[ondertekening_tabel]`), zoals in de modellen W 1-1 tot en met W 1-3: plaats, datum, naam van de voorzitter en handtekening. De standaardbesluiten W 1-1, W 1-2, W 1-3 en de tijdelijke vervanging gebruiken die. Knop *Ondertekening (tabel)* in de sjablooneditor.
+- **Tijdelijke vervanging: model W 1-3.** Het benoemingsbesluit voor een vervanger volgt nu model W 1-3, zoals de modellen voorschrijven: de aanleiding noemt het tijdelijk ontslag met de reden (X 10), er staat bij wie wordt vervangen, en onder het besluit staat "De benoeming geldt tot en met …" (tekstblok 5). Die zin staat alleen in het besluit bij een tijdelijke vervanging. Neemt een vervanger de benoeming niet aan, dan geldt model W 1-1. Het oude sjabloon "X 12" blijft bestaan voor eigen versies, maar wordt niet meer voorgesteld. Nieuwe velden: `{{benoeming_geldt_zin}}`, `{{tijdelijk_zin_besluit}}` en `{{tijdelijk_tot_en_met}}`.
+- In de tekst voor de mededeling (W 7) stond bij een tijdelijke vervanging "tot en met" de dag waarop het vervangen lid terugkeert. Dat is nu de dag ervoor, de laatste dag van de vervanging.
+- **Handtekening van de voorzitter** (instellingen van het CSB, alleen beheerder): een scan in PNG of JPG uploaden, aan- of uitzetten en verwijderen. De app maakt het wit doorzichtig en snijdt de rand bij. Als ze aan staat, komt ze in nieuwe besluiten en brieven van dat CSB; anders een stippellijn of een lege regel. Velden `{{handtekening}}` en `{{handtekening_lijn}}`, ook voor eigen Word-sjablonen.
+
 ## 1.17.1 – 03-12-2026
 - **Inlogblokkade overleeft een herstart.** De app telt mislukte inlogpogingen nu in het logboek in plaats van in het geheugen. Na 5 mislukte pogingen binnen een kwartier blijft een gebruikersnaam ook na een herstart van de container een kwartier geblokkeerd.
 - Na een mislukte inlogpoging wachtte de app een halve seconde, en zolang moesten ook alle andere gebruikers wachten. Nu wacht alleen die ene poging.
