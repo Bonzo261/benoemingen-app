@@ -12,6 +12,33 @@
   <label>Plaats (voor de datering) <input type="text" name="plaats" value="{{ c.plaats }}"></label>
   <button class="primair" type="submit">Opslaan</button>
 </form>
+<h2 id="handtekening">Handtekening van de voorzitter</h2>
+<div class="paneel stack">
+  <p>Met een handtekening als afbeelding komt die onder besluiten en brieven van dit CSB, boven de naam van de voorzitter.
+  Bij de benoemingsbesluiten (modellen W 1-1 tot en met W 1-3) staat ze in de ondertekening, achter <em>Handtekening</em>.
+  Zonder handtekening, of als die uit staat, blijft daar een stippellijn of een lege regel om met de hand te tekenen.</p>
+  {% if handtekening_er %}
+  <p><img src="{{ P }}/csb/{{ c.id }}/handtekening.png" alt="Handtekening van de voorzitter" class="handtekening-voorbeeld"></p>
+  <p>Status: <strong>{{ "aan" if handtekening_aan else "uit" }}</strong>.</p>
+  <div class="regel">
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="actie" value="{{ 'handtekening_uit' if handtekening_aan else 'handtekening_aan' }}">
+      <button type="submit">{{ "Uitzetten" if handtekening_aan else "Aanzetten" }}</button></form>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="handtekening_weg">
+      <button type="submit" class="klein">Verwijderen</button></form>
+  </div>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="handtekening">
+    <label>{{ "Andere handtekening" if handtekening_er else "Handtekening" }} (PNG of JPG, hoogstens 2 MB)
+      <input type="file" name="handtekening" accept="image/png,image/jpeg" required></label>
+    <p class="hint">Gebruik een scan of foto van een handtekening in zwarte of blauwe inkt op wit papier. De app maakt
+    het wit doorzichtig, snijdt de rand eraf en bewaart de afbeelding in de database (dus ook in de back-ups).
+    Documenten die al gemaakt zijn, veranderen niet. Ga na of uw organisatie een afbeelding van een handtekening
+    onder deze besluiten toestaat.</p>
+    <button class="primair" type="submit">Opslaan</button>
+  </form>
+</div>
 <h2>Organen</h2>
 <ul>{% for o in organen %}<li><a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a></li>{% endfor %}</ul>
 {% endblock %}

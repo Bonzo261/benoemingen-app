@@ -215,7 +215,7 @@ def suggesties(docx: bytes, max_aantal: int = 40) -> list[dict]:
         stuk = opmaak.VELD.sub("", regel)
         for m in INVULPLEK.finditer(stuk):
             t = m.group(0)
-            if t in gezien or t in ("[briefhoofd]", "[ondertekening]"):
+            if t in gezien or t in ("[briefhoofd]", "[ondertekening]", "[ondertekening_tabel]"):
                 continue
             gezien.add(t)
             uit.append({"tekst": t, "veld": gok_veld(t) if t[0] in "<[«" else "", "soort": "invulplek"})

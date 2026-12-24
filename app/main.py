@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -26,7 +27,7 @@ from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
 
 from . import logboek as logmod
-from . import aanduidingen, auth, backup, brieven, db, deelname, documenten, eml, extern, opmaak, register, sjablonen, meldingen, overzicht, termijnen, versie, voorbeeld, wordbrief
+from . import aanduidingen, auth, backup, brieven, db, deelname, documenten, eml, extern, handtekening, opmaak, register, sjablonen, meldingen, overzicht, termijnen, versie, voorbeeld, wordbrief
 
 HIER = os.path.dirname(__file__)
 
@@ -445,12 +446,51 @@ async def csb_instellingen(request: Request):
         raise HTTPException(403, "Alleen een beheerder van dit CSB kan de instellingen wijzigen.")
     if request.method == "POST":
         f = await formulier(request)
+        actie = str(f.get("actie", ""))
+        if actie == "handtekening":
+            up = f.get("handtekening")
+            data = await up.read(handtekening.MAX_UPLOAD + 1) if hasattr(up, "read") else b""
+            try:
+                with db.transactie(con):
+                    handtekening.opslaan(con, cid, data)
+                    db.log(con, g["id"], None, "handtekening voorzitter opgeslagen",
+                           {"csb": c["korte_naam"], "sha256": hashlib.sha256(data).hexdigest()})
+            except handtekening.HandtekeningFout as e:
+                return terug(f"/csb/{cid}#handtekening", request, str(e), "fout")
+            return terug(f"/csb/{cid}#handtekening", request,
+                         "De handtekening is opgeslagen en staat aan. Ze komt in nieuwe besluiten en brieven van dit CSB.")
+        if actie in ("handtekening_aan", "handtekening_uit"):
+            if handtekening.png(con, cid) is None:
+                return terug(f"/csb/{cid}#handtekening", request, "Er is nog geen handtekening opgeslagen.", "fout")
+            aan = actie == "handtekening_aan"
+            handtekening.zet_aan(con, cid, aan)
+            db.log(con, g["id"], None, "handtekening voorzitter " + ("aangezet" if aan else "uitgezet"), c["korte_naam"])
+            return terug(f"/csb/{cid}#handtekening", request,
+                         "De handtekening staat aan." if aan else "De handtekening staat uit; nieuwe documenten krijgen een lege regel.")
+        if actie == "handtekening_weg":
+            handtekening.verwijderen(con, cid)
+            db.log(con, g["id"], None, "handtekening voorzitter verwijderd", c["korte_naam"])
+            return terug(f"/csb/{cid}#handtekening", request,
+                         "De handtekening is verwijderd. Documenten die al gemaakt zijn, houden hem.")
         con.execute("UPDATE csb SET naam=?, korte_naam=?, voorzitter=?, plaatsvervanger=?, adres=?, plaats=? WHERE id=?",
                     tuple(str(f.get(x, "")).strip() for x in ("naam", "korte_naam", "voorzitter", "plaatsvervanger", "adres", "plaats")) + (cid,))
         db.log(con, g["id"], None, "CSB gewijzigd", c["korte_naam"])
         return terug(f"/csb/{cid}", request, "Opgeslagen.")
     organen = con.execute("SELECT * FROM orgaan WHERE csb_id=? ORDER BY naam", (cid,)).fetchall()
-    return render(request, "csb.html", con, c=c, organen=organen)
+    return render(request, "csb.html", con, c=c, organen=organen, handtekening_er=handtekening.png(con, cid) is not None,
+                  handtekening_aan=handtekening.is_aan(con, cid))
+
+
+@met_login
+async def csb_handtekening(request: Request):
+    con, g = request.state.con, request.state.g
+    cid = int(request.path_params["id"])
+    if not auth.mag(auth.rol_voor_csb(con, g, cid), "beheerder"):
+        raise HTTPException(403)
+    data = handtekening.png(con, cid)
+    if data is None:
+        raise HTTPException(404)
+    return Response(data, media_type="image/png", headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
 
 
 # ------------------------------------------------------------------ orgaan
@@ -1925,6 +1965,7 @@ def maak_app():
         Route("/beheer/backup/{naam:str}", backup_download),
         Route("/versie", versie_pagina),
         Route("/csb/{id:int}", csb_instellingen, methods=["GET", "POST"]),
+        Route("/csb/{id:int}/handtekening.png", csb_handtekening),
         Route("/orgaan/{id:int}", orgaan, methods=["GET", "POST"]),
         Route("/orgaan/{id:int}/inlezen", inlezen, methods=["GET", "POST"]),
         Route("/orgaan/{id:int}/register", register_overzicht, methods=["GET", "POST"]),
