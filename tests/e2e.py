@@ -72,6 +72,12 @@ def check(cond, tekst):
         sys.exit(1)
 
 
+def naar_benoemde(br, h):
+    """Na benoemen staat u op de vacaturepagina bij de brieven; ga naar de pagina van de benoemde."""
+    check('id="brieven"' in h and "Brieven maken" in h, "na benoemen: stap Brieven op de vacaturepagina")
+    return br.get("/kandidaat/" + re.search(r'Benoemd: <a href="/kandidaat/(\d+)"', h).group(1))
+
+
 b = Browser()
 b.get("/installeren")
 h = b.post("/installeren", {"gebruikersnaam": "beheer", "naam": "Appbeheerder", "wachtwoord": "kort", "wachtwoord2": "kort"})
@@ -282,7 +288,9 @@ h = m.post(f"/benoeming/{bid3}", {"actie": "niet_aangenomen", "datum": "2026-03-
 check("/vacature/" in m.url and "Komt in aanmerking" in h and "rang 10" in h, "vacature: opvolger met rang 10 voorgesteld")
 check("binnen 14 dagen" in h and "<b>10 dagen</b>" in h, "termijnen 14 (CSB) en 10 dagen (vóór eerste vergadering)")
 h = m.post(m.url.replace(BASE, ""), {"datum": "2026-03-25"})
-check("opvolger is benoemd" in melding(h)[1] and "besluit_w1-1" in h, "opvolger benoemd; besluit W 1-1 voorgesteld")
+_mm = melding(h)
+h = naar_benoemde(m, h)
+check("opvolger is benoemd" in _mm[1] and "besluit_w1-1" in h, "opvolger benoemd; besluit W 1-1 voorgesteld")
 bid_o = re.search(r'action="/benoeming/(\d+)"', h).group(1)
 h = m.post(f"/benoeming/{bid_o}", {"actie": "document", "sjabloon": "besluit_w1-1"})
 check("document is gemaakt" in melding(h)[1], "besluit W 1-1 gemaakt")
@@ -322,9 +330,14 @@ check(pdf[:4] == b"%PDF", "één PDF om af te drukken")
 
 # ontslag na de eerste vergadering -> 28 dagen, W 1-3
 kid1 = con.execute("SELECT k.id FROM kandidaat k JOIN lijst l ON l.id=k.lijst_id WHERE l.nr=2 AND k.positie=1").fetchone()[0]
-h = m.post(f"/kandidaat/{kid1}", {"actie": "vertrek", "reden": "ontslag", "datum": "2026-06-01", "toelichting": "benoemd tot wethouder"})
-check("<b>28 dagen</b>" in h, "na de eerste vergadering: 28 dagen")
-h = m.post(m.url.replace(BASE, ""), {"datum": "2026-06-04"})
+h = m.post("/periode/1/tussentijds", {"kandidaat_id": kid1, "soort": "geen", "reden": "ontslag", "datum": "2026-06-01"})
+check(melding(h) and melding(h)[0] == "fout" and "vaste opvolging of een tijdelijke" in melding(h)[1],
+      "tussentijds: zonder soort een melding")
+h = m.post("/periode/1/tussentijds", {"kandidaat_id": kid1, "soort": "vast", "reden": "ontslag", "datum": "2026-06-01",
+                                      "reden_tijdelijk": "ziekte", "besluit_datum": "", "ingangsdatum": "", "bevallingsdatum": "",
+                                      "toelichting": "benoemd tot wethouder"})
+check("<b>28 dagen</b>" in h and "Opengevallen plaats" in h, "tussentijds vast: na de eerste vergadering 28 dagen")
+h = naar_benoemde(m, m.post(m.url.replace(BASE, ""), {"datum": "2026-06-04"}))
 check("besluit_w1-3" in h, "besluit W 1-3 voorgesteld")
 bid_o = re.search(r'action="/benoeming/(\d+)"', h).group(1)
 # handtekening van de voorzitter (beheerder van het CSB), daarna komt die in het besluit
@@ -357,11 +370,40 @@ check("staat uit" in melding(h)[1] and "Aanzetten" in h, "handtekening uitgezet"
 kid31 = con.execute("SELECT k.id FROM kandidaat k JOIN lijst l ON l.id=k.lijst_id WHERE l.nr=3 AND k.positie=1").fetchone()[0]
 h = m.get(f"/kandidaat/{kid31}")
 check("Tijdelijk ontslag (artikel X 10)" in h and "0 van de 3 keer" in h, "formulier tijdelijk ontslag op de pagina van een lid")
-h = m.post(f"/kandidaat/{kid31}", {"actie": "tijdelijk_ontslag", "reden": "ziekte", "besluit_datum": "2026-06-10",
-                                   "ingangsdatum": "2026-06-11", "bevallingsdatum": "", "toelichting": ""})
+check("tussentijds?lid=" in h, "pagina van een lid verwijst naar de tussentijdse benoeming")
+# via de stappen: lid kiezen, tijdelijk, W 2 van de eerste kandidaat, vervanger benoemen, brieven
+h = m.get("/periode/1")
+check("Tussentijdse benoeming starten" in h, "periodepagina: knop tussentijdse benoeming")
+_l3 = con.execute("SELECT lijst_id FROM kandidaat WHERE id=?", (kid31,)).fetchone()[0]
+check(f"tussentijds?lijst={_l3}" in h and f"tussentijds?lid={kid31}" in h, "periodepagina: tussentijdse benoeming per lijst en per lid")
+h = m.get(f"/periode/1/tussentijds?lijst={_l3}")
+check(h.count("<optgroup") == 1 and "Alle lijsten tonen" in h, "tussentijds: alleen de leden van de gekozen lijst")
+h = m.get(f"/periode/1/tussentijds?lid={kid31}")
+check(f'<option value="{kid31}" selected' in h and 'aria-current="step"' in h and "Vast of tijdelijk" in h,
+      "tussentijds stap 1: lid voorgeselecteerd, stappenbalk")
+h = m.post("/periode/1/tussentijds", {"kandidaat_id": kid31, "soort": "tijdelijk", "reden_tijdelijk": "ziekte",
+                                      "besluit_datum": "2026-06-10", "ingangsdatum": "2026-06-11", "bevallingsdatum": "",
+                                      "reden": "ontslag", "datum": "", "toelichting": ""})
 check("Tijdelijke vervanging" in h and "<b>10 dagen</b>" in h and "1 oktober 2026" in h,
       "tijdelijk ontslag: vervanger gezocht, 10 dagen, einde 1 oktober 2026")
-h = m.post(m.url.replace(BASE, ""), {"datum": "2026-06-12"})
+_vac = re.search(r"/vacature/(\d+)", m.url).group(1)
+_eerste = re.search(r'Komt in aanmerking</h2>.*?href="/kandidaat/(\d+)">([^<]+)</a>', h, re.S)
+h = m.post(f"/vacature/{_vac}", {"actie": "w2_maken", "kandidaat_id": _eerste.group(1)})
+check("Formulier W 2 maken" in h and "Verklaring W 2 –" in h, "tussentijds: formulier W 2 gemaakt op de vacaturepagina")
+h = m.upload(f"/vacature/{_vac}", {"actie": "w2_upload", "kandidaat_id": _eerste.group(1), "reikwijdte": "plaats",
+                                   "datum": "2026-06-11", "toelichting": "neemt niet aan"},
+             [("w2.pdf", b"%PDF-1.4 verklaring")], veldnaam="bestand")
+_tweede = re.search(r'Komt in aanmerking</h2>.*?href="/kandidaat/(\d+)">([^<]+)</a>', h, re.S)
+check("is vastgelegd" in melding(h)[1] and _tweede and _tweede.group(1) != _eerste.group(1) and "neemt niet aan" not in _tweede.group(2),
+      "tussentijds: na de verklaring W 2 komt de volgende kandidaat in aanmerking")
+h = m.post(f"/vacature/{_vac}", {"datum": "2026-06-12"})
+check("vervanger is benoemd" in melding(h)[1] and 'aria-current="step"' in h and "W 1-3, met de einddatum" in h,
+      "tussentijds: vervanger benoemd, stap Brieven")
+h = m.post(f"/vacature/{_vac}", {"actie": "brieven"})
+check(melding(h)[1].startswith("3 document(en) gemaakt"), "tussentijds: besluit, kennisgeving en geloofsbrief in één keer")
+h = m.post(f"/vacature/{_vac}", {"actie": "brieven"})
+check("geen nieuw document" in melding(h)[1] and "Bestond al" in melding(h)[1], "tussentijds: brieven niet dubbel gemaakt")
+h = naar_benoemde(m, h)
 check("besluit_w1-3" in h and "einde_vervanging" in h, "vervanger benoemd; besluit W 1-3 en brief einde vervanging beschikbaar")
 bid_v = re.search(r'action="/benoeming/(\d+)"', h).group(1)
 for sj in ("besluit_w1-3", "kennisgeving_benoemde", "kennisgeving_orgaan", "einde_vervanging"):

@@ -439,6 +439,29 @@ BULK_SJABLONEN = {
 }
 
 
+TUSSENTIJDS = ("besluit", "kennisgeving_benoemde", "kennisgeving_orgaan")
+
+
+def maak_tussentijds(con, benoeming_id: int, gebruiker_id: int):
+    """De brieven bij een benoeming in een opengevallen plaats: het besluit (W 1-1, W 1-2 of W 1-3), de kennisgeving
+    aan de benoemde en de geloofsbrief aan het orgaan. Wat al bestaat, wordt niet opnieuw gemaakt.
+    Geeft (document-ids, [reden waarom overgeslagen], [titels die al bestonden])."""
+    gemaakt, overgeslagen, al = [], [], []
+    for keuze in TUSSENTIJDS:
+        sj = besluitsjabloon(con, benoeming_id) if keuze == "besluit" else keuze
+        if sj is None:
+            continue
+        r = con.execute("SELECT titel FROM document WHERE benoeming_id=? AND sjabloon=? ORDER BY id DESC LIMIT 1",
+                        (benoeming_id, sj)).fetchone()
+        if r:
+            al.append(r["titel"])
+            continue
+        g_, o_ = maak_bulk(con, [benoeming_id], keuze, gebruiker_id)
+        gemaakt += g_
+        overgeslagen += o_
+    return gemaakt, overgeslagen, al
+
+
 def maak_bulk(con, benoeming_ids: list[int], keuze: str, gebruiker_id: int, pdf: bool = True):
     """Maakt voor elke benoeming het gekozen document. Geeft (document-ids, [reden waarom overgeslagen])."""
     if keuze not in BULK_SJABLONEN and not keuze.startswith("eigen_"):

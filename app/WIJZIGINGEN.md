@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.23.0 – 27-12-2026
+- **Tussentijdse benoeming in stappen.** Op de periodepagina staat de knop *Tussentijdse benoeming starten*. De app leidt u langs vier stappen: (1) het zittende lid van wie de plaats openvalt, (2) vast (ontslag, overlijden, wethouder enz.) of tijdelijk (tijdelijk ontslag wegens zwangerschap, bevalling of ziekte, artikel X 10), met de data die daarbij horen, (3) de opvolger of vervanger die volgens de rangschikking in aanmerking komt, en (4) de brieven. De termijnen volgen uit de keuze vast of tijdelijk (V 2, X 12). U start ook per lijst (*Tussentijdse benoeming op deze lijst* bij Lijsten en rangschikking; dan staan alleen de leden van die lijst in de keuze) of per lid (*plaats valt open* naast de status, of vanaf de pagina van het lid; dan is het lid al gekozen).
+- **Verklaring W 2 bij de opvolger.** Weet u al dat de voorgestelde kandidaat niet aanneemt, dan maakt u op de vacaturepagina het formulier W 2 voor deze plaats en legt u de ondertekende verklaring vast (voor deze plaats of voor alle plaatsen). De app toont meteen de volgende kandidaat; u hoeft de eerste niet eerst te benoemen.
+- **Brieven in één keer.** Na het benoemen blijft u op de vacaturepagina. Met *Brieven maken* maakt de app het benoemingsbesluit (het juiste model: W 1-1, W 1-2 of W 1-3, bij tijdelijke vervanging met de einddatum), de kennisgeving aan de benoemde en de geloofsbrief aan het orgaan, in Word en PDF. Wat al gemaakt is, maakt de app niet opnieuw. De documenten van de benoeming staan ook op de vacaturepagina.
+- De losse formulieren op de pagina van een lid (plaats valt open, tijdelijk ontslag, verklaring W 2) blijven bestaan.
+
 ## 1.22.2 – 27-12-2026
 - **Onderhoud, geen andere werking.** `app/main.py` (ruim 2.000 regels) is opgesplitst: de routes staan per onderwerp in `app/routes_account.py`, `routes_beheer.py`, `routes_periode.py`, `routes_register.py` en `routes_sjablonen.py`; de gedeelde hulpfuncties (instellingen, templates, sessie, rechten, foutafhandeling) in `app/web.py`. `app/main.py` bouwt alleen nog de app op (routes, middleware). Opstarten blijft `uvicorn app.main:app`.
 - De doorloop via HTTP (`tests/e2e.py`) slaagt weer in een submap: de controle verwachtte nog een stylesheet-link zonder versiekenmerk.

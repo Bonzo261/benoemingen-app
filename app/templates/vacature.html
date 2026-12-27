@@ -2,6 +2,7 @@
 {% block inhoud %}
 <div class="kruimel"><a href="{{ P }}/">Overzicht</a> › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a> › <a href="{{ P }}/periode/{{ p.id }}">{{ p.verkiezing_id }}</a></div>
 <h1>{{ 'Tijdelijke vervanging' if tijdelijk else 'Opengevallen plaats' }} – {{ llabel(l, p) }} <span class="label {{ v.status }}">{{ STATUS[v.status] }}</span></h1>
+{% set stap = 4 if benoemd else 3 %}{% include "_stappen.html" %}
 {% if l.groep %}<p class="melding let_op">{{ experimenteel_lijstengroepen }}</p>{% endif %}
 <div class="paneel">
   {% if tijdelijk %}
@@ -18,7 +19,19 @@
   {% if not p.eerste_vergadering and not tijdelijk %}<span class="waarschuwing">De datum van de eerste vergadering is niet ingevuld; de app gaat uit van 10 dagen.</span>{% endif %}</p>
 </div>
 {% if benoemd %}
-<div class="paneel"><p>Benoemd: <a href="{{ P }}/kandidaat/{{ benoemd.kandidaat_id }}">{{ knaam(benoemd) }}</a> op {{ benoemd.datum|kort }}.</p></div>
+<div class="paneel"><p>Benoemd: <a href="{{ P }}/kandidaat/{{ benoemd.kandidaat_id }}">{{ knaam(benoemd) }}</a> op {{ benoemd.datum|kort }}{% if tijdelijk %}, als tijdelijk vervanger; de vervanging eindigt van rechtswege met ingang van {{ v.einddatum|datum }}{% endif %}.</p>
+  <p class="hint">Leg op de pagina van de kandidaat vast of hij of zij de benoeming aanneemt en of het orgaan hem of haar toelaat.</p></div>
+<h2 id="brieven">Brieven</h2>
+<div class="paneel">
+  <p>Bij deze benoeming horen het benoemingsbesluit, de kennisgeving aan de benoemde en de geloofsbrief aan het orgaan. De app kiest het juiste model besluit
+    ({{ 'W 1-3, met de einddatum van de vervanging' if tijdelijk else 'W 1-1, W 1-2 of W 1-3 naar de reden van de vacature' }})
+    en de termijn om aan te nemen ({{ termijn }} dagen).</p>
+  {% if mag('medewerker') %}
+  <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="brieven">
+    <button class="primair" type="submit">Brieven maken (Word en PDF)</button></form>
+  <p class="hint">Wat al gemaakt is, maakt de app niet opnieuw. Een los document of een eigen sjabloon maakt u op de pagina van de kandidaat.</p>
+  {% endif %}
+</div>
 {% elif v.status == 'open' %}
   {% if uit %}
   <h2>Buiten beschouwing (artikel W 2)</h2>
@@ -31,13 +44,34 @@
     {% if opv_melding %}<p class="waarschuwing">{{ opv_melding }}</p>{% endif %}
     <p><b><a href="{{ P }}/kandidaat/{{ opv.id }}">{{ knaam(opv) }}</a></b> te {{ opv.woonplaats_kandidatenlijst }} · rang {{ opv.rang }}, nummer {{ opv.positie }} op {% if opv.lijst_id != l.id %}{{ llabel(opv_lijst, p) }}{% else %}de lijst{% endif %}, {{ opv.stemmen }} stemmen{% if l.groep and opv.stemmen_groep is not none and opv.stemmen_groep != opv.stemmen %} ({{ opv.stemmen_groep }} op de gezamenlijke lijsten van de groep){% endif %}.</p>
     {% if onverenigbaar_melding(opv, False, p.categorie) %}<p class="waarschuwing">{{ onverenigbaar_melding(opv, False, p.categorie) }}</p>{% endif %}
-    <p class="hint">Controleer of iemand anders buiten beschouwing moet blijven (bijvoorbeeld een schriftelijke verklaring, een overlijden of niet benoembaar). Leg dat eerst vast bij die kandidaat.</p>
+    <p class="hint">Controleer of iemand anders buiten beschouwing moet blijven (bijvoorbeeld een overlijden of niet benoembaar). Leg dat eerst vast bij die kandidaat.</p>
     {% if mag('medewerker') %}
     <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
       <label>Datum besluit <input type="date" name="datum" value="{{ vandaag() }}" required></label>
       <button class="primair" type="submit">Benoemen</button></form>
     {% endif %}
   </div>
+  {% if mag('medewerker') %}
+  <details class="paneel" id="opvolger"{% if w2docs %} open{% endif %}><summary>Neemt {{ knaam(opv) }} niet aan? Verklaring W 2 vastleggen</summary>
+    <p class="hint">Met een ondertekende verklaring (artikel W 2) blijft de kandidaat buiten beschouwing en komt de volgende in aanmerking.
+      Zo hoeft u deze kandidaat niet eerst te benoemen. Is hij of zij al benoemd, leg dan vast dat de benoeming niet is aangenomen.</p>
+    <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="w2_maken">
+      <input type="hidden" name="kandidaat_id" value="{{ opv.id }}">
+      <button type="submit">Formulier W 2 maken voor deze plaats</button></form>
+    {% for d in w2docs %}<p class="hint">{{ d.titel }} ({{ d.op[:10]|kort }}): <a href="{{ P }}/document/{{ d.id }}.docx">Word</a>{% if d.heeft_pdf %} · <a href="{{ P }}/document/{{ d.id }}.pdf">PDF</a>{% endif %}</p>{% endfor %}
+    <form method="post" enctype="multipart/form-data" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="w2_upload">
+      <input type="hidden" name="kandidaat_id" value="{{ opv.id }}">
+      <fieldset class="keuze"><legend>De kandidaat heeft aangekruist</legend>
+        <label class="vink"><input type="radio" name="reikwijdte" value="plaats" required checked> uitsluitend deze plaats (van {{ knaam(weg) }})</label>
+        <label class="vink"><input type="radio" name="reikwijdte" value="alle"> alle plaatsen die in deze zittingsperiode openvallen op of worden toegewezen aan de lijst</label>
+      </fieldset>
+      <label>Datum van de verklaring <input type="date" name="datum" value="{{ vandaag() }}" required></label>
+      <label>Ondertekende verklaring (PDF, JPG, PNG of Word, hoogstens 15 MB) <input type="file" name="bestand" accept=".pdf,.jpg,.jpeg,.png,.docx,application/pdf,image/*" required></label>
+      <label>Toelichting <input type="text" name="toelichting" placeholder="bijv. per e-mail ontvangen op 2 juni"></label>
+      <button type="submit">Verklaring vastleggen en volgende kandidaat tonen</button>
+    </form>
+  </details>
+  {% endif %}
   {% endif %}
 {% endif %}
 

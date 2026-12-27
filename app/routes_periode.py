@@ -490,6 +490,48 @@ async def benoeming(request: Request):
 
 
 @met_login
+async def tussentijds(request: Request):
+    """Tussentijdse benoeming in stappen: lid kiezen, vast of tijdelijk, daarna de opvolger op de vacaturepagina."""
+    con, g = request.state.con, request.state.g
+    pid = int(request.path_params["id"])
+    p, o, rol = periode_en_orgaan(request, pid, "medewerker")
+    vereis_wijzigbaar(p)
+    if request.method == "POST":
+        f = await formulier(request)
+        kid = str(f.get("kandidaat_id", "")).strip()
+        k = con.execute("SELECT * FROM kandidaat WHERE id=? AND periode_id=?", (int(kid) if kid.isdigit() else 0, pid)).fetchone()
+        if k is None or k["status"] not in ("lid", "tijdelijk_ontslag"):
+            raise register.RegisterFout("Kies het lid van wie de plaats openvalt.")
+        soort = str(f.get("soort", ""))
+        if soort == "vast":
+            vid = register.registreer_vertrek(con, k["id"], str(f.get("reden", "")), datum_veld(f, "datum"), g["id"],
+                                              str(f.get("toelichting", "")))
+            if vid is None:
+                return terug(f"/kandidaat/{k['id']}", request, "Vastgelegd. De tijdelijke vervanging was al afgelopen; er is geen "
+                             "plaats te vervullen.")
+        elif soort == "tijdelijk":
+            bev = str(f.get("bevallingsdatum", "")).strip()
+            vid = register.verleen_tijdelijk_ontslag(
+                con, k["id"], str(f.get("reden_tijdelijk", "")), datum_veld(f, "besluit_datum"), datum_veld(f, "ingangsdatum"),
+                g["id"], bevallingsdatum=datum_veld(f, "bevallingsdatum") if bev else "",
+                toelichting=str(f.get("toelichting", "")))
+        else:
+            raise register.RegisterFout("Kies of het om een vaste opvolging of een tijdelijke vervanging gaat.")
+        return terug(f"/vacature/{vid}", request, "De opengevallen plaats is vastgelegd. Hieronder staat wie in aanmerking komt.")
+    lijsten = con.execute("SELECT * FROM lijst WHERE periode_id=? ORDER BY nr", (pid,)).fetchall()
+    leden = [(l, con.execute("SELECT * FROM kandidaat WHERE lijst_id=? AND status IN ('lid','tijdelijk_ontslag') ORDER BY rang",
+                             (l["id"],)).fetchall()) for l in lijsten]
+    leden = [(l, ks) for l, ks in leden if ks]
+    lijst = str(request.query_params.get("lijst", ""))
+    if lijst.isdigit() and any(l["id"] == int(lijst) for l, _ in leden):
+        leden = [(l, ks) for l, ks in leden if l["id"] == int(lijst)]
+    gekozen = str(request.query_params.get("lid", ""))
+    return render(request, "tussentijds.html", con, p=p, o=o, rol=rol, leden=leden, een_lijst=lijst.isdigit() and len(leden) == 1,
+                  gekozen=int(gekozen) if gekozen.isdigit() else None, REDENEN_TIJDELIJK=register.REDENEN_TIJDELIJK,
+                  mag=mag_fn(rol, p))
+
+
+@met_login
 async def alle_kennisgevingen(request: Request):
     """Maakt voor alle open benoemingen na de uitslag de kennisgeving aan de benoemde en aan het orgaan."""
     con, g = request.state.con, request.state.g
@@ -539,19 +581,47 @@ async def vacature(request: Request):
         if actie == "document":
             brieven.maak_voor_vacature(con, vid, str(f.get("sjabloon", "")), g["id"])
             return terug(f"/vacature/{vid}", request, "Het document is gemaakt.")
+        if actie in ("w2_maken", "w2_upload"):
+            kid = str(f.get("kandidaat_id", "")).strip()
+            k = con.execute("SELECT * FROM kandidaat WHERE id=? AND periode_id=?",
+                            (int(kid) if kid.isdigit() else 0, v["periode_id"])).fetchone()
+            if k is None:
+                raise HTTPException(404)
+            if actie == "w2_maken":
+                brieven.maak_voor_kandidaat(con, k["id"], "verklaring_w2", g["id"], vid)
+                return terug(f"/vacature/{vid}#opvolger", request, "Het formulier verklaring W 2 is gemaakt. Het staat hieronder "
+                             "bij de documenten.")
+            up = f.get("bestand")
+            data = await up.read() if hasattr(up, "read") else b""
+            register.registreer_verklaring(con, k["id"], str(f.get("reikwijdte", "")), vid, datum_veld(f, "datum"),
+                                           getattr(up, "filename", "") or "", data, g["id"], str(f.get("toelichting", "")).strip())
+            return terug(f"/vacature/{vid}#opvolger", request, f"De verklaring W 2 van {kandidaat_naam(k)} is vastgelegd. "
+                         "Hieronder staat wie nu in aanmerking komt.")
+        if actie == "brieven":
+            b = con.execute("SELECT id FROM benoeming WHERE vacature_id=? ORDER BY id DESC LIMIT 1", (vid,)).fetchone()
+            if b is None:
+                raise register.RegisterFout("Er is nog niemand benoemd in deze plaats.")
+            gemaakt, overgeslagen, al = brieven.maak_tussentijds(con, b["id"], g["id"])
+            tekst = f"{len(gemaakt)} document(en) gemaakt." if gemaakt else "Er is geen nieuw document gemaakt."
+            if al:
+                tekst += " Bestond al: " + "; ".join(al) + "."
+            if overgeslagen:
+                tekst += " Niet gemaakt: " + " ".join(overgeslagen)
+            return terug(f"/vacature/{vid}#brieven", request, tekst, "let_op" if overgeslagen else "ok")
         lijst_keuze = str(f.get("lijst_id", "")).strip()
-        bid = register.benoem_opvolger(con, vid, datum_veld(f, "datum"), g["id"],
+        register.benoem_opvolger(con, vid, datum_veld(f, "datum"), g["id"],
                                        int(lijst_keuze) if lijst_keuze.isdigit() else None,
                                        str(f.get("toelichting_keuze", "")).strip())
-        b = con.execute("SELECT kandidaat_id FROM benoeming WHERE id=?", (bid,)).fetchone()
-        return terug(f"/kandidaat/{b['kandidaat_id']}", request, "De opvolger is benoemd. Maak nu het besluit en de kennisgevingen.")
+        return terug(f"/vacature/{vid}#brieven", request, "De {} is benoemd. Maak nu de brieven.".format(
+            "vervanger" if v["soort"] == "tijdelijk" else "opvolger"))
     weg = con.execute("SELECT * FROM kandidaat WHERE id=?", (v["kandidaat_id"],)).fetchone()
     l = con.execute("SELECT * FROM lijst WHERE id=?", (v["lijst_id"],)).fetchone()
     opv, uit, melding = register.zoek_opvolger(con, vid) if v["status"] == "open" else (None, [], None)
     lu = register.lijstuitputting(con, vid) if (v["status"] == "open" and opv is None) or \
         con.execute("SELECT 1 FROM zetel_overgang WHERE vacature_id=?", (vid,)).fetchone() else None
-    vdocs = con.execute("SELECT id, titel, op, pdf IS NOT NULL AS heeft_pdf FROM document WHERE vacature_id=? ORDER BY id DESC",
-                        (vid,)).fetchall()
+    vdocs = con.execute("SELECT d.id, d.titel, d.op, d.pdf IS NOT NULL AS heeft_pdf FROM document d "
+                        "LEFT JOIN benoeming b ON b.id=d.benoeming_id WHERE d.vacature_id=? OR b.vacature_id=? ORDER BY d.id DESC",
+                        (vid, vid)).fetchall()
     benoemd = con.execute("SELECT b.*, k.voorletters, k.tussenvoegsel, k.achternaam FROM benoeming b JOIN kandidaat k ON k.id=b.kandidaat_id "
                           "WHERE b.vacature_id=?", (vid,)).fetchone()
     termijn_csb, termijn_csb_uitleg = register.termijn_csb(con, v)
@@ -565,6 +635,8 @@ async def vacature(request: Request):
                   benoemd=benoemd, termijn_csb=termijn_csb, termijn_csb_uitleg=termijn_csb_uitleg,
                   termijn=register.termijn_voor(bool(v["na_eerste_vergadering"]), v["soort"] == "tijdelijk"),
                   tijdelijk=tijdelijk_info, lu=lu, vdocs=vdocs, W4_GRENS=register.W4_GRENS, opv_melding=melding,
+                  w2docs=con.execute("SELECT id, titel, op, pdf IS NOT NULL AS heeft_pdf FROM document WHERE kandidaat_id=? "
+                                     "AND sjabloon='verklaring_w2' ORDER BY id DESC", (opv["id"],)).fetchall() if opv else [],
                   opv_lijst=con.execute("SELECT * FROM lijst WHERE id=?", (opv["lijst_id"],)).fetchone() if opv else None,
                   mag=mag_fn(rol, p))
 
