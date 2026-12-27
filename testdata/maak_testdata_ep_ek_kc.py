@@ -8,7 +8,8 @@
   de uitslag (520) is berekend met de stemwaarden van 2023 (STEMWAARDEN), die de app bij het inlezen vraagt.
 - KC2027: het kiescollege niet-ingezetenen (25 leden), één kieskring, voorkeurdrempel 25%.
 Bouwt met de onderdelen van maak_testdata.py (Juinen) en maak_testdata_ps_groep.py. Alle personen zijn verzonnen.
-Schrijft testdata/ep2029.zip, testdata/ek2027.zip en testdata/kc2027.zip.
+- ER2027: de eilandsraad van Bonaire (9 zetels, minder dan 19: grootste overschotten), voorkeurdrempel 50%.
+Schrijft testdata/ep2029.zip, ek2027.zip, kc2027.zip en er2027.zip.
 """
 import os
 import sys
@@ -77,6 +78,22 @@ def _stemmen_een(lijsten, lijststemmen, voorkeur):
     return maak
 
 
+def grootste_overschotten(lijst, zetels):
+    """Minder dan 19 zetels: restzetels naar de grootste overschotten van lijsten met ten minste 75% van de kiesdeler
+    (P 7), daarna de grootste gemiddelden (P 9)."""
+    from fractions import Fraction
+    kd = Fraction(sum(lijst.values()), zetels)
+    z = {nr: int(n // kd) for nr, n in lijst.items()}
+    rest = zetels - sum(z.values())
+    kand = sorted((nr for nr, n in lijst.items() if n >= kd * 3 / 4), key=lambda nr: (-(lijst[nr] - z[nr] * kd), nr))
+    for nr in kand[:rest]:
+        z[nr] += 1
+    for _ in range(rest - len(kand[:rest])):
+        nr = max(lijst, key=lambda x: (Fraction(lijst[x], z[x] + 1), -x))
+        z[nr] += 1
+    return z
+
+
 def _een_kieskring(v, zetels, drempel, lijsten, lijststemmen, voorkeur, autoriteit, regio, bestand, datum):
     gr.kop = lambda eid: _kop_gr(eid).replace('<AuthorityIdentifier Id="9999">Juinen</AuthorityIdentifier>', autoriteit)
     gr.VERK, gr.ZETELS, gr.LIJSTEN, gr.DREMPEL, gr.OF_GELIJK = v, zetels, lijsten, drempel, False
@@ -89,7 +106,7 @@ def _een_kieskring(v, zetels, drempel, lijsten, lijststemmen, voorkeur, autorite
             if p["adres"]:
                 p["adres"]["plaats"] = v["woon"]
     kand = _stemmen_een(lijsten, lijststemmen, voorkeur)(P)
-    z = gr.dhondt(lijststemmen, zetels)
+    z = gr.dhondt(lijststemmen, zetels) if zetels >= 19 else grootste_overschotten(lijststemmen, zetels)
     files = {
         f"Verkiezingsdefinitie_{v['id']}.eml.xml": _def110a_een(v, zetels, drempel, lijsten, *regio),
         f"Totaallijsten_{v['id']}.eml.xml": gr.k230(P, "230c"),
@@ -126,6 +143,19 @@ def kc():
                        '<AuthorityIdentifier Id="0518">\'s-Gravenhage</AuthorityIdentifier>', ("KIESCOLLEGE", "1"),
                        "kc2027.zip", (2027, 3, 22, 12, 0, 0))
     print("KC zetels:", z)
+
+
+def er():
+    v = dict(id="ER2027_Bonaire", naam="Eilandsraad van het openbaar lichaam Bonaire 2027", cat="ER", sub="ER", dom_id="9001",
+             dom="Bonaire", datum="2027-03-17", ks="2027-02-01", regio="Bonaire", woon="Kralendijk", jaarverschil=5)
+    lijsten = [(1, "Partido Futuro", 10), (2, "Union Boneriano", 9), (3, "Movimentu Nobo", 8), (4, "Lista Lokal", 6),
+               (5, "Bonaire Verde", 4)]
+    lijststemmen = {1: 3420, 2: 2610, 3: 1980, 4: 940, 5: 410}
+    # 9 zetels: kiesdeler 9.360 / 9 = 1.040; drempel 50% = 520. Nummer 4 van lijst 2 krijgt 22% van 2.610 = 574
+    z = _een_kieskring(v, 9, 50, lijsten, lijststemmen, {(2, 4): 0.22},
+                       '<AuthorityIdentifier Id="9001">Bonaire</AuthorityIdentifier>', ("OPENBAARLICHAAM", "9001"),
+                       "er2027.zip", (2027, 3, 22, 12, 0, 0))
+    print("ER zetels:", z)
 
 
 # ---------------------------------------------------------------- Eerste Kamer (per provincie, met een lijstengroep)
@@ -219,3 +249,4 @@ if __name__ == "__main__":
     ep()
     kc()
     ek()
+    er()

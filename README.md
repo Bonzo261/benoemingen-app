@@ -37,7 +37,7 @@ De app is een hulpmiddel. Het CSB blijft verantwoordelijk: controleer elke benoe
 - Het overzicht toont de lopende vervangingen. Een einddatum binnen 14 dagen staat in rood, binnen 28 dagen in oranje.
 
 **Nog niet:**
-- Het inlezen van de uitslag werkt voor de gemeenteraad (GR), provinciale staten (PS), het algemeen bestuur van een waterschap (AB), de Tweede Kamer (TK), de Eerste Kamer (EK), het Europees Parlement (EP) en een kiescollege (KC). De eilandsraad (ER) volgt later.
+- Het inlezen van de uitslag werkt voor de gemeenteraad (GR), provinciale staten (PS), het algemeen bestuur van een waterschap (AB), de Tweede Kamer (TK), de Eerste Kamer (EK), het Europees Parlement (EP), een kiescollege (KC) en de eilandsraad (ER).
 - De berekening is getoetst aan het proces-verbaal van het centraal stembureau van de Tweede Kamer 2025, provinciale staten Noord-Brabant 2023 en de gemeenteraad Hilversum 2026 (zie `app/WIJZIGINGEN.md`, 1.22.0).
 
 ## Starten met Docker

@@ -110,9 +110,9 @@ def test_andere_verkiezing_geweigerd(con):
 
 
 def test_niet_ondersteunde_soort(con):
-    data = open(os.path.join(TD, BESTANDEN[0]), "rb").read().replace(b"<ElectionCategory>GR", b"<ElectionCategory>ER")
+    data = open(os.path.join(TD, BESTANDEN[0]), "rb").read().replace(b"<ElectionCategory>GR", b"<ElectionCategory>NR")
     inv, m, g = register.lees_bestanden([("110a", data)] + lees(*BESTANDEN[1:]))
-    assert any("Dit is ER" in x[1] and "kiescollege (KC)" in x[1] for x in register.controleer_invoer(inv))
+    assert any("Dit is NR" in x[1] and "eilandsraad (ER)" in x[1] for x in register.controleer_invoer(inv))
 
 
 def test_hele_cyclus(con):

@@ -246,7 +246,8 @@ check("Bijvoorbeeld een minister of staatssecretaris" in _h, "TK: kandidaatpagin
 for _soort, _naam, _zipnaam, _aantal, _woord in (
         ("EP", "Europees Parlement", "ep2029.zip", 31, "Bijvoorbeeld een minister of staatssecretaris"),
         ("EK", "Eerste Kamer der Staten-Generaal", "ek2027.zip", 75, "Bijvoorbeeld een minister of staatssecretaris"),
-        ("KC", "Kiescollege niet-ingezetenen", "kc2027.zip", 25, "Wet kiescollege niet-ingezetenen")):
+        ("KC", "Kiescollege niet-ingezetenen", "kc2027.zip", 25, "Wet kiescollege niet-ingezetenen"),
+        ("ER", "Eilandsraad Bonaire", "er2027.zip", 9, "eilandgedeputeerde")):
     b.post("/beheer", {"actie": "orgaan", "csb_id": "2", "naam": _naam, "soort": _soort})
     _o = re.search(rf'/orgaan/(\d+)">{_naam}<', b.get("/")).group(1)
     h = b.upload(f"/orgaan/{_o}/inlezen", {}, [(_zipnaam, open(os.path.join(TD, _zipnaam), "rb").read())])

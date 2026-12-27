@@ -41,8 +41,10 @@ REDENEN_VACATURE = {
                     "(artikel 13, tweede lid, van de Provinciewet)",
     "minister": "is benoemd tot minister of staatssecretaris; dat ambt is onverenigbaar met het lidmaatschap van de "
                 "Tweede Kamer (artikel 57, tweede lid, van de Grondwet)",
+    "eilandgedeputeerde": "is benoemd tot eilandgedeputeerde en wordt geacht ontslag te nemen als lid van de eilandsraad "
+                          "(artikel 14, tweede lid, van de Wet openbare lichamen Bonaire, Sint Eustatius en Saba)",
 }
-REDENEN_BESTUURDER = ("wethouder", "gedeputeerde", "minister")
+REDENEN_BESTUURDER = ("wethouder", "gedeputeerde", "minister", "eilandgedeputeerde")
 
 # Functies die onverenigbaar zijn met het raadslidmaatschap (artikel 13, eerste lid, Gemeentewet). Dit is geen grond
 # om iemand bij de opvolging over te slaan (W 2 noemt het niet): de kandidaat wordt benoemd en moet de functie
@@ -55,6 +57,7 @@ ONVERENIGBAAR = {
     "gedeputeerde": "gedeputeerde",
     "rekenkamer": "lid van de rekenkamer",
     "minister": "minister of staatssecretaris",
+    "eilandgedeputeerde": "eilandgedeputeerde",
     "anders": "andere onverenigbare functie",
 }
 
@@ -161,9 +164,9 @@ def lees_bestanden(bestanden: list[tuple[str, bytes]]):
     return inv, meldingen, gelezen
 
 
-ONDERSTEUND = ("GR", "PS", "AB", "TK", "EK", "EP", "KC")
+ONDERSTEUND = ("GR", "PS", "AB", "TK", "EK", "EP", "KC", "ER")
 # Eén kieskring: meer kandidatenlijsten per lijstnummer kan dan niet.
-EEN_KIESKRING = ("GR", "AB", "EP", "KC")
+EEN_KIESKRING = ("GR", "AB", "EP", "KC", "ER")
 
 
 def controleer_invoer(inv: Invoer) -> list:
@@ -178,12 +181,12 @@ def controleer_invoer(inv: Invoer) -> list:
     if inv.def110a and cat not in ONDERSTEUND:
         m.append(("fout", f"Deze versie ondersteunt de gemeenteraad (GR), provinciale staten (PS), het algemeen bestuur van "
                           f"een waterschap (AB), de Tweede Kamer (TK), de Eerste Kamer (EK), het Europees Parlement (EP) en "
-                          f"een kiescollege (KC). Dit is {cat}."))
+                          f"een kiescollege (KC) en een eilandsraad (ER). Dit is {cat}."))
     if inv.k230:
         kks = {l.kieskring for l in inv.k230.lijsten}
         if len(kks) > 1 and cat in EEN_KIESKRING:
             m.append(("fout", "De kandidatenlijsten hebben meer dan één kieskring, maar bij deze verkiezing (gemeenteraad, "
-                              "algemeen bestuur, Europees Parlement of kiescollege) is er één."))
+                              "algemeen bestuur, Europees Parlement, kiescollege of eilandsraad) is er één."))
         if len(kks) > 1:
             eenheden, mm = lijstenmod.samenvoegen(inv.k230)
             m.extend(mm)
@@ -1376,6 +1379,7 @@ AMBTENAAR = {
     "EK": "ambtenaar met een functie die onverenigbaar is met het lidmaatschap van de Eerste Kamer",
     "EP": "ambtenaar met een functie die onverenigbaar is met het lidmaatschap van het Europees Parlement",
     "KC": "ambtenaar met een functie die onverenigbaar is met het lidmaatschap van het kiescollege",
+    "ER": "ambtenaar in dienst van het openbaar lichaam of werkzaam ten behoeve van het openbaar lichaam",
 }
 
 
@@ -1438,6 +1442,17 @@ ORGAANWET = {
            "onverenigbaar_bron": "artikel 2, eerste lid, van de Wet incompatibiliteiten Staten-Generaal en Europees Parlement",
            "tijdelijk_tot": None, "na_uitslag": None,
            "ontslag": "Ontslag als minister of staatssecretaris gaat bij koninklijk besluit (artikel 43 en 48 Grondwet)."},
+    "ER": {"wet": "Wet openbare lichamen Bonaire, Sint Eustatius en Saba", "bestuurder": "eilandgedeputeerde",
+           "bestuurders": "eilandgedeputeerden", "orgaan": "de eilandsraad", "lid": "lid van de eilandsraad",
+           "college": "het nieuwe bestuurscollege", "aftreden": "artikel 54 van de Wet openbare lichamen Bonaire, Sint Eustatius en Saba",
+           "onverenigbaar_art": "artikel 14, eerste lid, Wet openbare lichamen Bonaire, Sint Eustatius en Saba",
+           "onverenigbaar_bron": "artikel 14, eerste lid, van de Wet openbare lichamen Bonaire, Sint Eustatius en Saba",
+           "tijdelijk_tot": ("tot de eilandgedeputeerden aftreden (artikel 14, tweede lid, onder a, van de Wet openbare lichamen "
+                             "Bonaire, Sint Eustatius en Saba)"),
+           "na_uitslag": ("Na de verkiezing mag een lid van de eilandsraad tijdelijk ook eilandgedeputeerde zijn: tot de "
+                          "eilandgedeputeerden aftreden (artikel 14, tweede lid, onder a, Wet openbare lichamen Bonaire, "
+                          "Sint Eustatius en Saba)."),
+           "ontslag": "Een eilandgedeputeerde kan ontslag nemen (Wet openbare lichamen Bonaire, Sint Eustatius en Saba)."},
     # Het kiescollege kiest alleen de leden van de Eerste Kamer; er is geen bestuurder die moet aftreden.
     "KC": {"wet": "Kieswet", "bestuurder": None, "bestuurders": None, "orgaan": "het kiescollege",
            "lid": "lid van het kiescollege", "college": None, "aftreden": "de Kieswet",

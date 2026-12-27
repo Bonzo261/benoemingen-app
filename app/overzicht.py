@@ -189,7 +189,8 @@ def andere_organen(con, k, gebruiker) -> list[dict]:
 
 KORT_VERTREK = {"ontslag": "ontslag", "overlijden": "overleden", "einde_lidmaatschap": "einde lidmaatschap (X 1)",
                 "wethouder": "ontslag: benoemd tot wethouder", "gedeputeerde": "ontslag: benoemd tot gedeputeerde",
-                "minister": "ontslag: benoemd tot minister of staatssecretaris"}
+                "minister": "ontslag: benoemd tot minister of staatssecretaris",
+                "eilandgedeputeerde": "ontslag: benoemd tot eilandgedeputeerde"}
 
 
 def geschiedenis(con, pid: int) -> dict[int, list[dict]]:
