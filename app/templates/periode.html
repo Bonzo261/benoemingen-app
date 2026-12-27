@@ -39,6 +39,21 @@
 </div>
 {% endif %}
 
+{% set zetels_lijsten = lijsten|map(attribute='zetels')|map('default', 0, true)|sum %}
+{% if zetels_lijsten and zetels_lijsten != p.zetels %}
+<div class="melding let_op">
+  <p>De lijsten hebben samen <b>{{ zetels_lijsten }}</b> zetels (uit de 520); de periode rekent met <b>{{ p.zetels }}</b> (uit de 110a).
+    Kiesdeler en voorkeurdrempel gaan over het aantal te verdelen zetels. Noemt de 110a ook zetels die niet gekozen worden, zoals
+    geborgde zetels bij een waterschap, dan kan het centraal stembureau het aantal hier aanpassen. De EML-bestanden zelf veranderen niet.</p>
+  {% if is_beheerder and p.status == 'actief' %}
+  <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="zetels">
+    <label>Te verdelen zetels <input type="number" name="zetels" min="1" value="{{ zetels_lijsten }}" class="smal" required></label>
+    <label>Toelichting <input type="text" name="toelichting" required placeholder="bijv. de 110a telt de 4 geborgde zetels mee"></label>
+    <button type="submit">Aanpassen</button></form>
+  <p class="hint">Daarna worden kiesdeler, voorkeurdrempel en rangschikking opnieuw berekend. Dit komt in het logboek. Zijn er al benoemingen of vacatures, controleer dan de volgorde voor opvolging.</p>
+  {% endif %}
+</div>
+{% endif %}
 {% if van_rechtswege %}<div class="melding info">{% for m in van_rechtswege %}{{ m }} {% endfor %}</div>{% endif %}
 {% if vervangingen %}
 <h2>Tijdelijke vervangingen</h2>
