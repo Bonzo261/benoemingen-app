@@ -303,7 +303,16 @@ def importeer(con, orgaan_id: int, inv: Invoer, gelezen, gebruiker_id: int, hand
         else:
             raise RegisterFout("Er is geen 520. Vul het aantal zetels per lijst in (uit het proces-verbaal P 22).")
         if sum(zetels_per_lijst.values()) != zetels:
-            meldingen.append(("let_op", f"Samen {sum(zetels_per_lijst.values())} zetels toegewezen; de 110a noemt {zetels}."))
+            totaal_zetels = sum(zetels_per_lijst.values())
+            if inv.u520 is not None and totaal_zetels:
+                # Bijv. AB2023 Rijn en IJssel: de 110a noemt 30 (alle leden, ook de geborgde zetels), de 520 verdeelt er 26.
+                # Kiesdeler en voorkeurdrempel gaan over de verdeelde zetels (P 5, P 15).
+                con.execute("UPDATE periode SET zetels=? WHERE id=?", (totaal_zetels, pid))
+                meldingen.append(("let_op", f"De 520 verdeelt {totaal_zetels} zetels; de 110a noemt {zetels}. De app rekent met "
+                                            f"{totaal_zetels} (kiesdeler en voorkeurdrempel). Noemt de 110a ook zetels die niet "
+                                            "gekozen worden, zoals geborgde zetels bij een waterschap, dan klopt dat."))
+            else:
+                meldingen.append(("let_op", f"Samen {totaal_zetels} zetels toegewezen; de 110a noemt {zetels}."))
         for nr, z in zetels_per_lijst.items():
             con.execute("UPDATE lijst SET zetels=? WHERE periode_id=? AND nr=? AND groep=0", (z, pid, nr))
         meldingen += bereken_rangschikking(con, pid, inv.u520)
