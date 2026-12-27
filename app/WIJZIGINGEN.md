@@ -1,6 +1,7 @@
 # Wijzigingen
 
-## 1.22.0 – nog niet uitgebracht
+<<<<<<< HEAD
+## 1.22.0 – 27-12-2026
 - **Getoetst aan echte uitslagen.** De berekening van zetels, gekozenen en rangschikking is vergeleken met het proces-verbaal van het centraal stembureau van drie verkiezingen:
   - **Tweede Kamer 2025** (EML-bestanden van de Kiesraad, deel 1, tegen het P 22-1): 150 zetels, 43 lijsten in 20 kieskringen; de rangschikking van alle 471 combinaties van lijst en kieskring en de kieskring van toewijzing van de 3 gekozenen in lijstengroep 13 (ChristenUnie) komen overeen. Inlezen via de app duurt ongeveer 15 seconden.
   - **Provinciale staten Noord-Brabant 2023** (EML-bestanden uit OSV2020 tegen het P 22): 55 zetels met zes lijstengroepen; alle 40 rangschikkingen per lijst en kieskring, de 15 gekozenen per lijst en de 16 kieskringen van toewijzing komen overeen (sinds 1.19.0).
@@ -11,7 +12,10 @@
 - **Schermen:** links zijn blauw in plaats van rood (rood blijft voor het merk en de hoofdknoppen); het menu toont waar u bent; de periodepagina heeft een inhoudsbalk en klapt bij meer dan 8 lijsten geen lijst open; op een telefoon schuiven brede tabellen binnen hun kader en past het beheerscherm in het scherm.
 - Een pagina van een benoeming vernieuwen (GET) geeft geen foutmelding meer, maar gaat terug naar de kandidaat.
 
-## 1.21.0 – nog niet uitgebracht
+## 1.21.0 – 27-12-2026
+=======
+## 1.21.0 – 27-12-2026
+>>>>>>> waterschap
 - **Algemeen bestuur van een waterschap.** Een uitslag van het algemeen bestuur (AB) wordt ingelezen, zoals Abacus en OSV die maken: één kieskring onder het waterschap. De geborgde zetels worden niet gekozen en staan niet in de EML; de app beheert alleen de gekozen zetels. Getest met een fictieve set (`testdata/ab2027.zip`).
 - Teksten bij het algemeen bestuur: onverenigbare functies volgens artikel 31, tweede lid, Waterschapswet; mededeling van een benoeming (W 7) in het waterschapsblad. Er is geen reden "benoemd tot bestuurder": een lid van het dagelijks bestuur blijft lid van het algemeen bestuur.
 - "Ambtenaar" heet per soort orgaan ambtenaar van de gemeente, de provincie of het waterschap.
