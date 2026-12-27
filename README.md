@@ -19,6 +19,7 @@ De app is een hulpmiddel. Het CSB blijft verantwoordelijk: controleer elke benoe
 - **Registreren** of de benoeming is aangenomen, niet aangenomen, toegelaten of niet toegelaten.
 - **Vacatures** door niet aannemen, niet toelaten, ontslag, overlijden of einde lidmaatschap.
 - **Opvolger zoeken** (W 1). De app toont welke kandidaten buiten beschouwing blijven en waarom (W 2).
+- **Tussentijdse benoeming in stappen:** lid kiezen, vast of tijdelijk (X 10), opvolger of vervanger (met verklaring W 2 als die niet aanneemt), en daarna besluit, kennisgeving en geloofsbrief in één keer.
 - **Termijnen:** 10 dagen, of 28 dagen als de plaats na de eerste vergadering openvalt. Het CSB moet binnen 14 dagen benoemen.
 - **Documenten** in Word, en als PDF als LibreOffice aanwezig is:
   - kennisgeving aan de benoemde, met antwoordformulier;

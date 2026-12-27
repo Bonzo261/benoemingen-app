@@ -37,6 +37,13 @@
       <label>Datum <input type="date" name="eerste_vergadering" value="{{ p.eerste_vergadering }}"></label><button type="submit">Opslaan</button></form>
   </div>
 </div>
+{% if heeft_uitslag and p.status == 'actief' %}
+<div class="paneel regel tussentijds">
+  <div><h3>Tussentijdse benoeming</h3>
+    <p>Valt de plaats van een zittend lid open, vast of tijdelijk? De app leidt u langs het lid, de soort benoeming, de opvolger en de brieven.</p></div>
+  <a class="knop primair" href="{{ P }}/periode/{{ p.id }}/tussentijds">Tussentijdse benoeming starten</a>
+</div>
+{% endif %}
 {% endif %}
 
 {% set zetels_lijsten = lijsten|map(attribute='zetels')|map('default', 0, true)|sum %}

@@ -182,3 +182,12 @@ tr.opvallend td{background:color-mix(in srgb, var(--accent) 9%, transparent)}
 .voorbeeldblad .vb-tabel th{background:#ededed}
 .voorbeeldblad .vb-ondertekening{width:auto;margin-top:14px}
 .voorbeeldblad .vb-ondertekening td{border:0;padding:2px 18px 6px 0}
+fieldset.keuze[hidden]{display:none}
+.stappen{list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;padding:0;margin:0 0 16px;font-size:14px;color:var(--muted)}
+.stappen li{display:flex;align-items:center;gap:6px}
+.stappen li span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);font-size:12px}
+.stappen li.nu{color:var(--ink);font-weight:600}
+.stappen li.nu span{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.stappen li.klaar span{background:var(--line)}
+.paneel.tussentijds{justify-content:space-between;align-items:center;margin-top:18px}.paneel.tussentijds p{margin:0}
+fieldset.keuze label select{margin-left:0}

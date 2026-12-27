@@ -1,0 +1,6 @@
+{# stap: 1 = lid kiezen, 2 = vast of tijdelijk, 3 = opvolger, 4 = brieven #}
+<ol class="stappen" aria-label="Tussentijdse benoeming">
+{% for n, t in [(1, 'Lid kiezen'), (2, 'Vast of tijdelijk'), (3, 'Opvolger benoemen'), (4, 'Brieven')] %}
+  <li class="{{ 'klaar' if n < stap else ('nu' if n == stap else '') }}"{% if n == stap %} aria-current="step"{% endif %}><span>{{ n }}</span> {{ t }}</li>
+{% endfor %}
+</ol>
