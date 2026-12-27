@@ -68,3 +68,23 @@ def test_zelfde_persoon_bij_ander_orgaan(con):  # noqa: F811
     organen = con.execute("SELECT o.*, c.korte_naam AS csb_naam FROM orgaan o JOIN csb c ON c.id=o.csb_id WHERE o.id=1").fetchall()
     m = meldingen.meldingen(con, {"is_appbeheerder": 1, "id": 1}, organen)
     assert any(x["soort"] == "elders" and "provinciale staten van Fictief" in x["tekst"] for x in m)
+
+
+def test_geschiedenis_en_restzetels(con):  # noqa: F811
+    pid, _ = importeer(con)
+    register.benoem_na_uitslag(con, pid, "2026-03-23", 1)
+    _alles_toelaten(con, "2026-03-30")
+    kid = k(con, 1, 1)["id"]
+    vb = register.registreer_vertrek(con, kid, "wethouder", "2026-05-01", 1, "aanstelling als wethouder")
+    register.benoem_opvolger(con, vb, "2026-05-02", 1)
+    g = overzicht.geschiedenis(con, pid)
+    teksten = [e["tekst"] for e in g[kid]]
+    assert teksten == ["benoemd na de uitslag", "toegelaten", "ontslag: benoemd tot wethouder"]
+    assert g[kid][-1]["toelichting"] == "aanstelling als wethouder"
+    assert any(e["tekst"] == "benoemd in opengevallen plaats" for v in g.values() for e in v)
+    r = overzicht.restzetels(con, pid)
+    p = con.execute("SELECT zetels FROM periode WHERE id=?", (pid,)).fetchone()["zetels"]
+    lijsten = con.execute("SELECT * FROM lijst WHERE periode_id=?", (pid,)).fetchall()
+    tot = sum(l["stemmen"] for l in lijsten)
+    vol = sum(l["stemmen"] * p // tot for l in lijsten)
+    assert sum(r.values()) == p - vol and all(v >= 0 for v in r.values())
