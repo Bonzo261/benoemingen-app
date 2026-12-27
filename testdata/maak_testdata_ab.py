@@ -65,8 +65,9 @@ def main():
     gr.kop = kop
     gr.VERK, gr.ZETELS, gr.LIJSTEN = VERK, ZETELS, LIJSTEN
     P = gr.personen()
-    for lst in P.values():  # woonplaatsen binnen het waterschap
+    for lst in P.values():  # woonplaatsen binnen het waterschap; andere geboortejaren dan in Juinen (geen "zelfde persoon")
         for i, p in enumerate(lst):
+            p["dob"] = str(int(p["dob"][:4]) + 1) + p["dob"][4:]
             plaats = ("Juinen", "Oosterwijk", "Venhuizen", "Lagedijk")[(p["pos"] + i) % 4]
             p["woon"] = plaats
             if p["adres"]:
