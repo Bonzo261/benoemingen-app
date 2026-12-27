@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.24.0 – 27-12-2026
+- **Geschiedenis per kandidaat** bij *Lijsten en rangschikking*: onder de status staat op datum wat er met de kandidaat is gebeurd: benoemd (na de uitslag, in een opengevallen plaats of als tijdelijk vervanger), aangenomen of niet, toegelaten, ontslag (ook *benoemd tot wethouder* en dergelijke, met de toelichting), tijdelijk ontslag en verklaringen W 2.
+- **Volle zetels en restzetels:** een tabel met per lijst de stemmen, volle zetels, restzetels en het totaal, en hetzelfde in de kop van elke lijst. Volle zetels zijn het stemcijfer gedeeld door de kiesdeler, naar beneden afgerond (P 6). Voor lijsten in een lijstengroep staat er *via de lijstengroep*. Getoetst met Hilversum 2026: 29 volle zetels en 10 restzetels, zoals in het P 22-2.
+
 ## 1.23.0 – 27-12-2026
 - **Tussentijdse benoeming in stappen.** Op de periodepagina staat de knop *Tussentijdse benoeming starten*. De app leidt u langs vier stappen: (1) het zittende lid van wie de plaats openvalt, (2) vast (ontslag, overlijden, wethouder enz.) of tijdelijk (tijdelijk ontslag wegens zwangerschap, bevalling of ziekte, artikel X 10), met de data die daarbij horen, (3) de opvolger of vervanger die volgens de rangschikking in aanmerking komt, en (4) de brieven. De termijnen volgen uit de keuze vast of tijdelijk (V 2, X 12). U start ook per lijst (*Tussentijdse benoeming op deze lijst* bij Lijsten en rangschikking; dan staan alleen de leden van die lijst in de keuze) of per lid (*plaats valt open* naast de status, of vanaf de pagina van het lid; dan is het lid al gekozen).
 - **Verklaring W 2 bij de opvolger.** Weet u al dat de voorgestelde kandidaat niet aanneemt, dan maakt u op de vacaturepagina het formulier W 2 voor deze plaats en legt u de ondertekende verklaring vast (voor deze plaats of voor alle plaatsen). De app toont meteen de volgende kandidaat; u hoeft de eerste niet eerst te benoemen.
