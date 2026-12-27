@@ -1,6 +1,6 @@
 # Wijzigingen
 
-## 1.24.0 – (nog niet uitgebracht)
+## 1.24.0 – 27-12-2026
 - **Geschiedenis per kandidaat** bij *Lijsten en rangschikking*: onder de status staat op datum wat er met de kandidaat is gebeurd: benoemd (na de uitslag, in een opengevallen plaats of als tijdelijk vervanger), aangenomen of niet, toegelaten, ontslag (ook *benoemd tot wethouder* en dergelijke, met de toelichting), tijdelijk ontslag en verklaringen W 2.
 - **Volle zetels en restzetels:** een tabel met per lijst de stemmen, volle zetels, restzetels en het totaal, en hetzelfde in de kop van elke lijst. Volle zetels zijn het stemcijfer gedeeld door de kiesdeler, naar beneden afgerond (P 6). Voor lijsten in een lijstengroep staat er *via de lijstengroep*. Getoetst met Hilversum 2026: 29 volle zetels en 10 restzetels, zoals in het P 22-2.
 
