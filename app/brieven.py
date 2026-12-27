@@ -85,16 +85,16 @@ def bekendmaking_zin(categorie: str, orgaan: str) -> str:
 
 def _onverenigbaar_zin(k, b, voor: str, categorie: str = "GR") -> str:
     """Alinea in de kennisgeving als de benoemde een met het lidmaatschap onverenigbare functie heeft (leeg = vervalt)."""
-    f = register.onverenigbaar(k)
+    f = register.onverenigbaar(k, categorie)
     if not f:
         return ""
     w = register.orgaanwet(categorie)
-    if b["soort"] == "uitslag" and k["onverenigbaar"] == w["bestuurder"]:
+    if b["soort"] == "uitslag" and register.is_bestuurder(k, w):
         if voor == "benoemde":
             return f"U bent {f}. Na de verkiezing mag u tijdelijk {w['lid']} en {f} zijn, {w['tijdelijk_tot']}."
         return f"De benoemde is {f}. Hij of zij mag tijdelijk {w['lid']} en {f} zijn, {w['tijdelijk_tot']}."
     extra = (" " + w["ontslag"].replace("Een " + w["bestuurder"], "Als " + w["bestuurder"] + " kunt u").replace(" kan ", " ")
-             if k["onverenigbaar"] == w["bestuurder"] else "")
+             if register.is_bestuurder(k, w) else "")
     if voor == "benoemde":
         return (f"Volgens onze gegevens bent u {f}. Die functie is onverenigbaar met het lidmaatschap van {{orgaan}} "
                 f"({w['onverenigbaar_bron']}). Neemt u de benoeming aan, dan moet u de functie neerleggen "
@@ -202,7 +202,7 @@ def context(con, benoeming_id: int) -> dict:
         "tijdelijk_zin_orgaan": (f"Het gaat om een tijdelijke vervanging van {_naam(vervangen)}. Het lidmaatschap van de "
                                  f"benoemde eindigt van rechtswege met ingang van {einde} (artikel X 12, tweede lid, van de "
                                  "Kieswet).") if tijdelijk else "",
-        "onverenigbare_functie": register.onverenigbaar(k),
+        "onverenigbare_functie": register.onverenigbaar(k, p["categorie"]),
         "onverenigbaar_zin": _onverenigbaar_zin(k, b, "benoemde", p["categorie"]).replace("{orgaan}", o["naam"]),
         "onverenigbaar_zin_orgaan": _onverenigbaar_zin(k, b, "orgaan", p["categorie"]),
         "vertrokken_naam": _naam(weg) if weg else "", "vertrokken_woonplaats": weg["woonplaats_kandidatenlijst"] if weg else "",

@@ -25,8 +25,8 @@ def drempel(kd: Fraction, percentage: int) -> Fraction:
 
 
 def standaard_drempelpercentage(categorie: str, zetels: int) -> int:
-    """Voorkeurdrempel als de 110a er geen heeft: 25%, of 50% bij een GR met minder dan 19 zetels."""
-    if categorie == "GR" and zetels < 19:
+    """Voorkeurdrempel als de 110a er geen heeft: 25%, of 50% bij minder dan 19 zetels (P 15; zo rekent Abacus ook)."""
+    if zetels < 19:
         return 50
     return 25
 

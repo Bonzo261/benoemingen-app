@@ -1,5 +1,12 @@
 # Wijzigingen
 
+## 1.21.0 – 27-12-2026
+- **Algemeen bestuur van een waterschap.** Een uitslag van het algemeen bestuur (AB) wordt ingelezen, zoals Abacus en OSV die maken: één kieskring onder het waterschap. De geborgde zetels worden niet gekozen en staan niet in de EML; de app beheert alleen de gekozen zetels. Getest met een fictieve set (`testdata/ab2027.zip`).
+- Teksten bij het algemeen bestuur: onverenigbare functies volgens artikel 31, tweede lid, Waterschapswet; mededeling van een benoeming (W 7) in het waterschapsblad. Er is geen reden "benoemd tot bestuurder": een lid van het dagelijks bestuur blijft lid van het algemeen bestuur.
+- "Ambtenaar" heet per soort orgaan ambtenaar van de gemeente, de provincie of het waterschap.
+- De hulptekst bij een vertrek noemt bij de Tweede Kamer de Grondwet in plaats van artikel 13 Gemeentewet.
+- Ontbreekt de voorkeurdrempel in de 110a, dan geldt bij minder dan 19 zetels 50%, voor elk soort orgaan (P 15; zo rekent Abacus ook).
+
 ## 1.20.0 – 24-12-2026
 - **Tweede Kamer.** Een uitslag van de Tweede Kamer (TK) wordt ingelezen: 150 zetels, twintig kieskringen, stellen gelijkluidende lijsten en lijstengroepen, met dezelfde berekening als bij provinciale staten (P 12 – P 19). Getest met een fictieve set (`testdata/tk2027.zip`).
 - Vacature door benoeming tot **minister of staatssecretaris** (artikel 57, tweede lid, Grondwet). Bij een benoeming na de verkiezing noemt de kennisgeving de uitzondering voor een bewindspersoon die zijn ambt ter beschikking heeft gesteld (artikel 57, derde lid, Grondwet).
