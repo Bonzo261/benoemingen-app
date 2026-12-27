@@ -102,8 +102,10 @@ def _vacature_stap(con, v, gebruikt, gebeurtenissen):
     return _benoeming_in(con, v)
 
 
-def _volg(con, b, gebruikt: set, gebeurtenissen: list, diepte=0):
-    """Volgt een (vaste) zetel vanaf benoeming b. Geeft de huidige bezetter (kandidaat) of None."""
+def _volg(con, b, gebruikt: set, gebeurtenissen: list, diepte=0, stand: dict | None = None):
+    """Volgt een (vaste) zetel vanaf benoeming b. Geeft het lid (kandidaat) of None.
+    Is dat lid nu tijdelijk ontslagen (X 10) en is de vervanger toegelaten, dan komt die in stand["vervanger"]."""
+    stand = {} if stand is None else stand
     while b is not None and diepte < 200:
         diepte += 1
         k = _kand(con, b["kandidaat_id"])
@@ -129,10 +131,12 @@ def _volg(con, b, gebruikt: set, gebeurtenissen: list, diepte=0):
                 vertrek = v
                 break
         tot = vertrek["datum"] if vertrek else "9999-12-31"
+        stand.pop("vervanger", None)
         for t in con.execute("SELECT * FROM tijdelijk_ontslag WHERE kandidaat_id=? AND ingangsdatum>=? AND ingangsdatum<=? "
                              "ORDER BY ingangsdatum", (k["id"], b["datum"], tot)).fetchall():
             gebeurtenissen.append({"datum": t["ingangsdatum"], "soort": "tijdelijk",
-                                   "tekst": f"Tijdelijk ontslag van {_naam(k)} ({t['reden']}) tot {_dag(t['einddatum'])}"
+                                   "tekst": f"Tijdelijk ontslag van {_naam(k)} "
+                                            f"({register.REDENEN_TIJDELIJK.get(t['reden'], (t['reden'],))[0]}) tot {_dag(t['einddatum'])}"
                                             + (" (afgelopen)." if t["status"] == "afgelopen" else "."), "link": f"/kandidaat/{k['id']}"})
             for vv in con.execute("SELECT * FROM vacature WHERE tijdelijk_id=? ORDER BY id", (t["id"],)).fetchall():
                 gebruikt.add(vv["id"])
@@ -143,6 +147,8 @@ def _volg(con, b, gebruikt: set, gebeurtenissen: list, diepte=0):
                                            "tekst": f"Vervanger: {_naam(kv)} (lijst {kv['lijst_nr']}, nr. {kv['positie']}): "
                                                     f"{BENOEMING_STATUS.get(bv['status'], bv['status'])}.",
                                            "link": f"/kandidaat/{kv['id']}"})
+                    if t["status"] != "afgelopen" and bv["status"] == "toegelaten":
+                        stand["vervanger"] = {"kandidaat": kv, "lid": k, "tot": t["einddatum"]}
         if vertrek is None:
             return k
         b = _vacature_stap(con, vertrek, gebruikt, gebeurtenissen)
@@ -156,8 +162,10 @@ def tijdlijnen(con, pid: int) -> list[dict]:
                          "AND b.soort='uitslag' ORDER BY (SELECT nr FROM lijst WHERE id=k.lijst_id), k.rang", (pid,)).fetchall():
         start = _kand(con, b["kandidaat_id"])
         gebeurtenissen: list = []
-        nu = _volg(con, b, gebruikt, gebeurtenissen)
-        zetels.append({"lijst_nr": start["lijst_nr"], "nu": nu, "gebeurtenissen": gebeurtenissen,
+        stand: dict = {}
+        nu = _volg(con, b, gebruikt, gebeurtenissen, stand=stand)
+        zetels.append({"lijst_nr": start["lijst_nr"], "nu": nu, "vervanger": stand.get("vervanger") if nu else None,
+                       "gebeurtenissen": gebeurtenissen,
                        "wisselingen": sum(1 for g in gebeurtenissen if g["soort"] == "benoeming") - 1})
     for i, z in enumerate(zetels, 1):
         z["nr"] = i
