@@ -200,6 +200,12 @@ _kab = re.search(r'href="/kandidaat/(\d+)"', h).group(1)
 _h = b.get(f"/kandidaat/{_kab}")
 check("Waterschapswet" in _h and "Benoemd tot wethouder" not in _h, "AB: kandidaatpagina noemt de Waterschapswet, geen wethouder")
 
+# naam corrigeren (bijv. voorletters volgens de BRP)
+_h = b.post(f"/kandidaat/{_kab}", {"actie": "naam", "voorletters": "F.d.C.", "voornaam": "Fleur", "tussenvoegsel": "",
+                                   "achternaam": "Testnaam", "bron": "uittreksel BRP"})
+check("De naam is gecorrigeerd" in (melding(_h) or ("", ""))[1] and "In de kandidatenlijst:" in _h and "F.d.C. Testnaam" in _h,
+      "naam gecorrigeerd, oude naam blijft zichtbaar")
+
 # Tweede Kamer: 150 zetels, 20 kieskringen (fictieve zip)
 b.post("/beheer", {"actie": "orgaan", "csb_id": "2", "naam": "Tweede Kamer der Staten-Generaal", "soort": "TK"})
 _otk = re.search(r'/orgaan/(\d+)">Tweede Kamer der Staten-Generaal', b.get("/")).group(1)
