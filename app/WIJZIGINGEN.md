@@ -1,6 +1,6 @@
 # Wijzigingen
 
-## 1.25.0 – (nog niet uitgebracht)
+## 1.25.0 – 27-12-2026
 - **Europees Parlement (EP), Eerste Kamer (EK) en kiescollege (KC).** De app leest de EML-bestanden van deze verkiezingen en doet daarmee alles wat al kon: rangschikking, benoemingen, tussentijdse benoemingen, brieven.
   - **Europees Parlement:** één kieskring; voorkeurdrempel 10% van de kiesdeler (artikel Y 23a). Onverenigbaar: minister of staatssecretaris (artikel 2, eerste lid, Wet incompatibiliteiten Staten-Generaal en Europees Parlement). Tijdelijk ontslag kan; de voorzitter van de Tweede Kamer beslist (artikel Y 30a).
   - **Eerste Kamer:** de kandidatenlijsten gelden per provincie en per kiescollege (Bonaire, Sint Eustatius, Saba, Buitenland). De app leest de 110a zoals e-KS die maakt (RegionCategory PROVINCIE) en ziet de 16 provincies als kieskringen; lijstengroepen werken zoals bij PS en TK. De stemmen zijn stemwaarden. De voorkeurdrempel is de hele kiesdeler, en het aantal stemmen moet **groter dan of gelijk aan** de kiesdeler zijn (artikel U 15, derde lid), niet groter dan zoals bij andere verkiezingen. Dat geldt ook voor de opvolging in een lijstengroep (W 1, derde lid). Onverenigbaar: minister of staatssecretaris (artikel 57 Grondwet).
@@ -12,6 +12,10 @@
     - **Eerste Kamer 2023** (EML-bestanden van de Kiesraad, met de stemwaarden van 2023): 75 zetels, 16 lijsten; kiesdeler 2.386,27 (178.970 gewogen stemmen gedeeld door 75), gekozenen gelijk aan de 520. Bij twee lijsten (GROENLINKS, PVV) staan de met voorkeurstemmen gekozenen in de 520 in de volgorde van de *ongewogen* stemmen; de app noemt dat en volgt de 520. Wie gekozen is, verandert er niet door.
     - **Kiescolleges 2023** (CSV van de Kiesraad, met de rekenregels van de app): niet-ingezetenen (25 zetels), Bonaire (9), Sint Eustatius (5) en Saba (5): zetels per lijst en gekozenen gelijk. In de CSV ontbreken bij JA21 (niet-ingezetenen) het aantal zetels en de gekozenen, en staan bij D66 de stemmen in het veld *gekozen*.
 - Telling per provincie bij de Eerste Kamer: een eenheid in de 510 heet dan mogelijk `PSB<nummer>` of "Provincie …"; de app herkent dat.
+
+## 1.24.0 – 27-12-2026
+- **Geschiedenis per kandidaat** bij *Lijsten en rangschikking*: onder de status staat op datum wat er met de kandidaat is gebeurd: benoemd (na de uitslag, in een opengevallen plaats of als tijdelijk vervanger), aangenomen of niet, toegelaten, ontslag (ook *benoemd tot wethouder* en dergelijke, met de toelichting), tijdelijk ontslag en verklaringen W 2.
+- **Volle zetels en restzetels:** een tabel met per lijst de stemmen, volle zetels, restzetels en het totaal, en hetzelfde in de kop van elke lijst. Volle zetels zijn het stemcijfer gedeeld door de kiesdeler, naar beneden afgerond (P 6). Voor lijsten in een lijstengroep staat er *via de lijstengroep*. Getoetst met Hilversum 2026: 29 volle zetels en 10 restzetels, zoals in het P 22-2.
 
 ## 1.23.0 – 27-12-2026
 - **Tussentijdse benoeming in stappen.** Op de periodepagina staat de knop *Tussentijdse benoeming starten*. De app leidt u langs vier stappen: (1) het zittende lid van wie de plaats openvalt, (2) vast (ontslag, overlijden, wethouder enz.) of tijdelijk (tijdelijk ontslag wegens zwangerschap, bevalling of ziekte, artikel X 10), met de data die daarbij horen, (3) de opvolger of vervanger die volgens de rangschikking in aanmerking komt, en (4) de brieven. De termijnen volgen uit de keuze vast of tijdelijk (V 2, X 12). U start ook per lijst (*Tussentijdse benoeming op deze lijst* bij Lijsten en rangschikking; dan staan alleen de leden van die lijst in de keuze) of per lid (*plaats valt open* naast de status, of vanaf de pagina van het lid; dan is het lid al gekozen).

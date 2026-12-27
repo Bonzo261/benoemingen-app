@@ -183,3 +183,55 @@ def andere_organen(con, k, gebruiker) -> list[dict]:
         uit.append({"orgaan": r["orgaan"], "verkiezing": r["verkiezing_id"], "status": r["status"],
                     "kandidaat_id": r["id"] if r["orgaan_id"] in zichtbaar else None})
     return uit
+
+
+# ------------------------------------------------------------------ geschiedenis per kandidaat (periodepagina)
+
+KORT_VERTREK = {"ontslag": "ontslag", "overlijden": "overleden", "einde_lidmaatschap": "einde lidmaatschap (X 1)",
+                "wethouder": "ontslag: benoemd tot wethouder", "gedeputeerde": "ontslag: benoemd tot gedeputeerde",
+                "minister": "ontslag: benoemd tot minister of staatssecretaris"}
+
+
+def geschiedenis(con, pid: int) -> dict[int, list[dict]]:
+    """Per kandidaat de gebeurtenissen in deze periode, op datum: benoemingen en hun afloop, vertrek, tijdelijk ontslag
+    en verklaringen W 2. Alleen kandidaten met minstens één gebeurtenis staan erin."""
+    uit: dict[int, list[dict]] = {}
+
+    def voeg(kid, datum, tekst, toelichting=""):
+        uit.setdefault(kid, []).append({"datum": datum or "", "tekst": tekst, "toelichting": toelichting})
+
+    for b in con.execute("SELECT b.*, v.soort AS vsoort FROM benoeming b LEFT JOIN vacature v ON v.id=b.vacature_id "
+                         "WHERE b.periode_id=? ORDER BY b.id", (pid,)):
+        wat = ("benoemd na de uitslag" if b["soort"] == "uitslag" else
+               "benoemd als tijdelijk vervanger" if b["vsoort"] == "tijdelijk" else "benoemd in opengevallen plaats")
+        voeg(b["kandidaat_id"], b["datum"], wat)
+        if b["status"] != "open":
+            voeg(b["kandidaat_id"], b["status_datum"], BENOEMING_STATUS.get(b["status"], b["status"]).split(",")[0])
+    for v in con.execute("SELECT * FROM vacature WHERE periode_id=? AND soort='vast' ORDER BY id", (pid,)):
+        if v["reden"] in KORT_VERTREK:
+            voeg(v["kandidaat_id"], v["datum"], KORT_VERTREK[v["reden"]], v["toelichting"])
+    for t in con.execute("SELECT * FROM tijdelijk_ontslag WHERE periode_id=? ORDER BY id", (pid,)):
+        reden = register.REDENEN_TIJDELIJK.get(t["reden"], (t["reden"],))[0]
+        voeg(t["kandidaat_id"], t["ingangsdatum"], f"tijdelijk ontslag ({reden}) tot {_dag(t['einddatum'])}"
+             + (", afgelopen" if t["status"] == "afgelopen" else ""))
+    for r in con.execute("SELECT r.*, w.voorletters, w.tussenvoegsel, w.achternaam FROM verklaring r "
+                         "LEFT JOIN vacature v ON v.id=r.vacature_id LEFT JOIN kandidaat w ON w.id=v.kandidaat_id "
+                         "WHERE r.periode_id=? ORDER BY r.id", (pid,)):
+        wat = "verklaring W 2: alle plaatsen" if r["reikwijdte"] == "alle" else f"verklaring W 2: plaats van {_naam(r)}"
+        voeg(r["kandidaat_id"], r["datum"], wat + (f" (ingetrokken {_dag(r['ingetrokken_op'][:10])})" if r["ingetrokken_op"] else ""),
+             r["toelichting"])
+    for lijst in uit.values():
+        lijst.sort(key=lambda x: x["datum"])
+    return uit
+
+
+def restzetels(con, pid: int) -> dict[int, int]:
+    """Per lijst (niet in een lijstengroep) het aantal restzetels: zetels min volle zetels (stemcijfer gedeeld door de
+    kiesdeler, naar beneden afgerond). Zonder stemcijfers of zetels: leeg."""
+    p = con.execute("SELECT zetels FROM periode WHERE id=?", (pid,)).fetchone()
+    lijsten = con.execute("SELECT * FROM lijst WHERE periode_id=?", (pid,)).fetchall()
+    totaal = sum(l["stemmen"] or 0 for l in lijsten)
+    if not totaal or not p["zetels"] or any(l["stemmen"] is None for l in lijsten):
+        return {}
+    return {l["id"]: max(0, (l["zetels"] or 0) - (l["stemmen"] * p["zetels"]) // totaal)
+            for l in lijsten if not l["groep"] and l["zetels"] is not None}
