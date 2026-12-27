@@ -79,7 +79,7 @@ check("minstens 12" in h, "te kort wachtwoord geweigerd")
 h = b.post("/installeren", {"gebruikersnaam": "beheer", "naam": "Appbeheerder", "wachtwoord": "geheim-wachtwoord-1", "wachtwoord2": "geheim-wachtwoord-1"})
 check("/beheer" in b.url, "applicatiebeheerder aangemaakt")
 if PFX:
-    check(f'href="{PFX}/static/style.css"' in b.ruw and f'action="{PFX}/uitloggen"' in b.ruw and b.url.startswith(BASE + "/"),
+    check(f'href="{PFX}/static/style.css' in b.ruw and f'action="{PFX}/uitloggen"' in b.ruw and b.url.startswith(BASE + "/"),
           f"links en doorverwijzingen gebruiken de submap {PFX}")
 
 # drie CSB's: gemeente Juinen (GR), provincie bij dezelfde gemeente (PS), Kiesraad

@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.22.2 – 27-12-2026
+- **Onderhoud, geen andere werking.** `app/main.py` (ruim 2.000 regels) is opgesplitst: de routes staan per onderwerp in `app/routes_account.py`, `routes_beheer.py`, `routes_periode.py`, `routes_register.py` en `routes_sjablonen.py`; de gedeelde hulpfuncties (instellingen, templates, sessie, rechten, foutafhandeling) in `app/web.py`. `app/main.py` bouwt alleen nog de app op (routes, middleware). Opstarten blijft `uvicorn app.main:app`.
+- De doorloop via HTTP (`tests/e2e.py`) slaagt weer in een submap: de controle verwachtte nog een stylesheet-link zonder versiekenmerk.
+
 ## 1.22.1 – 27-12-2026
 - **Waterschappen 2023 getoetst.** De echte EML-bestanden van alle 21 waterschappen (verkiezingsdefinitie, kandidatenlijsten, totaaltelling en uitslag) zijn ingelezen. Bij 20 komen zetels, gekozenen en voorkeurstemmen precies overeen met de 520. Bij Rijnland gaf de 520 de zetel van 50PLUS aan nummer 2, omdat de lijsttrekker was overleden (P 19a); de app meldt dat verschil en volgt de 520, zoals bedoeld.
 - Noemt de 110a een ander aantal zetels dan de 520 verdeelt (bij Rijn en IJssel 30 tegen 26: de 110a telt ook de geborgde zetels mee), dan meldt de app dat bij het inlezen en op de periodepagina. De EML-bestanden van het centraal stembureau zijn officieel, dus de app past niets zelf aan; een beheerder kan het aantal te verdelen zetels op de periodepagina aanpassen, met toelichting (logboek). Kiesdeler, voorkeurdrempel en rangschikking worden dan opnieuw berekend. Bij Rijn en IJssel verandert de rangschikking daardoor niet.
