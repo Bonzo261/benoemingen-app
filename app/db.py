@@ -418,12 +418,13 @@ MIGRATIES = [
     ("kandidaat", "stemmen_groep", "INTEGER"),                       # stemmen op de gezamenlijke lijsten van de groep
     ("kandidaat", "p16_onthouden_lijst_id", "INTEGER REFERENCES lijst(id)"),  # P 16 lid 2: zetel onthouden aan die lijst
     ("benoeming", "onthouden_lijst_id", "INTEGER REFERENCES lijst(id)"),      # W 1 lid 3: zetel onthouden aan die lijst
+    ("periode", "stemwaarden", "TEXT NOT NULL DEFAULT ''"),  # Eerste Kamer: JSON kieskring -> stemwaarde (U 2)
 ]
 
 
 # Verhoog bij elke wijziging van het schema. Een back-up met een hoger nummer komt van een nieuwere versie van de
 # app en kan niet worden teruggezet.
-SCHEMA_VERSIE = 15
+SCHEMA_VERSIE = 16
 
 
 def init(con: sqlite3.Connection):

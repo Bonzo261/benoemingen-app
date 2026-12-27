@@ -12,6 +12,8 @@
   <div><small>Uitslag vastgesteld</small><strong>{{ p.uitslag_datum|kort or '–' }}</strong></div>
   <div><small>Eerste vergadering</small><strong>{{ p.eerste_vergadering|kort or '–' }}</strong></div>
 </div>
+{% if p.stemwaarden %}{% set sw = p.stemwaarden|fromjson %}{% set kkn = kieskring_namen(p) %}
+<p class="hint">Stemwaarden (artikel U 2): {% for nr, w in sw.items() %}{{ kkn.get(nr, nr) }} {{ w }}{% if not loop.last %}, {% endif %}{% endfor %}. De stemmen hieronder zijn gewogen.</p>{% endif %}
 <p><a class="knop" href="{{ P }}/periode/{{ p.id }}/zetels">Samenstelling en tijdlijn per zetel</a></p>
 <nav class="paginanav" aria-label="Op deze pagina"><a href="#benoemingen">Benoemingen</a><a href="#lijsten">Lijsten en rangschikking</a>{% if ctl and (ctl.aantal_schrappen or ctl.aantal_controleren) %}<a href="#register">Register van aanduidingen</a>{% endif %}<a href="#documenten">Documenten</a><a href="#bestanden">Ingelezen bestanden</a>{% if is_beheerder %}<a href="#archief">Archiveren en vernietigen</a>{% endif %}</nav>
 

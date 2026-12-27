@@ -29,6 +29,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from fractions import Fraction
 
+from .rangschikking import boven
+
 
 @dataclass
 class Kand:
@@ -68,7 +70,7 @@ def _haal_laatste_weg(rij: list, waarde) -> None:
     del rij[len(rij) - 1 - rij[::-1].index(waarde)]
 
 
-def verdeel(zetels_groep: int, lijsten: list[Lijst], drempel: Fraction) -> Uitkomst:
+def verdeel(zetels_groep: int, lijsten: list[Lijst], drempel: Fraction, of_gelijk: bool = False) -> Uitkomst:
     meldingen = []
     lijsten = sorted(lijsten, key=lambda l: l.kieskring)
     per = {l.sleutel: l for l in lijsten}
@@ -133,7 +135,7 @@ def verdeel(zetels_groep: int, lijsten: list[Lijst], drempel: Fraction) -> Uitko
     gekozen = {l.sleutel: [] for l in lijsten}
     bezet = {l.sleutel: 0 for l in lijsten}
     persoon_lijst = {}       # persoon -> sleutel waarop gekozen
-    voorkeur = sorted((p for p in T if drempel > 0 and Fraction(T[p]) > drempel),
+    voorkeur = sorted((p for p in T if boven(T[p], drempel, of_gelijk)),
                       key=lambda p: (-T[p], min(l.kieskring for l, _ in op[p]), min(k.positie for _, k in op[p])))
     if 0 < G < len(voorkeur) and T[voorkeur[G - 1]] == T[voorkeur[G]]:
         meldingen.append(("let_op", f"P 15: kandidaten hebben evenveel stemmen ({T[voorkeur[G]]}) op de grens van de laatste "
@@ -194,8 +196,8 @@ def verdeel(zetels_groep: int, lijsten: list[Lijst], drempel: Fraction) -> Uitko
     rangschikking = {}
     for l in lijsten:
         eerst = [pos for pos, grond in gekozen[l.sleutel] if grond == "P 15"]
-        boven = sorted((k for k in l.kandidaten if k.positie not in eerst and drempel > 0 and Fraction(T[k.persoon]) > drempel),
-                       key=lambda k: (-T[k.persoon], k.positie))
-        bovenpos = [k.positie for k in boven]
+        hoog = sorted((k for k in l.kandidaten if k.positie not in eerst and boven(T[k.persoon], drempel, of_gelijk)),
+                      key=lambda k: (-T[k.persoon], k.positie))
+        bovenpos = [k.positie for k in hoog]
         rangschikking[l.sleutel] = eerst + bovenpos + [k.positie for k in l.kandidaten if k.positie not in eerst and k.positie not in bovenpos]
     return Uitkomst(gkd, zetels, p12, gekozen, rangschikking, T, onthouden=onthouden, meldingen=meldingen, p18=p18)

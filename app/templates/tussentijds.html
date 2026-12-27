@@ -20,19 +20,19 @@
     <h2>2. Vaste opvolging of tijdelijke vervanging?</h2>
     <fieldset class="keuze"><legend>Soort benoeming</legend>
       <label class="vink"><input type="radio" name="soort" value="vast" required checked> Vast: het lid houdt op lid te zijn (opvolger voor de rest van de zittingsperiode; termijnen W 1 en V 2)</label>
-      <label class="vink"><input type="radio" name="soort" value="tijdelijk"> Tijdelijk: het lid krijgt tijdelijk ontslag wegens zwangerschap, bevalling of ziekte (vervanger voor 16 weken; artikel X 10 – X 12, aannemen binnen 10 dagen)</label>
+      {% if p.categorie != 'KC' %}<label class="vink"><input type="radio" name="soort" value="tijdelijk"> Tijdelijk: het lid krijgt tijdelijk ontslag wegens zwangerschap, bevalling of ziekte (vervanger voor 16 weken; artikel X 10 – X 12, aannemen binnen 10 dagen){% if p.categorie == 'EP' %}; de voorzitter van de Tweede Kamer beslist (artikel Y 30a){% endif %}</label>{% endif %}
     </fieldset>
     <fieldset class="keuze" data-soort="vast"><legend>Vaste opvolging</legend>
-      <label>Reden <select name="reden"><option value="ontslag">Ontslag</option>{% if p.categorie == 'PS' %}<option value="gedeputeerde">Benoemd tot gedeputeerde (art. 13, tweede lid, Provinciewet)</option>{% elif p.categorie == 'TK' %}<option value="minister">Benoemd tot minister of staatssecretaris (art. 57, tweede lid, Grondwet)</option>{% elif p.categorie == 'GR' %}<option value="wethouder">Benoemd tot wethouder (art. 13, tweede lid, Gemeentewet)</option>{% endif %}<option value="overlijden">Overlijden</option><option value="einde_lidmaatschap">Einde lidmaatschap (X 1)</option></select></label>
+      <label>Reden <select name="reden"><option value="ontslag">Ontslag</option>{% if p.categorie == 'PS' %}<option value="gedeputeerde">Benoemd tot gedeputeerde (art. 13, tweede lid, Provinciewet)</option>{% elif p.categorie in ('TK', 'EK', 'EP') %}<option value="minister">Benoemd tot minister of staatssecretaris ({{ 'art. 2, eerste lid, Wet incompatibiliteiten Staten-Generaal en Europees Parlement' if p.categorie == 'EP' else 'art. 57, tweede lid, Grondwet' }})</option>{% elif p.categorie == 'GR' %}<option value="wethouder">Benoemd tot wethouder (art. 13, tweede lid, Gemeentewet)</option>{% endif %}<option value="overlijden">Overlijden</option><option value="einde_lidmaatschap">Einde lidmaatschap (X 1)</option></select></label>
       <label>Met ingang van <input type="date" name="datum" value="{{ vandaag() }}"></label>
     </fieldset>
-    <fieldset class="keuze" data-soort="tijdelijk"><legend>Tijdelijke vervanging</legend>
+    {% if p.categorie != 'KC' %}<fieldset class="keuze" data-soort="tijdelijk"><legend>Tijdelijke vervanging</legend>
       <p class="hint">De voorzitter van het orgaan verleent het tijdelijk ontslag. Een lid kan in een zittingsperiode hoogstens 3 keer tijdelijk ontslag krijgen.</p>
       <label>Reden <select name="reden_tijdelijk">{% for code, r in REDENEN_TIJDELIJK.items() %}<option value="{{ code }}">{{ r[0][:1]|upper }}{{ r[0][1:] }} ({{ r[1] }} weken)</option>{% endfor %}</select></label>
       <label>Datum besluit voorzitter <input type="date" name="besluit_datum" value="{{ vandaag() }}"></label>
       <label>Ingangsdatum <input type="date" name="ingangsdatum" value="{{ vandaag() }}"></label>
       <label>Vermoedelijke bevallingsdatum (alleen bij zwangerschap; het ontslag gaat 6 tot 4 weken ervoor in) <input type="date" name="bevallingsdatum"></label>
-    </fieldset>
+    </fieldset>{% endif %}
     <label>Toelichting (niet verplicht) <input type="text" name="toelichting"></label>
     <button class="primair" type="submit">Volgende: opvolger zoeken</button>
     <p class="hint">De app legt de opengevallen plaats vast en toont daarna wie in aanmerking komt. Weet u al dat die kandidaat niet aanneemt, dan legt u op de volgende pagina de verklaring W 2 vast.</p>

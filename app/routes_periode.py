@@ -68,7 +68,8 @@ async def inlezen(request: Request):
         zetels = None
         if inv.u520 is None:
             zetels = {k[6:]: v for k, v in f.items() if k.startswith("zetels") and str(v).strip().isdigit()}
-        pid, m2 = register.importeer(con, oid, inv, gelezen, g["id"], zetels)
+        stemwaarden = {k[10:]: v for k, v in f.items() if k.startswith("stemwaarde")}
+        pid, m2 = register.importeer(con, oid, inv, gelezen, g["id"], zetels, stemwaarden)
         shutil.rmtree(map_, ignore_errors=True)
         let = [x[1] for x in m2 if x[0] == "let_op"]
         ctl = aanduidingen.controle(con, pid)
@@ -184,7 +185,12 @@ def _toon_verzameling(request, con, o, token, extra_meldingen=()):
     kandidaten = sum(len(l.kandidaten) for l in k.lijsten) if k else 0
     met_adres = sum(1 for l in k.lijsten for x in l.kandidaten if x.correspondentieadres) if k else 0
     met_gem = sum(1 for l in k.lijsten for x in l.kandidaten if x.gemachtigde_adres and not x.correspondentieadres) if k else 0
+    stemmen_per_kk = {}
+    if inv.def110a and inv.t510 and inv.def110a.verkiezing.categorie == "EK":
+        stemmen_per_kk = {kk: sum(e["lijst"].values())
+                          for kk, e in eml.eenheid_per_kieskring(inv.t510, inv.def110a.kieskringen).items()}
     return render(request, "inlezen.html", con, o=o, stap=2, inv=inv, meldingen=meld, overzicht=overzicht, token=token,
+                  stemmen_per_kk=stemmen_per_kk,
                   checklist=checklist, kandidaten=kandidaten, met_adres=met_adres, met_gem=met_gem,
                   kan=not ontbreekt and not [m for m in meld if m[0] == "fout"])
 

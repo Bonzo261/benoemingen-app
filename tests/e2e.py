@@ -242,6 +242,26 @@ check(_t.time() - _t0 < 10, f"TK: inlezen en periodepagina binnen 10 s ({_t.time
 _ktk = re.search(r'href="/kandidaat/(\d+)"', h).group(1)
 _h = b.get(f"/kandidaat/{_ktk}")
 check("Bijvoorbeeld een minister of staatssecretaris" in _h, "TK: kandidaatpagina noemt minister of staatssecretaris")
+# Europees Parlement, Eerste Kamer en kiescollege (fictieve zips)
+for _soort, _naam, _zipnaam, _aantal, _woord in (
+        ("EP", "Europees Parlement", "ep2029.zip", 31, "Bijvoorbeeld een minister of staatssecretaris"),
+        ("EK", "Eerste Kamer der Staten-Generaal", "ek2027.zip", 75, "Bijvoorbeeld een minister of staatssecretaris"),
+        ("KC", "Kiescollege niet-ingezetenen", "kc2027.zip", 25, "Wet kiescollege niet-ingezetenen")):
+    b.post("/beheer", {"actie": "orgaan", "csb_id": "2", "naam": _naam, "soort": _soort})
+    _o = re.search(rf'/orgaan/(\d+)">{_naam}<', b.get("/")).group(1)
+    h = b.upload(f"/orgaan/{_o}/inlezen", {}, [(_zipnaam, open(os.path.join(TD, _zipnaam), "rb").read())])
+    check("Inlezen en zittingsperiode maken" in h and "ondersteunt" not in h, f"{_soort}: zip ingelezen")
+    _sw = {}
+    if _soort == "EK":
+        check(h.count('name="stemwaarde') == 16 and "Stemwaarden (artikel U 2)" in h, "EK: 16 velden voor de stemwaarden")
+        _sw = {f"stemwaarde{i}": w for i, w in enumerate([139, 153, 117, 252, 109, 388, 283, 537, 692, 100, 478, 240, 27, 7, 4, 20], 1)}
+    h = b.post(f"/orgaan/{_o}/inlezen", {"stap": "bevestig", "token": re.search(r'name="token" value="([^"]+)"', h).group(1), **_sw})
+    if _soort == "EK":
+        check("Stemwaarden (artikel U 2): Groningen 139" in h, "EK: stemwaarden op de periodepagina")
+    check(h.count('label gekozen') == _aantal and "melding fout" not in h, f"{_soort}: {_aantal} gekozen kandidaten, geen fout")
+    _h = b.get("/kandidaat/" + re.search(r'href="/kandidaat/(\d+)"', h).group(1))
+    check(_woord in _h and "raadslid" not in _h, f"{_soort}: kandidaatpagina met de juiste voorbeelden")
+
 # naam en favicon
 import urllib.request as _ur
 with _ur.urlopen(BASE + "/favicon.ico") as _r:
