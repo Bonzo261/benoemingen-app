@@ -37,6 +37,7 @@ De app is een hulpmiddel. Het CSB blijft verantwoordelijk: controleer elke benoe
 
 **Nog niet:**
 - Het inlezen van de uitslag werkt voor de gemeenteraad (GR), provinciale staten (PS), het algemeen bestuur van een waterschap (AB) en de Tweede Kamer (TK). EK, EP en kiescolleges volgen later.
+- De berekening is getoetst aan het proces-verbaal van het centraal stembureau van de Tweede Kamer 2025, provinciale staten Noord-Brabant 2023 en de gemeenteraad Hilversum 2026 (zie `app/WIJZIGINGEN.md`, 1.22.0).
 
 ## Starten met Docker
 

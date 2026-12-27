@@ -298,3 +298,50 @@ def test_belongstoset_wijkt_af():
     _, m = lijsten.samenvoegen(k)
     let_op = [t for n, t in m if n == "let_op"]
     assert len(let_op) == 1 and let_op[0].startswith("Lijst 3:") and "BelongsToSet" in let_op[0]
+
+
+def _510c_uit_510d(data: bytes) -> list:
+    """Maakt per hoofdstembureau een 510c uit de tellingen per eenheid in de 510d (zoals een HSB die zou leveren)."""
+    from app import eml
+    t = eml.lees_510(data)
+    v = t.verkiezing
+    uit = []
+    for sleutel, e in t.eenheden.items():
+        kk = sleutel.replace("HSB", "")
+        sel = ""
+        for nr in sorted(e["lijst"]):
+            sel += (f'<Selection><AffiliationIdentifier Id="{nr}"><RegisteredName>x</RegisteredName></AffiliationIdentifier>'
+                    f'<ValidVotes>{e["lijst"][nr]}</ValidVotes></Selection>')
+            for (n, pos), st in sorted(e["kandidaat"].items()):
+                if n == nr:
+                    sel += (f'<Selection><Candidate><CandidateIdentifier Id="{pos}"/></Candidate>'
+                            f'<ValidVotes>{st}</ValidVotes></Selection>')
+        x = ('<?xml version="1.0" encoding="UTF-8"?><EML xmlns="urn:oasis:names:tc:evs:schema:eml" '
+             'xmlns:kr="http://www.kiesraad.nl/extensions" Id="510c" SchemaVersion="5"><TransactionId>1</TransactionId>'
+             f'<Count><EventIdentifier/><Election><ElectionIdentifier Id="{v.id}"><ElectionName>{v.naam}</ElectionName>'
+             f'<ElectionCategory>{v.categorie}</ElectionCategory></ElectionIdentifier><Contests><Contest>'
+             f'<ContestIdentifier Id="{kk}"><ContestName>{e["naam"]}</ContestName></ContestIdentifier>'
+             f'<TotalVotes>{sel}</TotalVotes></Contest></Contests></Election></Count></EML>')
+        uit.append((f"Telling_kieskring_{kk}.eml.xml", x.encode()))
+    return uit
+
+
+def test_alleen_510c_zonder_510d(con):
+    """Zonder 510d telt de app de 510c's van de hoofdstembureaus op; de uitkomst is dezelfde."""
+    def uitkomst(fs):
+        c = con
+        inv, m, g = register.lees_bestanden(fs)
+        assert not [x for x in register.controleer_invoer(inv) + m if x[0] == "fout"], m
+        pid, _ = register.importeer(c, 1, inv, g, 1)
+        return {(r[0], r[1], r[2]): (r[3], r[4]) for r in c.execute(
+            "SELECT l.nr, l.kieskringen, k.positie, k.rang, k.gekozen FROM kandidaat k JOIN lijst l ON l.id=k.lijst_id "
+            "WHERE k.periode_id=?", (pid,))}
+    fs = bestanden()
+    t510d = [x for x in fs if "Totaaltelling" in x[0]][0]
+    met_d = uitkomst(fs)
+    con.execute("DELETE FROM periode")
+    zonder_d = uitkomst([x for x in fs if x is not t510d] + _510c_uit_510d(t510d[1]))
+    assert met_d == zonder_d
+    # een ontbrekende kieskring is een fout
+    inv, m, _ = register.lees_bestanden([x for x in fs if x is not t510d] + _510c_uit_510d(t510d[1])[:-1])
+    assert any("De 510c ontbreekt voor kieskring" in x[1] for x in m if x[0] == "fout")

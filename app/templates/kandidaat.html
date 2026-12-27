@@ -119,6 +119,25 @@
   {% endif %}
 </div>
 <div>
+  <h2>Naam</h2>
+  <div class="paneel">
+    <p><b>{{ knaam(k) }}</b>{% if k.voornaam %} <span class="dim">(roepnaam of voornaam {{ k.voornaam }})</span>{% endif %}</p>
+    {% if naamcorrecties %}<p class="hint">In de kandidatenlijst: {{ ' '.join([naamcorrecties[0].oud.voorletters, naamcorrecties[0].oud.tussenvoegsel, naamcorrecties[0].oud.achternaam]|select) }}.
+      {% for c in naamcorrecties %}Gecorrigeerd op {{ c.aangemaakt[:10]|kort }}{% if c.door %} door {{ c.door }}{% endif %} · bron: {{ c.bron }}.{% if not loop.last %} {% endif %}{% endfor %}</p>
+    {% else %}<p class="hint">Zoals in de kandidatenlijst. Klopt de naam niet met de basisregistratie personen (bijvoorbeeld een kleine letter in de voorletters), corrigeer hem dan hier. Brieven en besluiten gebruiken de gecorrigeerde naam.</p>{% endif %}
+  </div>
+  {% if mag('medewerker') %}
+  <details class="paneel"><summary>Naam corrigeren</summary>
+    <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="naam">
+      <label>Voorletters <input type="text" name="voorletters" value="{{ k.voorletters }}" required></label>
+      <label>Voornaam <input type="text" name="voornaam" value="{{ k.voornaam }}"></label>
+      <label>Tussenvoegsel <input type="text" name="tussenvoegsel" value="{{ k.tussenvoegsel }}"></label>
+      <label>Achternaam <input type="text" name="achternaam" value="{{ k.achternaam }}" required></label>
+      <label>Bron <input type="text" name="bron" required placeholder="bijv. uittreksel BRP van 2 april"></label>
+      {% if k.persoon %}<p class="hint">Geldt ook voor dezelfde persoon op de andere lijsten van de groep.</p>{% endif %}
+      <button class="primair" type="submit">Naam opslaan</button></form>
+  </details>
+  {% endif %}
   <h2>Postadres</h2>
   <p class="hint">Brieven gaan naar het correspondentieadres, of naar de gemachtigde. Nooit naar de woonplaats van de kandidatenlijst.</p>
   {% for a in adressen %}

@@ -1,5 +1,16 @@
 # Wijzigingen
 
+## 1.22.0 – 27-12-2026
+- **Getoetst aan echte uitslagen.** De berekening van zetels, gekozenen en rangschikking is vergeleken met het proces-verbaal van het centraal stembureau van drie verkiezingen:
+  - **Tweede Kamer 2025** (EML-bestanden van de Kiesraad, deel 1, tegen het P 22-1): 150 zetels, 43 lijsten in 20 kieskringen; de rangschikking van alle 471 combinaties van lijst en kieskring en de kieskring van toewijzing van de 3 gekozenen in lijstengroep 13 (ChristenUnie) komen overeen. Inlezen via de app duurt ongeveer 15 seconden.
+  - **Provinciale staten Noord-Brabant 2023** (EML-bestanden uit OSV2020 tegen het P 22): 55 zetels met zes lijstengroepen; alle 40 rangschikkingen per lijst en kieskring, de 15 gekozenen per lijst en de 16 kieskringen van toewijzing komen overeen (sinds 1.19.0).
+  - **Gemeenteraad Hilversum 2026** (stemmen per kandidaat uit de CSV van de gemeente, omgezet naar EML, tegen het P 22-2): 39 zetels, 20 lijsten; de zetelverdeling en de gekozenen en rangschikking van alle 14 lijsten met zetels komen overeen, ook waar een kandidaat met voorkeurstemmen boven een hoger geplaatste kandidaat komt (SP, nummer 3).
+  - De bestanden zelf staan niet in de repository.
+- **Naam corrigeren** op de kandidaatpagina (voorletters, voornaam, tussenvoegsel, achternaam, met bron), bijvoorbeeld een kleine letter in de voorletters volgens de basisregistratie personen. De naam uit de kandidatenlijst blijft bewaard en staat op de pagina; de correctie geldt ook voor dezelfde persoon op de andere lijsten van een lijstengroep. Brieven en besluiten gebruiken de gecorrigeerde naam. De rangschikking verandert niet (die gaat op lijst en nummer). Schemaversie 15 (tabel `naamcorrectie`).
+- **Alleen 510c's:** ontbreekt de 510d van het centraal stembureau, dan telt de app de tellingen van de hoofdstembureaus (510c, één per kieskring) op. Ontbreekt een kieskring of zijn er twee voor dezelfde kieskring, dan is dat een fout. Getoetst met PS2023 Noord-Brabant en TK2025: dezelfde uitkomst als met de 510d.
+- **Schermen:** links zijn blauw in plaats van rood (rood blijft voor het merk en de hoofdknoppen); het menu toont waar u bent; de periodepagina heeft een inhoudsbalk en klapt bij meer dan 8 lijsten geen lijst open; op een telefoon schuiven brede tabellen binnen hun kader en past het beheerscherm in het scherm.
+- Een pagina van een benoeming vernieuwen (GET) geeft geen foutmelding meer, maar gaat terug naar de kandidaat.
+
 ## 1.21.0 – 27-12-2026
 - **Algemeen bestuur van een waterschap.** Een uitslag van het algemeen bestuur (AB) wordt ingelezen, zoals Abacus en OSV die maken: één kieskring onder het waterschap. De geborgde zetels worden niet gekozen en staan niet in de EML; de app beheert alleen de gekozen zetels. Getest met een fictieve set (`testdata/ab2027.zip`).
 - Teksten bij het algemeen bestuur: onverenigbare functies volgens artikel 31, tweede lid, Waterschapswet; mededeling van een benoeming (W 7) in het waterschapsblad. Er is geen reden "benoemd tot bestuurder": een lid van het dagelijks bestuur blijft lid van het algemeen bestuur.
@@ -8,7 +19,7 @@
 - Ontbreekt de voorkeurdrempel in de 110a, dan geldt bij minder dan 19 zetels 50%, voor elk soort orgaan (P 15; zo rekent Abacus ook).
 
 ## 1.20.0 – 24-12-2026
-- **Tweede Kamer.** Een uitslag van de Tweede Kamer (TK) wordt ingelezen: 150 zetels, twintig kieskringen, stellen gelijkluidende lijsten en lijstengroepen, met dezelfde berekening als bij provinciale staten (P 12 – P 19). Getest met een fictieve set (`testdata/tk2027.zip`).
+- **Tweede Kamer.** Een uitslag van de Tweede Kamer (TK) wordt ingelezen: 150 zetels, twintig kieskringen, stellen gelijkluidende lijsten en lijstengroepen, met dezelfde berekening als bij provinciale staten (P 12 – P 19). Getest met een fictieve set (`testdata/tk2027.zip`); sinds 1.22.0 ook met de echte uitslag van 2025.
 - Vacature door benoeming tot **minister of staatssecretaris** (artikel 57, tweede lid, Grondwet). Bij een benoeming na de verkiezing noemt de kennisgeving de uitzondering voor een bewindspersoon die zijn ambt ter beschikking heeft gesteld (artikel 57, derde lid, Grondwet).
 - Meldingen over onverenigbare functies noemen per soort orgaan het juiste artikel (Gemeentewet, Provinciewet of Grondwet). De mededeling van een benoeming (W 7) gaat bij de Tweede Kamer naar de Staatscourant.
 - Dezelfde melding bij het inlezen staat er nog maar één keer.

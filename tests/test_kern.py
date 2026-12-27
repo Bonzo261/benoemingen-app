@@ -310,3 +310,20 @@ def test_oud_lid_kan_later_weer_opvolger_zijn(con):
     opv, uit, _ = register.zoek_opvolger(con, v2)
     # nr 2 was lid; zijn plaats is vervuld, dus W 2 g geldt niet meer: hij is rang 2 en komt weer in aanmerking
     assert opv["positie"] == 2
+
+
+def test_naam_corrigeren(con):
+    pid, _ = importeer(con)
+    k = con.execute("SELECT * FROM kandidaat WHERE periode_id=? ORDER BY id LIMIT 1", (pid,)).fetchone()
+    oud = (k["voorletters"], k["achternaam"])
+    with pytest.raises(register.RegisterFout):
+        register.corrigeer_naam(con, k["id"], {"voorletters": "F.d.C.", "achternaam": k["achternaam"]}, "", 1)
+    assert register.corrigeer_naam(con, k["id"], {"voorletters": "F.d.C.", "voornaam": k["voornaam"],
+                                                   "tussenvoegsel": k["tussenvoegsel"], "achternaam": k["achternaam"]},
+                                   "uittreksel BRP", 1) == 1
+    k2 = con.execute("SELECT * FROM kandidaat WHERE id=?", (k["id"],)).fetchone()
+    assert k2["voorletters"] == "F.d.C." and k2["positie"] == k["positie"]
+    c = register.naamcorrecties(con, k["id"])
+    assert c[0]["oud"]["voorletters"] == oud[0] and c[0]["bron"] == "uittreksel BRP"
+    # de controle van de opgeslagen 520 gaat op lijst en positie, niet op naam
+    assert register.controleer_opgeslagen_520(con, pid) == []

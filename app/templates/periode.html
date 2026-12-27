@@ -13,6 +13,7 @@
   <div><small>Eerste vergadering</small><strong>{{ p.eerste_vergadering|kort or '–' }}</strong></div>
 </div>
 <p><a class="knop" href="{{ P }}/periode/{{ p.id }}/zetels">Samenstelling en tijdlijn per zetel</a></p>
+<nav class="paginanav" aria-label="Op deze pagina"><a href="#benoemingen">Benoemingen</a><a href="#lijsten">Lijsten en rangschikking</a>{% if ctl and (ctl.aantal_schrappen or ctl.aantal_controleren) %}<a href="#register">Register van aanduidingen</a>{% endif %}<a href="#documenten">Documenten</a><a href="#bestanden">Ingelezen bestanden</a>{% if is_beheerder %}<a href="#archief">Archiveren en vernietigen</a>{% endif %}</nav>
 
 {% if mag('medewerker') %}
 <div class="twee">
@@ -55,7 +56,7 @@
 </table></div>
 {% endif %}
 
-<h2>Benoemingen</h2>
+<h2 id="benoemingen">Benoemingen</h2>
 <div class="paneel tabel">
 {% if benoemingen %}
 <form method="post" action="{{ P }}/periode/{{ p.id }}/bulk" data-bulk>
@@ -101,11 +102,11 @@
   <a class="knop" href="{{ P }}/orgaan/{{ o.id }}/register?periode={{ p.id }}">Naar het register</a>
 </div>
 {% endif %}
-<h2>Lijsten en rangschikking</h2>
+<h2 id="lijsten">Lijsten en rangschikking</h2>
 {% if lijsten|selectattr('groep')|list %}<p class="hint">{{ getoetst_lijstengroepen }}</p>{% endif %}
 <p class="hint">Volgorde per lijst: eerst de kandidaten met meer stemmen dan de voorkeurdrempel (op aantal stemmen; P 15), daarna de lijstvolgorde. De bovenste kandidaten zijn gekozen; de rest is de volgorde voor opvolging (artikel W 1, P 19).</p>
 {% for l in lijsten %}
-<details class="paneel" {% if loop.first %}open{% endif %}>
+<details class="paneel" {% if loop.first and lijsten|length <= 8 %}open{% endif %}>
   <summary>Lijst {{ l.nr }} · {{ l.naam or 'blanco' }} · {{ l.stemmen }} stemmen · {{ l.zetels or 0 }} zetels{% if l.groep %} · lijstengroep: {{ llabel(l, p).split('), ', 1)[1] }}{% elif l.kieskringen and ',' in l.kieskringen %} · stel gelijkluidende lijsten in kieskring {{ l.kieskringen|replace(',', ', ') }}{% elif l.kieskringen and p.categorie != 'GR' %} · alleen kieskring {{ l.kieskringen }}{% endif %}</summary>
   <div class="tabel"><table><tr><th class="num">Rang</th><th class="num">Nr</th><th>Kandidaat</th><th>Woonplaats (lijst)</th><th class="num">Stemmen</th><th>Status</th><th>Adres</th></tr>
   {% for k in per_lijst[l.id] %}<tr><td class="num">{{ k.rang }}</td><td class="num">{{ k.positie }}</td>
@@ -139,13 +140,13 @@
 {% else %}<p class="dim">Nog geen documenten.</p>{% endif %}
 </div>
 
-<h2>Ingelezen bestanden</h2>
+<h2 id="bestanden">Ingelezen bestanden</h2>
 <div class="paneel tabel"><table><tr><th>Soort</th><th>Bestand</th><th>SHA-256</th></tr>
 {% for b in bestanden %}<tr><td><span class="label">{{ b.soort }}</span></td><td><a href="{{ P }}/bestand/{{ b.id }}">{{ b.naam }}</a></td><td class="mono">{{ hash_groepen(b.sha256) }}</td></tr>{% endfor %}</table></div>
 <p><a href="{{ P }}/periode/{{ p.id }}/logboek">Logboek</a></p>
 
 {% if is_beheerder %}
-<h2>Archiveren en vernietigen</h2>
+<h2 id="archief">Archiveren en vernietigen</h2>
 <div class="paneel">
   {% if p.status == 'actief' %}
   <p>Archiveer de zittingsperiode als ze is afgelopen. Daarna kan niemand meer iets wijzigen; bekijken en downloaden kan nog wel.

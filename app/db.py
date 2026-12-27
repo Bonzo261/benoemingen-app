@@ -119,6 +119,19 @@ CREATE TABLE IF NOT EXISTS kandidaat (
   UNIQUE (lijst_id, positie)
 );
 
+-- Correctie van de naam van een kandidaat (bijv. voorletters volgens de BRP). De naam uit de kandidatenlijst blijft in
+-- de eerste regel (oud) bewaard. Brieven en besluiten gebruiken de gecorrigeerde naam in kandidaat.
+CREATE TABLE IF NOT EXISTS naamcorrectie (
+  id INTEGER PRIMARY KEY,
+  kandidaat_id INTEGER NOT NULL REFERENCES kandidaat(id) ON DELETE CASCADE,
+  oud TEXT NOT NULL,            -- JSON: voorletters, voornaam, tussenvoegsel, achternaam
+  nieuw TEXT NOT NULL,          -- JSON, dezelfde velden
+  bron TEXT NOT NULL,
+  gebruiker_id INTEGER REFERENCES gebruiker(id),
+  aangemaakt TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS naamcorrectie_kandidaat ON naamcorrectie(kandidaat_id);
+
 -- Correspondentieadres of gemachtigde, met ingangsdatum. Het meest recente geldt.
 CREATE TABLE IF NOT EXISTS adres (
   id INTEGER PRIMARY KEY,
@@ -410,7 +423,7 @@ MIGRATIES = [
 
 # Verhoog bij elke wijziging van het schema. Een back-up met een hoger nummer komt van een nieuwere versie van de
 # app en kan niet worden teruggezet.
-SCHEMA_VERSIE = 14
+SCHEMA_VERSIE = 15
 
 
 def init(con: sqlite3.Connection):
