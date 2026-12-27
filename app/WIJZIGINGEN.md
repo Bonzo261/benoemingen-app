@@ -1,6 +1,5 @@
 # Wijzigingen
 
-<<<<<<< HEAD
 ## 1.22.0 – 27-12-2026
 - **Getoetst aan echte uitslagen.** De berekening van zetels, gekozenen en rangschikking is vergeleken met het proces-verbaal van het centraal stembureau van drie verkiezingen:
   - **Tweede Kamer 2025** (EML-bestanden van de Kiesraad, deel 1, tegen het P 22-1): 150 zetels, 43 lijsten in 20 kieskringen; de rangschikking van alle 471 combinaties van lijst en kieskring en de kieskring van toewijzing van de 3 gekozenen in lijstengroep 13 (ChristenUnie) komen overeen. Inlezen via de app duurt ongeveer 15 seconden.
@@ -13,9 +12,6 @@
 - Een pagina van een benoeming vernieuwen (GET) geeft geen foutmelding meer, maar gaat terug naar de kandidaat.
 
 ## 1.21.0 – 27-12-2026
-=======
-## 1.21.0 – 27-12-2026
->>>>>>> waterschap
 - **Algemeen bestuur van een waterschap.** Een uitslag van het algemeen bestuur (AB) wordt ingelezen, zoals Abacus en OSV die maken: één kieskring onder het waterschap. De geborgde zetels worden niet gekozen en staan niet in de EML; de app beheert alleen de gekozen zetels. Getest met een fictieve set (`testdata/ab2027.zip`).
 - Teksten bij het algemeen bestuur: onverenigbare functies volgens artikel 31, tweede lid, Waterschapswet; mededeling van een benoeming (W 7) in het waterschapsblad. Er is geen reden "benoemd tot bestuurder": een lid van het dagelijks bestuur blijft lid van het algemeen bestuur.
 - "Ambtenaar" heet per soort orgaan ambtenaar van de gemeente, de provincie of het waterschap.
