@@ -832,6 +832,11 @@ async def kandidaat(request: Request):
                                           bron, g["id"])
                 db.log(con, g["id"], k["periode_id"], "adres vastgelegd", {"kandidaat": kandidaat_naam(k), "soort": soort, "bron": bron})
             return terug(f"/kandidaat/{kid}", request, "Het adres is vastgelegd.")
+        if actie == "naam":
+            n = register.corrigeer_naam(con, kid, {v: f.get(v, "") for v in register.NAAMVELDEN}, str(f.get("bron", "")),
+                                        g["id"])
+            return terug(f"/kandidaat/{kid}", request, "De naam is gecorrigeerd." + (
+                f" Dat geldt ook voor dezelfde persoon op {n - 1} andere lijst(en) van de groep." if n > 1 else ""))
         if actie in ("wil_niet", "niet_benoembaar", "overleden"):
             register.zet_vlag(con, kid, actie, f.get("waarde") == "1", g["id"], str(f.get("toelichting", "")))
             return terug(f"/kandidaat/{kid}", request, "Opgeslagen.")
@@ -901,7 +906,7 @@ async def kandidaat(request: Request):
     zelfde = [con.execute("SELECT k.id, k.positie, k.status, k.gekozen, l.nr, l.naam, l.kieskringen, l.groep FROM kandidaat k "
                           "JOIN lijst l ON l.id=k.lijst_id WHERE k.id=?", (z["id"],)).fetchone()
               for z in register.zelfde_persoon(con, k)]
-    return render(request, "kandidaat.html", con, andere=overzicht.andere_organen(con, k, request.state.g), zelfde=zelfde, eigen=sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]), k=k, l=l, p=p, o=o, rol=rol, adressen=adressen, benoemingen=benoemingen,
+    return render(request, "kandidaat.html", con, naamcorrecties=register.naamcorrecties(con, k["id"]), andere=overzicht.andere_organen(con, k, request.state.g), zelfde=zelfde, eigen=sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]), k=k, l=l, p=p, o=o, rol=rol, adressen=adressen, benoemingen=benoemingen,
                   tijdelijk=tijdelijk, vervangt=vervangt, lopend=lopend, lopend_vac=lopend_vac, lopend_vervanger=lopend_vervanger,
                   tijdelijke_benoeming=tijdelijke_benoeming,
                   docs=docs, kdocs=kdocs, verklaringen=verklaringen, plaatsen=plaatsen,
@@ -916,6 +921,10 @@ async def benoeming(request: Request):
     b = con.execute("SELECT * FROM benoeming WHERE id=?", (bid,)).fetchone()
     if b is None:
         raise HTTPException(404)
+    if request.method == "GET":
+        # bijv. de pagina vernieuwen na een formulier: terug naar de kandidaat in plaats van "405 Method Not Allowed"
+        periode_en_orgaan(request, b["periode_id"], "lezer")
+        return RedirectResponse(u(f"/kandidaat/{b['kandidaat_id']}"), status_code=303)
     p, o, rol = periode_en_orgaan(request, b["periode_id"], "medewerker")
     vereis_wijzigbaar(p)
     f = await formulier(request)
@@ -2007,7 +2016,7 @@ def maak_app():
         Route("/periode/{id:int}/bulk", bulk, methods=["POST"]),
         Route("/periode/{id:int}/download", download_documenten),
         Route("/kandidaat/{id:int}", kandidaat, methods=["GET", "POST"]),
-        Route("/benoeming/{id:int}", benoeming, methods=["POST"]),
+        Route("/benoeming/{id:int}", benoeming, methods=["GET", "POST"]),
         Route("/vacature/{id:int}", vacature, methods=["GET", "POST"]),
         Route("/document/{id:int}.{fmt:str}", document_download),
         Route("/bestand/{id:int}", bestand_download),

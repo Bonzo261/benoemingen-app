@@ -337,6 +337,8 @@ class Telling:
     eenheden: dict = field(default_factory=dict)
     # OSV2020 noemt kandidaten in het totaal (TotalVotes) alleen bij korte code: (lijstnr, korte code) -> stemmen
     kandidaatstemmen_code: dict = field(default_factory=dict)
+    # Eerste Contest: (Id, naam). Bij een 510c van een hoofdstembureau is dat de kieskring.
+    contest: tuple = ("", "")
 
 
 def lees_510(data: bytes) -> Telling:
@@ -394,7 +396,27 @@ def lees_510(data: bytes) -> Telling:
                     code = cid.get("ShortCode") or _t(cid.find("eml:ShortCode", NS))
                     if code:
                         e["code"][key] = code
-    return Telling(v, lijst, kand, namen, eenheden, kand_code)
+    ci = root.find(".//eml:Contest/eml:ContestIdentifier", NS)
+    contest = (ci.get("Id") or "", _t(ci.find("eml:ContestName", NS))) if ci is not None else ("", "")
+    return Telling(v, lijst, kand, namen, eenheden, kand_code, contest)
+
+
+def voeg_510c_samen(tellingen: list) -> Telling:
+    """Telt de tellingen van de hoofdstembureaus (510c, één per kieskring) op tot een totaal, voor als de 510d van het
+    centraal stembureau ontbreekt. Elke 510c wordt een telling-eenheid van zijn kieskring ("HSB<nr>"), zoals in een 510d."""
+    lijst, kand, namen, code, eenheden = {}, {}, {}, {}, {}
+    for t in tellingen:
+        for nr, n in t.lijststemmen.items():
+            lijst[nr] = lijst.get(nr, 0) + n
+        for key, n in t.kandidaatstemmen.items():
+            kand[key] = kand.get(key, 0) + n
+        for key, n in t.kandidaatstemmen_code.items():
+            code[key] = code.get(key, 0) + n
+        namen.update(t.lijstnamen)
+        kk = t.contest[0]
+        eenheden[f"HSB{kk}" if re.fullmatch(r"\d+|[IVXLC]+", kk or "") else kk] = {
+            "naam": t.contest[1], "lijst": dict(t.lijststemmen), "kandidaat": dict(t.kandidaatstemmen), "code": {}}
+    return Telling(tellingen[0].verkiezing, lijst, kand, namen, eenheden, code, ("alle", ""))
 
 
 def eenheid_per_kieskring(t: Telling, kieskringen: list) -> dict:

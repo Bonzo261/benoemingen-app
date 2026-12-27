@@ -17,9 +17,10 @@
   <a class="merk" href="{{ P }}/" aria-label="Zetelwacht – naar het overzicht">{% include "_merkteken.html" %}<span class="merknaam">Zetel<span>wacht</span></span><span class="merksub">Benoemingen en opvolging voor centrale stembureaus</span></a>
   {% if gebruiker %}
   <nav>
-    <a href="{{ P }}/">Overzicht</a>
-    <a href="{{ P }}/sjablonen">Sjablonen</a>
-    {% if gebruiker.is_appbeheerder %}<a href="{{ P }}/beheer">Beheer</a>{% endif %}
+    {% set pad = (request.url.path if request is defined and request else '')[P|length:] %}
+    <a href="{{ P }}/"{% if pad == '/' %} aria-current="page"{% endif %}>Overzicht</a>
+    <a href="{{ P }}/sjablonen"{% if pad.startswith('/sjablonen') %} aria-current="page"{% endif %}>Sjablonen</a>
+    {% if gebruiker.is_appbeheerder %}<a href="{{ P }}/beheer"{% if pad.startswith('/beheer') %} aria-current="page"{% endif %}>Beheer</a>{% endif %}
     <a href="{{ P }}/wachtwoord">{{ gebruiker.naam }}</a>
     <form method="post" action="{{ P }}/uitloggen"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link" type="submit">Uitloggen</button></form>
   </nav>

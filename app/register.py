@@ -92,6 +92,7 @@ def lees_bestanden(bestanden: list[tuple[str, bytes]]):
     inv = Invoer()
     meldingen, gelezen = [], []
     soort_510 = ""
+    tellingen_c, andere_510 = [], []
     for naam, data in bestanden:
         try:
             s = eml.soort(data)
@@ -103,18 +104,18 @@ def lees_bestanden(bestanden: list[tuple[str, bytes]]):
             elif s == "230b":
                 k = eml.lees_230(data)
                 inv.k230b = eml.voeg_230_samen(inv.k230b, k) if inv.k230b is not None else k
-            elif s.startswith("510"):
-                if s != "510d":
-                    if soort_510 == "510d":
-                        meldingen.append(("info", f"{naam}: een {s} wordt niet gebruikt; de 510d (CSB) is er al."))
-                        continue
-                    meldingen.append(("let_op", f"{naam}: dit is een {s}. Voor de uitslag is de 510d (CSB) bedoeld."))
-                elif soort_510 and soort_510 != "510d":
-                    meldingen[:] = [x for x in meldingen if "Voor de uitslag is de 510d" not in x[1]]
-                    gelezen = [x for x in gelezen if not x[0].startswith("510")]
-                if soort_510 == "510d" and s == "510d":
+            elif s == "510d":
+                if soort_510 == "510d":
                     meldingen.append(("let_op", f"{naam}: er is meer dan één 510d; de app gebruikt de laatste."))
                 inv.t510, soort_510 = eml.lees_510(data), s
+            elif s.startswith("510"):
+                t = eml.lees_510(data)
+                if s == "510c":
+                    tellingen_c.append((naam, t))
+                else:
+                    meldingen.append(("let_op", f"{naam}: dit is een {s} (telling van een gemeente). Voor de uitslag is "
+                                                "de 510d (CSB) bedoeld, of de 510c's van alle hoofdstembureaus."))
+                    andere_510.append((naam, t))
             elif s == "520":
                 inv.u520 = eml.lees_520(data)
             else:
@@ -123,6 +124,29 @@ def lees_bestanden(bestanden: list[tuple[str, bytes]]):
             gelezen.append((s, naam, data))
         except eml.EMLFout as e:
             meldingen.append(("fout", f"{naam}: {e}"))
+    if inv.t510 is not None and (tellingen_c or andere_510):
+        weg = {n for n, _ in tellingen_c + andere_510}
+        gelezen = [x for x in gelezen if x[1] not in weg]
+        meldingen[:] = [x for x in meldingen if "Voor de uitslag is de 510d" not in x[1]]
+        meldingen.append(("info", f"{len(weg)} telling(en) van hoofdstembureaus of gemeenten niet gebruikt; de 510d van "
+                                  "het centraal stembureau is er."))
+    elif tellingen_c:
+        kks = [t.contest[0] for _, t in tellingen_c]
+        dubbel = sorted({k for k in kks if kks.count(k) > 1})
+        if dubbel:
+            meldingen.append(("fout", "Er zijn meer 510c's voor dezelfde kieskring: " + ", ".join(dubbel) + "."))
+        inv.t510 = eml.voeg_510c_samen([t for _, t in tellingen_c])
+        meldingen.append(("info", f"Geen 510d: de app telt de {len(tellingen_c)} telling(en) van de hoofdstembureaus "
+                                  "(510c) op."))
+        if inv.def110a is not None:
+            verwacht = {str(nr) for nr, _ in inv.def110a.kieskringen}
+            ontbreekt = sorted(verwacht - {eml.kieskring_nr(k) or k for k in kks}, key=lambda x: (len(x), x))
+            if ontbreekt and len(verwacht) > 0:
+                namen = dict((str(nr), n) for nr, n in inv.def110a.kieskringen)
+                meldingen.append(("fout", "De 510c ontbreekt voor kieskring " + ", ".join(
+                    f"{k} ({namen.get(k, '')})" for k in ontbreekt) + ". Zonder alle kieskringen klopt het totaal niet."))
+    elif andere_510:
+        inv.t510 = andere_510[-1][1]
     if inv.k230 is None and inv.k230b is not None:
         inv.k230 = inv.k230b
         meldingen.append(("let_op", "Er is geen 230c. De kandidaten komen uit de 230b, die geen adressen bevat. "
@@ -1339,6 +1363,51 @@ def onverenigbaar_melding(k, uitslag: bool = False, categorie: str = "GR") -> st
     if is_bestuurder(k, w):
         tekst += " " + w["ontslag"]
     return tekst
+
+
+NAAMVELDEN = ("voorletters", "voornaam", "tussenvoegsel", "achternaam")
+
+
+def corrigeer_naam(con, kandidaat_id: int, nieuw: dict, bron: str, gebruiker_id: int) -> int:
+    """Corrigeert de naam van een kandidaat, bijvoorbeeld voorletters volgens de BRP ("F.d.C." in plaats van "F.D.C.").
+    Geldt ook voor dezelfde persoon op de andere lijsten van een lijstengroep. Geeft het aantal gewijzigde kandidaten.
+    Wijzigt niets aan de rangschikking: die gaat op lijst en positie."""
+    k = con.execute("SELECT * FROM kandidaat WHERE id=?", (kandidaat_id,)).fetchone()
+    if k is None:
+        raise RegisterFout("Onbekende kandidaat.")
+    nieuw = {v: " ".join(str(nieuw.get(v, "")).split()) for v in NAAMVELDEN}
+    if not nieuw["achternaam"] or not nieuw["voorletters"]:
+        raise RegisterFout("Vul ten minste de voorletters en de achternaam in.")
+    if not bron.strip():
+        raise RegisterFout("Vul de bron van de correctie in (bijvoorbeeld: uittreksel BRP van 2 april).")
+    oud = {v: k[v] for v in NAAMVELDEN}
+    if oud == nieuw:
+        raise RegisterFout("De naam is niet veranderd.")
+    ids = [k["id"]]
+    if k["persoon"]:
+        ids = [r["id"] for r in con.execute("SELECT id FROM kandidaat WHERE periode_id=? AND persoon=?",
+                                            (k["periode_id"], k["persoon"]))]
+    with db.transactie(con):
+        for kid in ids:
+            con.execute("UPDATE kandidaat SET voorletters=?, voornaam=?, tussenvoegsel=?, achternaam=? WHERE id=?",
+                        (*[nieuw[v] for v in NAAMVELDEN], kid))
+            con.execute("INSERT INTO naamcorrectie (kandidaat_id, oud, nieuw, bron, gebruiker_id, aangemaakt) "
+                        "VALUES (?,?,?,?,?,datetime('now'))",
+                        (kid, json.dumps(oud, ensure_ascii=False), json.dumps(nieuw, ensure_ascii=False), bron.strip(),
+                         gebruiker_id))
+        db.log(con, gebruiker_id, k["periode_id"], "naam gecorrigeerd",
+               {"was": _naam(k), "wordt": _naam({**dict(k), **nieuw}), "bron": bron.strip(), "kandidaten": len(ids)})
+    return len(ids)
+
+
+def naamcorrecties(con, kandidaat_id: int) -> list[dict]:
+    uit = []
+    for r in con.execute("SELECT n.*, g.naam AS door FROM naamcorrectie n LEFT JOIN gebruiker g ON g.id=n.gebruiker_id "
+                         "WHERE n.kandidaat_id=? ORDER BY n.id", (kandidaat_id,)):
+        d = dict(r)
+        d["oud"], d["nieuw"] = json.loads(r["oud"]), json.loads(r["nieuw"])
+        uit.append(d)
+    return uit
 
 
 def zet_onverenigbaar(con, kandidaat_id: int, functie: str, toelichting: str, gebruiker_id: int):
