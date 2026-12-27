@@ -8,7 +8,7 @@ from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import Response
 from . import auth, backup, db, extern, handtekening, logboek as logmod, register, termijnen, versie, voorbeeld
-from .web import formulier, fout, met_login, render, terug, u, vereis_appbeheerder
+from .web import formulier, met_login, render, terug, vereis_appbeheerder
 
 
 @met_login

@@ -1,7 +1,6 @@
 """Gedeelde onderdelen van de webapp: instellingen, templates, sessie, rechten en hulpfuncties voor de routes."""
 from __future__ import annotations
 
-import hashlib
 import os
 import secrets
 from datetime import date

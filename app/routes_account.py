@@ -7,7 +7,7 @@ from datetime import date
 from starlette.requests import Request
 from starlette.responses import RedirectResponse
 from . import auth, db, logboek as logmod, meldingen, register
-from .web import csrf_token, formulier, fout, get_con, HIER, met_login, render, templates, terug, u
+from .web import csrf_token, formulier, get_con, HIER, met_login, render, templates, terug, u
 
 
 async def installeren(request: Request):

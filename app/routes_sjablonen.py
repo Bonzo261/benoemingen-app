@@ -6,8 +6,7 @@ from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import Response
 from urllib.parse import quote
-from . import auth, db, documenten, opmaak, register, sjablonen, voorbeeld, wordbrief
-from .routes_beheer import beheer
+from . import auth, db, documenten, opmaak, register, sjablonen, wordbrief
 from .web import formulier, met_login, render, terug
 
 
