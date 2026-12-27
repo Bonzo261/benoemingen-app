@@ -179,3 +179,22 @@ def test_vernietigen_met_tijdelijke_vervanging(raad):
     assert t["tijdelijk_ontslag"] == 1
     assert con.execute("SELECT COUNT(*) FROM tijdelijk_ontslag").fetchone()[0] == 0
     assert con.execute("SELECT COUNT(*) FROM kandidaat").fetchone()[0] == 0
+
+
+def test_tijdlijn_toont_vervanger_als_huidige_bezetter(raad):
+    from app import overzicht
+    con, pid = raad
+    lid = k(con, 2, 1)
+    vid = register.verleen_tijdelijk_ontslag(con, lid["id"], "ziekte", "2026-09-01", "2026-09-02", 1)
+    register.benoem_opvolger(con, vid, "2026-09-03", 1)
+
+    def zetel():
+        return next(z for z in overzicht.tijdlijnen(con, pid) if z["nu"] and z["nu"]["id"] == lid["id"])
+    z = zetel()
+    assert z["vervanger"] is None  # vervanger nog niet toegelaten
+    toelaten(con, "2026-09-10")
+    z = zetel()
+    assert z["vervanger"]["kandidaat"]["positie"] == 7 and z["vervanger"]["tot"] == "2026-12-23"
+    assert any("(ziekte)" in g["tekst"] for g in z["gebeurtenissen"])
+    register.verwerk_einde_vervangingen(con, pid, "2026-12-23")
+    assert zetel()["vervanger"] is None

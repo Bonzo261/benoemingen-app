@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.26.1 – 27-12-2026
+- Tijdlijn per zetel: bij een lopend tijdelijk ontslag (X 10) staat de toegelaten vervanger als huidige bezetter, met "tijdelijk, voor … tot …". Eerder stond daar het lid met tijdelijk ontslag. De zetel staat dan open.
+- De reden van het tijdelijk ontslag staat in de tijdlijn als omschrijving ("zwangerschap en bevalling" in plaats van de code).
+
 ## 1.26.0 – 27-12-2026
 - **Eilandsraad (ER)** van Bonaire, Sint Eustatius en Saba: één kieskring, drempel zoals bij de gemeenteraad (50% bij minder dan 19 zetels). Onverenigbare functies volgens artikel 14 van de Wet openbare lichamen Bonaire, Sint Eustatius en Saba; *benoemd tot eilandgedeputeerde* als reden van vertrek, en na de verkiezing mag een lid tijdelijk ook eilandgedeputeerde zijn (artikel 14, tweede lid). Tijdelijke vervanging (X 10) kan. Fictieve testset `testdata/er2027.zip`.
 - **Waar de mededeling van een benoeming verschijnt (W 7):** bij de eilandsraad en het kiescollege van een openbaar lichaam in het afkondigingsblad van het openbaar lichaam; bij het kiescollege niet-ingezetenen in de Staatscourant, zoals de bekendmaking van de uitslag (artikel Pa 5 Kiesbesluit). Voorheen noemde de app bij een kiescollege altijd de Staatscourant.
