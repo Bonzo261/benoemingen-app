@@ -606,7 +606,7 @@ async def vacature(request: Request):
                 tekst += " Niet gemaakt: " + " ".join(overgeslagen)
             return terug(f"/vacature/{vid}#brieven", request, tekst, "let_op" if overgeslagen else "ok")
         lijst_keuze = str(f.get("lijst_id", "")).strip()
-        bid = register.benoem_opvolger(con, vid, datum_veld(f, "datum"), g["id"],
+        register.benoem_opvolger(con, vid, datum_veld(f, "datum"), g["id"],
                                        int(lijst_keuze) if lijst_keuze.isdigit() else None,
                                        str(f.get("toelichting_keuze", "")).strip())
         return terug(f"/vacature/{vid}#brieven", request, "De {} is benoemd. Maak nu de brieven.".format(
