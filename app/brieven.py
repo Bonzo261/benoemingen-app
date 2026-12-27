@@ -76,9 +76,18 @@ def aanhef(k) -> str:
 BLAD_W7 = {"GR": "het gemeenteblad", "PS": "het provinciaal blad", "AB": "het waterschapsblad"}
 
 
+def blad_w7(categorie: str, orgaan: str = "") -> str:
+    """Waar de mededeling van een benoeming (W 7) verschijnt. Eilandsraad en kiescollege van een openbaar lichaam
+    (Bonaire, Sint Eustatius, Saba): het afkondigingsblad. Het kiescollege niet-ingezetenen: de Staatscourant, zoals de
+    bekendmaking van de uitslag (artikel Pa 5 Kiesbesluit). Overig: tabel; anders de Staatscourant."""
+    if categorie == "ER" or (categorie == "KC" and "niet-ingezetenen" not in (orgaan or "").lower()):
+        return "het afkondigingsblad van het openbaar lichaam"
+    return BLAD_W7.get(categorie, "de Staatscourant")
+
+
 def bekendmaking_zin(categorie: str, orgaan: str) -> str:
     """W 7: van iedere benoeming wordt terstond mededeling gedaan; afschrift van het besluit aan het orgaan."""
-    blad = BLAD_W7.get(categorie, "de Staatscourant")
+    blad = blad_w7(categorie, orgaan)
     return (f"Van deze benoeming wordt terstond mededeling gedaan in {blad} (artikel W 7, eerste lid, van de Kieswet). "
             f"Een afschrift van dit besluit gaat naar {orgaan} (artikel W 7, tweede lid).")
 

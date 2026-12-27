@@ -14,7 +14,7 @@ from app.rangschikking import boven, rangschik, standaard_drempelpercentage  # n
 
 TD = os.path.join(os.path.dirname(__file__), "..", "testdata")
 ORGAAN = {"EP": "het Europees Parlement", "EK": "de Eerste Kamer der Staten-Generaal",
-          "KC": "het kiescollege niet-ingezetenen"}
+          "KC": "het kiescollege niet-ingezetenen", "ER": "de eilandsraad van het openbaar lichaam Bonaire"}
 
 
 def maak_con(tmp_path, soort):
@@ -123,3 +123,37 @@ def test_ek_eks_110a_en_230c():
     assert [n for _, n in d110.kieskringen][-4:] == ["Bonaire", "Sint Eustatius", "Saba", "Buitenland"]
     k = eml.lees_230(open(os.path.join(d, "230c-ek27.eml.xml"), "rb").read())
     assert {l.kieskring for l in k.lijsten} <= {str(nr) for nr, _ in d110.kieskringen}
+
+
+def test_er(tmp_path):
+    con = maak_con(tmp_path, "ER")
+    pid, m = importeer(con, "er2027.zip")
+    assert not [x for x in m if x[0] in ("fout", "let_op")], m
+    p = con.execute("SELECT * FROM periode WHERE id=?", (pid,)).fetchone()
+    assert (p["categorie"], p["zetels"], p["drempel_pct"]) == ("ER", 9, 50)
+    assert [r[0] or 0 for r in con.execute("SELECT zetels FROM lijst ORDER BY nr")] == [3, 3, 2, 1, 0]
+    assert gekozen(con, 2) == [1, 4, 2]          # nummer 4 met voorkeurstemmen (574 > 520)
+    assert register.controleer_opgeslagen_520(con, pid) == []
+    ids = register.benoem_na_uitslag(con, pid, "2027-03-23", 1)
+    con.execute("UPDATE kandidaat SET onverenigbaar='eilandgedeputeerde' WHERE id=(SELECT kandidaat_id FROM benoeming WHERE id=?)",
+                (ids[0],))
+    c = brieven.context(con, ids[0])
+    assert "afkondigingsblad van het openbaar lichaam" in c["bekendmaking"]
+    assert "eilandgedeputeerden aftreden" in c["onverenigbaar_zin"]
+    for code, sj in opmaak.STANDAARD.items():
+        tekst = re.sub(r"<[^>]+>", " ", opmaak.naar_html(sj["tekst"], c))
+        for woord in ("gemeenteblad", "Gemeentewet", "raadslid", "wethouder"):
+            assert woord not in tekst, (code, woord)
+    # vertrek wegens benoeming tot eilandgedeputeerde
+    con.execute("UPDATE benoeming SET status='toegelaten'")
+    con.execute("UPDATE kandidaat SET status='lid' WHERE gekozen=1")
+    kid = con.execute("SELECT kandidaat_id FROM benoeming WHERE id=?", (ids[1],)).fetchone()[0]
+    assert register.registreer_vertrek(con, kid, "eilandgedeputeerde", "2027-05-01", 1) is not None
+    assert con.execute("SELECT onverenigbaar FROM kandidaat WHERE id=?", (kid,)).fetchone()[0] == "eilandgedeputeerde"
+
+
+def test_blad_w7():
+    assert brieven.blad_w7("KC", "het kiescollege niet-ingezetenen") == "de Staatscourant"
+    assert brieven.blad_w7("KC", "het kiescollege van het openbaar lichaam Saba") == "het afkondigingsblad van het openbaar lichaam"
+    assert brieven.blad_w7("ER", "de eilandsraad van Bonaire") == "het afkondigingsblad van het openbaar lichaam"
+    assert brieven.blad_w7("GR") == "het gemeenteblad" and brieven.blad_w7("EK") == "de Staatscourant"
