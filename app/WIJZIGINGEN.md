@@ -1,6 +1,6 @@
 # Wijzigingen
 
-## 1.22.2 – nog niet uitgebracht
+## 1.22.2 – 27-12-2026
 - **Onderhoud, geen andere werking.** `app/main.py` (ruim 2.000 regels) is opgesplitst: de routes staan per onderwerp in `app/routes_account.py`, `routes_beheer.py`, `routes_periode.py`, `routes_register.py` en `routes_sjablonen.py`; de gedeelde hulpfuncties (instellingen, templates, sessie, rechten, foutafhandeling) in `app/web.py`. `app/main.py` bouwt alleen nog de app op (routes, middleware). Opstarten blijft `uvicorn app.main:app`.
 - De doorloop via HTTP (`tests/e2e.py`) slaagt weer in een submap: de controle verwachtte nog een stylesheet-link zonder versiekenmerk.
 
