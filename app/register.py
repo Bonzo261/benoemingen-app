@@ -137,7 +137,7 @@ def lees_bestanden(bestanden: list[tuple[str, bytes]]):
     return inv, meldingen, gelezen
 
 
-ONDERSTEUND = ("GR", "PS", "TK")
+ONDERSTEUND = ("GR", "PS", "AB", "TK")
 
 
 def controleer_invoer(inv: Invoer) -> list:
@@ -150,12 +150,13 @@ def controleer_invoer(inv: Invoer) -> list:
         m.append(("fout", "De totaaltelling (510d) ontbreekt; zonder stemmen kan de app de rangschikking niet maken."))
     cat = inv.def110a.verkiezing.categorie if inv.def110a else ""
     if inv.def110a and cat not in ONDERSTEUND:
-        m.append(("fout", f"Deze versie ondersteunt de gemeenteraad (GR), provinciale staten (PS) en de Tweede Kamer (TK). "
-                          f"Dit is {cat}; AB, EK, EP en kiescolleges volgen later."))
+        m.append(("fout", f"Deze versie ondersteunt de gemeenteraad (GR), provinciale staten (PS), het algemeen bestuur van "
+                          f"een waterschap (AB) en de Tweede Kamer (TK). Dit is {cat}; EK, EP en kiescolleges volgen later."))
     if inv.k230:
         kks = {l.kieskring for l in inv.k230.lijsten}
-        if len(kks) > 1 and cat == "GR":
-            m.append(("fout", "De kandidatenlijsten van een gemeenteraadsverkiezing hebben meer dan één kieskring."))
+        if len(kks) > 1 and cat in ("GR", "AB"):
+            m.append(("fout", "De kandidatenlijsten van een verkiezing van een gemeenteraad of algemeen bestuur hebben meer "
+                              "dan één kieskring."))
         if len(kks) > 1:
             eenheden, mm = lijstenmod.samenvoegen(inv.k230)
             m.extend(mm)
@@ -1259,12 +1260,21 @@ def lopende_vervangingen(con, pid: int):
     return out
 
 
-def onverenigbaar(k) -> str:
+AMBTENAAR = {
+    "PS": "ambtenaar in dienst van de provincie of werkzaam ten behoeve van de provincie",
+    "AB": "ambtenaar in dienst van het waterschap of werkzaam ten behoeve van het waterschap",
+    "TK": "ambtenaar met een functie die onverenigbaar is met het Kamerlidmaatschap",
+}
+
+
+def onverenigbaar(k, categorie: str | None = None) -> str:
     """Omschrijving van de onverenigbare functie van een kandidaat, of een lege tekst."""
     if not k["onverenigbaar"]:
         return ""
     if k["onverenigbaar"] == "anders":
         return k["onverenigbaar_toelichting"] or ONVERENIGBAAR["anders"]
+    if k["onverenigbaar"] == "ambtenaar" and categorie in AMBTENAAR:
+        return AMBTENAAR[categorie]
     return ONVERENIGBAAR.get(k["onverenigbaar"], k["onverenigbaar"])
 
 
@@ -1297,7 +1307,18 @@ ORGAANWET = {
                           "na de verkiezing combineren met het Kamerlidmaatschap tot over het ontslag is beslist (artikel 57, "
                           "derde lid, Grondwet)."),
            "ontslag": "Ontslag als minister of staatssecretaris gaat bij koninklijk besluit (artikel 43 en 48 Grondwet)."},
+    # Leden van het dagelijks bestuur komen uit het algemeen bestuur en blijven lid: er is geen bestuurder die moet aftreden.
+    "AB": {"wet": "Waterschapswet", "bestuurder": None, "bestuurders": None, "orgaan": "het algemeen bestuur",
+           "lid": "lid van het algemeen bestuur", "college": None, "aftreden": "artikel 14 Waterschapswet",
+           "onverenigbaar_art": "artikel 31, tweede lid, Waterschapswet",
+           "onverenigbaar_bron": "artikel 31, tweede lid, van de Waterschapswet",
+           "tijdelijk_tot": None, "na_uitslag": None, "ontslag": ""},
 }
+
+
+def is_bestuurder(k, w: dict) -> bool:
+    """Is de onverenigbare functie die van de bestuurder van dit orgaan (wethouder, gedeputeerde, minister)?"""
+    return bool(w["bestuurder"]) and k["onverenigbaar"] == w["bestuurder"]
 
 
 def orgaanwet(categorie: str) -> dict:
@@ -1306,16 +1327,16 @@ def orgaanwet(categorie: str) -> dict:
 
 def onverenigbaar_melding(k, uitslag: bool = False, categorie: str = "GR") -> str:
     """Waarschuwing bij benoemen en toelaten. Blokkeert niets. uitslag: benoeming na de verkiezingsuitslag."""
-    f = onverenigbaar(k)
+    f = onverenigbaar(k, categorie)
     if not f:
         return ""
     w = orgaanwet(categorie)
-    if uitslag and k["onverenigbaar"] == w["bestuurder"]:
+    if uitslag and is_bestuurder(k, w):
         return f"Deze kandidaat is {f}. {w['na_uitslag']}"
     tekst = (f"Deze kandidaat is {f}. Dat is onverenigbaar met het lidmaatschap van {w['orgaan']} ({w['onverenigbaar_art']}). Het is geen reden om de kandidaat over te slaan: benoemen moet wel (artikel W 2 noemt het niet). "
              f"Neemt de kandidaat de benoeming aan, dan moet hij of zij de functie neerleggen voordat {w['orgaan']} over de "
              "toelating beslist (artikel V 4, eerste lid, Kieswet).")
-    if k["onverenigbaar"] == w["bestuurder"]:
+    if is_bestuurder(k, w):
         tekst += " " + w["ontslag"]
     return tekst
 

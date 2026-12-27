@@ -36,7 +36,7 @@ De app is een hulpmiddel. Het CSB blijft verantwoordelijk: controleer elke benoe
 - Het overzicht toont de lopende vervangingen. Een einddatum binnen 14 dagen staat in rood, binnen 28 dagen in oranje.
 
 **Nog niet:**
-- Het inlezen van de uitslag werkt voor de gemeenteraad (GR), provinciale staten (PS) en de Tweede Kamer (TK). AB, EK, EP en kiescolleges volgen later.
+- Het inlezen van de uitslag werkt voor de gemeenteraad (GR), provinciale staten (PS), het algemeen bestuur van een waterschap (AB) en de Tweede Kamer (TK). EK, EP en kiescolleges volgen later.
 
 ## Starten met Docker
 
