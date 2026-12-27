@@ -4,7 +4,8 @@
   Met 10% van de kiesdeler halen veel kandidaten de drempel; op lijst 2 komen nummer 7 en 9 daardoor hoger.
 - EK2027: 75 zetels, kandidatenlijsten per provincie (RegionCategory PROVINCIE, zoals e-KS de 110a maakt; 16 stuks
   met Bonaire, Sint Eustatius, Saba en Buitenland), voorkeurdrempel 100%: groter dan of gelijk aan de kiesdeler (U 15).
-  Lijst 2 is een lijstengroep (een lijst in provincie 1-8 en een in 9-16). De stemmen zijn stemwaarden.
+  Lijst 2 is een lijstengroep (een lijst in provincie 1-8 en een in 9-16). De 510 bevat de stemmen van de statenleden;
+  de uitslag (520) is berekend met de stemwaarden van 2023 (STEMWAARDEN), die de app bij het inlezen vraagt.
 - KC2027: het kiescollege niet-ingezetenen (25 leden), één kieskring, voorkeurdrempel 25%.
 Bouwt met de onderdelen van maak_testdata.py (Juinen) en maak_testdata_ps_groep.py. Alle personen zijn verzonnen.
 Schrijft testdata/ep2029.zip, testdata/ek2027.zip en testdata/kc2027.zip.
@@ -129,6 +130,9 @@ def kc():
 
 # ---------------------------------------------------------------- Eerste Kamer (per provincie, met een lijstengroep)
 
+# stemwaarden zoals bij de Eerste Kamerverkiezing 2023 (Kiesraad)
+STEMWAARDEN = {1: 139, 2: 153, 3: 117, 4: 252, 5: 109, 6: 388, 7: 283, 8: 537, 9: 692, 10: 100, 11: 478, 12: 240,
+               13: 27, 14: 7, 15: 4, 16: 20}
 PROVINCIES = ["Groningen", "Fryslân", "Drenthe", "Overijssel", "Flevoland", "Gelderland", "Utrecht", "Noord-Holland",
               "Zuid-Holland", "Zeeland", "Noord-Brabant", "Limburg", "Bonaire", "Sint Eustatius", "Saba", "Buitenland"]
 EK_ALLE = tuple(range(1, 17))
@@ -146,16 +150,22 @@ def ek():
         (4, "Lokale Stem", [(EK_ALLE, [f"el{i}" for i in range(1, 11)])]),
     ]
 
-    def reeks(top, n, staart, kk):
-        return [top] + [max(staart - 3 * i + (kk * 11) % 40, 5) for i in range(n - 1)]
+    def raw(n, verdeling):
+        """Stemmen van statenleden/kiescollegeleden op een lijst: de meeste op de lijsttrekker, een paar op anderen."""
+        v = [0] * n
+        for pos, aantal in verdeling.items():
+            v[pos - 1] = aantal
+        return v
 
-    st = {(1, 0): {kk: reeks(5200 - 150 * (kk % 5), 45, 120, kk) for kk in EK_ALLE},
-          (2, 0): {kk: reeks(3100, 20, 90, kk) for kk in range(1, 9)},
-          (2, 1): {kk: reeks(2900, 20, 90, kk) for kk in range(9, 17)},
-          (3, 0): {kk: reeks(2600, 20, 80, kk) for kk in EK_ALLE},
-          (4, 0): {kk: reeks(700, 10, 40, kk) for kk in EK_ALLE}}
-    for kk in EK_ALLE:  # nummer 6 van Partij voor Fictiefland krijgt in elke provincie veel stemwaarde
-        st[(1, 0)][kk][5] = 260
+    # ruwe stemmen per provincie (aantal statenleden of kiescollegeleden); de 510 bevat deze aantallen
+    st = {(1, 0): {kk: raw(45, {1: 14 + kk % 4, 2: 1, 3: 1 if kk <= 12 else 0}) for kk in EK_ALLE},
+          (2, 0): {kk: raw(20, {1: 9, 2: 2}) for kk in range(1, 9)},
+          (2, 1): {kk: raw(20, {1: 8, 3: 1}) for kk in range(9, 17)},
+          (3, 0): {kk: raw(20, {1: 8, 4: 1}) for kk in EK_ALLE},
+          (4, 0): {kk: raw(10, {1: 3}) for kk in EK_ALLE}}
+    for kk in (6, 8, 9, 11):  # nummer 6 van Partij voor Fictiefland: stemmen in de grote provincies
+        st[(1, 0)][kk][5] = 3
+        st[(1, 0)][kk][0] -= 3
     kkn = [(i + 1, n) for i, n in enumerate(PROVINCIES)]
 
     def eid_xml(ind="            "):
@@ -192,7 +202,10 @@ def ek():
     for p in P.values():
         p["dob"] = str(int(p["dob"][:4]) - 4) + p["dob"][4:]
     pk = ps.per_kieskring()
-    s510, tot_l = ps.t510d(pk)
+    s510, _ = ps.t510d(pk)               # de 510 met de ruwe stemmen
+    ps.STEMMEN = {key: {kk: [x * STEMWAARDEN[kk] for x in vs] for kk, vs in per.items()} for key, per in st.items()}
+    pk = ps.per_kieskring()               # gewogen, voor de berekening van de uitslag (520)
+    _, tot_l = ps.t510d(pk)
     z, gekozen, drempel = ps.uitslag(P, pk, tot_l)
     files = {"Verkiezingsdefinitie_EK2027.eml.xml": def110a(), "Totaallijsten_EK2027.eml.xml": ps.k230(P),
              "Totaaltelling_EK2027.eml.xml": s510, "Uitslag_EK2027.eml.xml": ps.u520(P, z, gekozen)}

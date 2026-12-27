@@ -28,12 +28,16 @@ def maak_con(tmp_path, soort):
     return c
 
 
-def importeer(con, naam):
+STEMWAARDEN_2023 = {"1": 139, "2": 153, "3": 117, "4": 252, "5": 109, "6": 388, "7": 283, "8": 537, "9": 692, "10": 100,
+                    "11": 478, "12": 240, "13": 27, "14": 7, "15": 4, "16": 20}
+
+
+def importeer(con, naam, stemwaarden=None):
     z = zipfile.ZipFile(os.path.join(TD, naam))
     inv, m, g = register.lees_bestanden([(n, z.read(n)) for n in z.namelist()])
     fouten = [x for x in register.controleer_invoer(inv) if x[0] == "fout"]
     assert not fouten, fouten
-    return register.importeer(con, 1, inv, g, 1)
+    return register.importeer(con, 1, inv, g, 1, stemwaarden=stemwaarden)
 
 
 def gekozen(con, nr):
@@ -93,12 +97,19 @@ def test_kc(tmp_path):
 
 def test_ek(tmp_path):
     con = maak_con(tmp_path, "EK")
-    pid, m = importeer(con, "ek2027.zip")
+    with pytest.raises(register.RegisterFout, match="stemwaarde"):
+        importeer(con, "ek2027.zip", {"1": 139})
+    pid, m = importeer(con, "ek2027.zip", STEMWAARDEN_2023)
     assert not [x for x in m if x[0] in ("fout", "let_op")], m
+    assert any("gewogen met de stemwaarden" in x[1] for x in m)
     p = con.execute("SELECT * FROM periode WHERE id=?", (pid,)).fetchone()
     assert (p["categorie"], p["zetels"], p["drempel_pct"]) == ("EK", 75, 100)
     assert len(register.kieskring_namen(p)) == 16 and register.kieskring_namen(p)["16"] == "Buitenland"
-    assert gekozen(con, 1)[:3] == [1, 6, 2]     # nummer 6 haalt de hele kiesdeler
+    assert '"16": 20' in p["stemwaarden"]
+    # gewogen: lijst 4 heeft 3 stemmen per provincie, maal de som van de stemwaarden (3.546)
+    assert con.execute("SELECT stemmen FROM lijst WHERE nr=4").fetchone()[0] == 3 * sum(STEMWAARDEN_2023.values())
+    assert gekozen(con, 1)[:3] == [1, 6, 2]     # nummer 6 haalt de hele kiesdeler (gewogen)
+    assert gekozen(con, 3)[:2] == [1, 4]
     assert register.controleer_opgeslagen_520(con, pid) == []
     groep = con.execute("SELECT COUNT(*), SUM(zetels) FROM lijst WHERE nr=2 AND groep=1").fetchone()
     assert groep[0] == 2 and groep[1] == 19

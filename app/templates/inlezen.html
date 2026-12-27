@@ -75,6 +75,15 @@
       <td><input class="smal" type="number" min="0" name="zetels{{ l.nr }}" value="0"></td></tr>{% endfor %}</table>
     <p class="hint">Bij een lijstengroep vult u de zetels van de hele groep in; de app verdeelt ze over de lijsten van de groep (P 12).</p>
   {% endif %}
+  {% if inv.def110a.verkiezing.categorie == 'EK' %}
+    <h3>Stemwaarden (artikel U 2)</h3>
+    <p>Bij de Eerste Kamer telt elke stem met de stemwaarde van de provincie of het kiescollege. De stemwaarden staan niet
+      in de EML-bestanden. Vul ze in zoals het centraal stembureau ze in de Staatscourant heeft bekendgemaakt.</p>
+    <table><tr><th>Nr</th><th>Provincie of kiescollege</th><th class="num">Stemmen</th><th>Stemwaarde</th></tr>
+    {% for nr, naam in inv.def110a.kieskringen %}<tr><td>{{ nr }}</td><td>{{ naam }}</td><td class="num">{{ stemmen_per_kk.get(nr|string, '–') }}</td>
+      <td><input class="smal" type="number" min="1" name="stemwaarde{{ nr }}" required></td></tr>{% endfor %}</table>
+    <p class="hint">De app vermenigvuldigt de stemmen per provincie met de stemwaarde. Kiesdeler, voorkeurdrempel en rangschikking gaan over die gewogen stemmen.</p>
+  {% endif %}
   <button class="primair" type="submit">Inlezen en zittingsperiode maken</button>
 </form>
 {% else %}

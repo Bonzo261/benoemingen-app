@@ -1,6 +1,7 @@
 """Gedeelde onderdelen van de webapp: instellingen, templates, sessie, rechten en hulpfuncties voor de routes."""
 from __future__ import annotations
 
+import json
 import os
 import secrets
 from datetime import date
@@ -94,6 +95,8 @@ templates.env.globals["onverenigbaar_melding"] = register.onverenigbaar_melding
 
 
 templates.env.globals["orgaanwet"] = register.orgaanwet
+templates.env.globals["kieskring_namen"] = register.kieskring_namen
+templates.env.filters["fromjson"] = lambda s: json.loads(s) if s else {}
 
 
 templates.env.globals["llabel"] = lambda l, p=None: register.lijst_label(l, register.kieskring_namen(p) if p else {})

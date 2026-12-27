@@ -425,6 +425,29 @@ def voeg_510c_samen(tellingen: list) -> Telling:
     return Telling(tellingen[0].verkiezing, lijst, kand, namen, eenheden, code, ("alle", ""))
 
 
+def weeg(t: Telling, kieskringen: list, stemwaarden: dict) -> Telling:
+    """Eerste Kamer: de 510 telt stemmen van statenleden en kiescollegeleden; elke stem telt met de stemwaarde van de
+    provincie of het kiescollege (artikel U 2). Geeft een telling met gewogen stemmen: per eenheid (provincie) de
+    stemmen maal de stemwaarde, en als totaal de som daarvan. stemwaarden: kieskringnummer (tekst) -> stemwaarde."""
+    per_kk = eenheid_per_kieskring(t, kieskringen)
+    lijst, kand, code, eenheden = {}, {}, {}, {}
+    for kk, e in per_kk.items():
+        w = int(stemwaarden[kk])
+        ne = {"naam": e["naam"], "lijst": {nr: n * w for nr, n in e["lijst"].items()},
+              "kandidaat": {key: n * w for key, n in e["kandidaat"].items()}, "code": dict(e["code"])}
+        eenheden[f"HSB{kk}"] = ne
+        for nr, n in ne["lijst"].items():
+            lijst[nr] = lijst.get(nr, 0) + n
+        for key, n in ne["kandidaat"].items():
+            kand[key] = kand.get(key, 0) + n
+            if key in e["code"]:
+                ck = (key[0], e["code"][key])
+                code[ck] = code.get(ck, 0) + n
+    # bij een lijstengroep heeft hetzelfde nummer per provincie andere kandidaten: het totaal per (lijst, positie) is dan
+    # geen persoon; de app rekent daar met de eenheden per provincie (zoals bij PS en TK)
+    return Telling(t.verkiezing, lijst, kand, dict(t.lijstnamen), eenheden, code, ("alle", ""))
+
+
 def eenheid_per_kieskring(t: Telling, kieskringen: list) -> dict:
     """Koppelt de telling-eenheden aan kieskringen: kieskringnummer -> eenheid. Een hoofdstembureau heet in de 510d
     meestal "HSB<kieskringnummer>"; anders wordt op de naam van de kieskring gezocht."""

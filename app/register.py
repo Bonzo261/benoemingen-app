@@ -226,11 +226,34 @@ def vergelijk_230(c: eml.Kandidatenlijsten, b: eml.Kandidatenlijsten) -> list:
     return m
 
 
-def importeer(con, orgaan_id: int, inv: Invoer, gelezen, gebruiker_id: int, handmatige_zetels: dict | None = None):
-    """Maakt een zittingsperiode met lijsten, kandidaten, adressen, stemmen en rangschikking."""
+def lees_stemwaarden(inv: Invoer, velden: dict) -> dict:
+    """Eerste Kamer: de stemwaarde per provincie en kiescollege (artikel U 2), zoals het centraal stembureau die in de
+    Staatscourant heeft bekendgemaakt. Ze staan niet in de EML-bestanden en worden dus ingevuld. velden: nr -> tekst."""
+    uit, mist = {}, []
+    for nr, naam in inv.def110a.kieskringen:
+        w = str(velden.get(str(nr), "")).strip()
+        if w.isdigit() and int(w) > 0:
+            uit[str(nr)] = int(w)
+        else:
+            mist.append(naam or str(nr))
+    if mist:
+        raise RegisterFout("Vul de stemwaarde in van: " + ", ".join(mist) + ". De stemwaarden staan niet in de EML-bestanden; "
+                           "het centraal stembureau maakt ze bekend in de Staatscourant (artikel U 2, vierde lid).")
+    return uit
+
+
+def importeer(con, orgaan_id: int, inv: Invoer, gelezen, gebruiker_id: int, handmatige_zetels: dict | None = None,
+              stemwaarden: dict | None = None):
+    """Maakt een zittingsperiode met lijsten, kandidaten, adressen, stemmen en rangschikking.
+    Eerste Kamer: stemwaarden (kieskringnummer -> stemwaarde) zijn verplicht; de stemmen worden daarmee gewogen."""
     fouten = [x for x in controleer_invoer(inv) if x[0] == "fout"]
     if fouten:
         raise RegisterFout(" ".join(x[1] for x in fouten))
+    if inv.def110a.verkiezing.categorie == "EK":
+        stemwaarden = lees_stemwaarden(inv, stemwaarden or {})
+        inv.t510 = eml.weeg(inv.t510, inv.def110a.kieskringen, stemwaarden)
+    else:
+        stemwaarden = None
     v = inv.def110a.verkiezing
     zetels = inv.def110a.zetels
     pct = inv.def110a.voorkeurdrempel or standaard_drempelpercentage(v.categorie, zetels)
@@ -240,9 +263,14 @@ def importeer(con, orgaan_id: int, inv: Invoer, gelezen, gebruiker_id: int, hand
             raise RegisterFout(f"Voor dit orgaan is de verkiezing {v.id} al ingelezen.")
         cur = con.execute(
             "INSERT INTO periode (orgaan_id, verkiezing_id, verkiezing_naam, categorie, verkiezingsdatum, zetels, drempel_pct, aangemaakt,"
-            " kieskringen) VALUES (?,?,?,?,?,?,?,?,?)", (orgaan_id, v.id, v.naam, v.categorie, v.datum, zetels, pct, db.nu(),
-                                                    json.dumps(inv.def110a.kieskringen, ensure_ascii=False)))
+            " kieskringen, stemwaarden) VALUES (?,?,?,?,?,?,?,?,?,?)", (orgaan_id, v.id, v.naam, v.categorie, v.datum, zetels, pct,
+                                                                     db.nu(), json.dumps(inv.def110a.kieskringen, ensure_ascii=False),
+                                                                     json.dumps(stemwaarden) if stemwaarden else ""))
         pid = cur.lastrowid
+        if stemwaarden:
+            meldingen.append(("info", "De stemmen zijn gewogen met de stemwaarden (artikel U 2): " + ", ".join(
+                f"{naam or nr} {stemwaarden[str(nr)]}" for nr, naam in inv.def110a.kieskringen) + "."))
+            db.log(con, gebruiker_id, pid, "stemwaarden", stemwaarden)
         for s, naam, data in gelezen:
             con.execute("INSERT INTO bestand (periode_id, soort, naam, sha256, inhoud, door, op) VALUES (?,?,?,?,?,?,?)",
                         (pid, s, naam, eml.sha256(data), data, gebruiker_id, db.nu()))
