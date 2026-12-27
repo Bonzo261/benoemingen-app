@@ -223,6 +223,8 @@ Een back-up bevat persoonsgegevens. Bewaar hem net zo zorgvuldig als de app zelf
 
 ## Versies
 
+De code: `app/main.py` bouwt de app op; de routes staan per onderwerp in `app/routes_*.py` (account, beheer, periode, register, sjablonen) en de gedeelde hulpfuncties in `app/web.py`. De rekenregels en gegevens staan in losse modules zoals `app/register.py`, `app/lijstengroep.py` en `app/brieven.py`.
+
 De app heeft een versienummer (`app/versie.py`) en een overzicht van de wijzigingen ([`app/WIJZIGINGEN.md`](app/WIJZIGINGEN.md), ook via [`CHANGELOG.md`](CHANGELOG.md)), te zien via de link onderaan elke pagina. Daar staat ook de korte commit-hash en de bouwdatum.
 
 Een nieuwe versie uitbrengen: verhoog het nummer en vul de wijzigingen aan in dezelfde pull request. Zet na het mergen een tag op main (`git tag v1.7.0 && git push origin v1.7.0`); de workflow publiceert het image dan ook als `bonzo261/benoemingen-app:1.7.0`. Zo kunt u in Plesk een vaste versie kiezen in plaats van `latest`.
