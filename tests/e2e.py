@@ -200,6 +200,22 @@ _kab = re.search(r'href="/kandidaat/(\d+)"', h).group(1)
 _h = b.get(f"/kandidaat/{_kab}")
 check("Waterschapswet" in _h and "Benoemd tot wethouder" not in _h, "AB: kandidaatpagina noemt de Waterschapswet, geen wethouder")
 
+# 110a noemt meer zetels dan de 520 verdeelt: melding en handmatig aanpassen (de EML's zelf blijven zoals ze zijn)
+import zipfile as _zf
+_bron = _zf.ZipFile(os.path.join(TD, "ab2027.zip"))
+_buf = io.BytesIO()
+with _zf.ZipFile(_buf, "w") as _z:
+    for _n in _bron.namelist():
+        _z.writestr(_n, _bron.read(_n).replace(b"<kr:NumberOfSeats>22<", b"<kr:NumberOfSeats>25<"))
+b.post("/beheer", {"actie": "orgaan", "csb_id": "2", "naam": "Waterschap met geborgde zetels", "soort": "AB"})
+_ogz = re.search(r'/orgaan/(\d+)">Waterschap met geborgde zetels', b.get("/")).group(1)
+h = b.upload(f"/orgaan/{_ogz}/inlezen", {}, [("ab25.zip", _buf.getvalue())])
+h = b.post(f"/orgaan/{_ogz}/inlezen", {"stap": "bevestig", "token": re.search(r'name="token" value="([^"]+)"', h).group(1)})
+check('name="actie" value="zetels"' in h and "de periode rekent met <b>25</b>" in h, "afwijkend aantal zetels: melding en formulier")
+_pgz = re.search(r'/periode/(\d+)', b.url).group(1)
+h = b.post(f"/periode/{_pgz}", {"actie": "zetels", "zetels": "22", "toelichting": "110a telt geborgde zetels mee"})
+check("Het aantal te verdelen zetels is 22" in (melding(h) or ("", ""))[1] and 'value="zetels"' not in h, "aantal te verdelen zetels aangepast")
+
 # naam corrigeren (bijv. voorletters volgens de BRP)
 _h = b.post(f"/kandidaat/{_kab}", {"actie": "naam", "voorletters": "F.d.C.", "voornaam": "Fleur", "tussenvoegsel": "",
                                    "achternaam": "Testnaam", "bron": "uittreksel BRP"})

@@ -75,3 +75,20 @@ def test_vacature_ab(con):
     vid = register.registreer_vertrek(con, k["id"], "ontslag", "2027-06-01", 1)
     opv, _, _ = register.zoek_opvolger(con, vid)
     assert opv["positie"] == 8
+
+
+def test_110a_noemt_meer_zetels_dan_de_520(con):
+    """AB2023 Rijn en IJssel: de 110a noemt 30 leden (ook geborgde zetels), de 520 verdeelt er 26. De app meldt het en past
+    niets zelf aan (de EML's zijn officieel); het CSB kan het aantal te verdelen zetels daarna aanpassen."""
+    z = zipfile.ZipFile(ZIP)
+    fs = [(n, z.read(n).replace(b"<kr:NumberOfSeats>22<", b"<kr:NumberOfSeats>25<")) for n in z.namelist()]
+    inv, m, g = register.lees_bestanden(fs)
+    pid, mm = register.importeer(con, 1, inv, g, 1)
+    assert any("Samen 22 zetels toegewezen; de 110a noemt 25" in x[1] for x in mm)
+    assert con.execute("SELECT zetels FROM periode WHERE id=?", (pid,)).fetchone()[0] == 25
+    with pytest.raises(register.RegisterFout):
+        register.pas_zetels_aan(con, pid, 22, "", 1)
+    register.pas_zetels_aan(con, pid, 22, "110a telt geborgde zetels mee", 1)
+    assert con.execute("SELECT zetels FROM periode WHERE id=?", (pid,)).fetchone()[0] == 22
+    assert gekozen(con, 2) == [1, 7, 2, 3, 4, 5]
+    assert con.execute("SELECT COUNT(*) FROM logboek WHERE actie='aantal te verdelen zetels aangepast'").fetchone()[0] == 1

@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.22.1 – nog niet uitgebracht
+- **Waterschappen 2023 getoetst.** De echte EML-bestanden van alle 21 waterschappen (verkiezingsdefinitie, kandidatenlijsten, totaaltelling en uitslag) zijn ingelezen. Bij 20 komen zetels, gekozenen en voorkeurstemmen precies overeen met de 520. Bij Rijnland gaf de 520 de zetel van 50PLUS aan nummer 2, omdat de lijsttrekker was overleden (P 19a); de app meldt dat verschil en volgt de 520, zoals bedoeld.
+- Noemt de 110a een ander aantal zetels dan de 520 verdeelt (bij Rijn en IJssel 30 tegen 26: de 110a telt ook de geborgde zetels mee), dan meldt de app dat bij het inlezen en op de periodepagina. De EML-bestanden van het centraal stembureau zijn officieel, dus de app past niets zelf aan; een beheerder kan het aantal te verdelen zetels op de periodepagina aanpassen, met toelichting (logboek). Kiesdeler, voorkeurdrempel en rangschikking worden dan opnieuw berekend. Bij Rijn en IJssel verandert de rangschikking daardoor niet.
+- De controle van een opgeslagen 520 op de periodepagina gebruikt alle ingelezen kandidatenlijsten. Bij meer kieskringen (een 230b per kieskring) las ze er maar één, en meldde dan ten onrechte dat gekozenen van een lijst die niet in alle kieskringen meedoet niet te vinden waren.
+
 ## 1.22.0 – 27-12-2026
 - **Getoetst aan echte uitslagen.** De berekening van zetels, gekozenen en rangschikking is vergeleken met het proces-verbaal van het centraal stembureau van drie verkiezingen:
   - **Tweede Kamer 2025** (EML-bestanden van de Kiesraad, deel 1, tegen het P 22-1): 150 zetels, 43 lijsten in 20 kieskringen; de rangschikking van alle 471 combinaties van lijst en kieskring en de kieskring van toewijzing van de 3 gekozenen in lijstengroep 13 (ChristenUnie) komen overeen. Inlezen via de app duurt ongeveer 15 seconden.

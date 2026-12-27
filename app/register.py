@@ -303,7 +303,13 @@ def importeer(con, orgaan_id: int, inv: Invoer, gelezen, gebruiker_id: int, hand
         else:
             raise RegisterFout("Er is geen 520. Vul het aantal zetels per lijst in (uit het proces-verbaal P 22).")
         if sum(zetels_per_lijst.values()) != zetels:
-            meldingen.append(("let_op", f"Samen {sum(zetels_per_lijst.values())} zetels toegewezen; de 110a noemt {zetels}."))
+            # De EML's van het centraal stembureau zijn officieel: de app past niets zelf aan, maar meldt het. Het centraal
+            # stembureau kan het aantal te verdelen zetels op de periodepagina aanpassen (bijv. AB2023 Rijn en IJssel:
+            # de 110a noemt 30, ook de geborgde zetels; de 520 verdeelt er 26).
+            meldingen.append(("let_op", f"Samen {sum(zetels_per_lijst.values())} zetels toegewezen; de 110a noemt {zetels}. "
+                                        f"De app rekent kiesdeler en voorkeurdrempel met {zetels} uit de 110a. Noemt de 110a "
+                                        "ook zetels die niet gekozen worden (zoals geborgde zetels bij een waterschap), pas dan "
+                                        "het aantal te verdelen zetels aan op de periodepagina."))
         for nr, z in zetels_per_lijst.items():
             con.execute("UPDATE lijst SET zetels=? WHERE periode_id=? AND nr=? AND groep=0", (z, pid, nr))
         meldingen += bereken_rangschikking(con, pid, inv.u520)
@@ -361,20 +367,58 @@ def koppel_520(u: eml.Uitslag, k230: eml.Kandidatenlijsten, overslaan=()):
                   for gk, g in zip([x for x in gekozen if x[0] == nr], lijst) if g.voorkeur}
 
 
+def pas_zetels_aan(con, pid: int, zetels: int, toelichting: str, gebruiker_id: int) -> list:
+    """Het centraal stembureau stelt het aantal te verdelen zetels vast als de 110a een ander aantal noemt dan de 520
+    verdeelt. Kiesdeler, voorkeurdrempel en rangschikking worden opnieuw berekend; de zetels per lijst blijven die van
+    de 520. Komt in het logboek."""
+    p = con.execute("SELECT * FROM periode WHERE id=?", (pid,)).fetchone()
+    if p is None:
+        raise RegisterFout("Onbekende zittingsperiode.")
+    if zetels < 1:
+        raise RegisterFout("Vul een aantal zetels in.")
+    if not toelichting.strip():
+        raise RegisterFout("Vul een toelichting in (bijvoorbeeld: de 110a telt de geborgde zetels mee; besluit CSB van ...).")
+    rij520 = con.execute("SELECT inhoud FROM bestand WHERE periode_id=? AND soort='520' ORDER BY id DESC LIMIT 1", (pid,)).fetchone()
+    u520 = eml.lees_520(rij520["inhoud"]) if rij520 else None
+    if u520 is not None and not u520.oud_formaat:
+        soort230 = con.execute("SELECT MAX(soort) FROM bestand WHERE periode_id=? AND soort IN ('230c','230b')", (pid,)).fetchone()[0]
+        k230 = None
+        for r in con.execute("SELECT inhoud FROM bestand WHERE periode_id=? AND soort=? ORDER BY id", (pid, soort230)):
+            k = eml.lees_230(r["inhoud"])
+            k230 = eml.voeg_230_samen(k230, k) if k230 is not None else k
+        groep_nrs = {r["nr"] for r in con.execute("SELECT DISTINCT nr FROM lijst WHERE periode_id=? AND groep=1", (pid,))}
+        koppel_520(u520, k230, overslaan=groep_nrs)
+    oud = p["zetels"]
+    with db.transactie(con):
+        con.execute("UPDATE periode SET zetels=? WHERE id=?", (zetels, pid))
+        meldingen = bereken_rangschikking(con, pid, u520)
+        if u520 is not None:
+            meldingen += verdeel_lijstengroepen(con, pid, dict(u520.zetels), u520)
+        db.log(con, gebruiker_id, pid, "aantal te verdelen zetels aangepast",
+               {"was": oud, "wordt": zetels, "toelichting": toelichting.strip()})
+    return meldingen
+
+
 def controleer_opgeslagen_520(con, pid) -> list[str]:
     """Vóór 1.15.0 las de app CandidateIdentifier Id in de 520 als nummer op de lijst. Bij een 520 van Abacus of
     OSV2020 is dat de volgorde van verkiezing. Vergelijkt de opgeslagen 520 opnieuw met de gekozen kandidaten."""
     rij520 = con.execute("SELECT inhoud FROM bestand WHERE periode_id=? AND soort='520' ORDER BY id DESC LIMIT 1", (pid,)).fetchone()
-    rij230 = con.execute("SELECT inhoud FROM bestand WHERE periode_id=? AND soort IN ('230c','230b') ORDER BY soort DESC, id DESC "
-                         "LIMIT 1", (pid,)).fetchone()
-    if rij520 is None or rij230 is None:
+    # Alle kandidatenlijsten van de soort die is ingelezen (230c gaat voor 230b): bij meer kieskringen is er een 230b per
+    # kieskring, en een lijst die alleen in een paar kieskringen meedoet staat niet in elk bestand.
+    soort230 = con.execute("SELECT MAX(soort) FROM bestand WHERE periode_id=? AND soort IN ('230c','230b')", (pid,)).fetchone()[0]
+    rijen230 = con.execute("SELECT inhoud FROM bestand WHERE periode_id=? AND soort=? ORDER BY id", (pid, soort230)).fetchall()
+    if rij520 is None or not rijen230:
         return []
     try:
         u = eml.lees_520(rij520["inhoud"])
         if u.oud_formaat:
             return []
         groep_nrs = {r["nr"] for r in con.execute("SELECT DISTINCT nr FROM lijst WHERE periode_id=? AND groep=1", (pid,))}
-        koppel_520(u, eml.lees_230(rij230["inhoud"]), overslaan=groep_nrs)
+        k230 = None
+        for r in rijen230:
+            k = eml.lees_230(r["inhoud"])
+            k230 = eml.voeg_230_samen(k230, k) if k230 is not None else k
+        koppel_520(u, k230, overslaan=groep_nrs)
     except (eml.EMLFout, RegisterFout) as e:
         return [f"De opgeslagen 520 kon niet opnieuw worden gecontroleerd: {e}"]
     nu = {(r["nr"], r["positie"]) for r in con.execute(

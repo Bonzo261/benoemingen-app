@@ -693,6 +693,13 @@ async def periode(request: Request):
                 con.execute("UPDATE vacature SET na_eerste_vergadering=CASE WHEN datum>? THEN 1 ELSE 0 END WHERE periode_id=? AND status='open'", (ev, pid))
             db.log(con, g["id"], pid, "eerste vergadering", ev)
             return terug(f"/periode/{pid}", request, "Opgeslagen.")
+        if actie == "zetels":
+            vereis_orgaan(request, o["id"], "beheerder")
+            z = str(f.get("zetels", "")).strip()
+            mm = register.pas_zetels_aan(con, pid, int(z) if z.isdigit() else 0, str(f.get("toelichting", "")), g["id"])
+            extra = [x[1] for x in mm if x[0] in ("fout", "let_op")]
+            return terug(f"/periode/{pid}", request, f"Het aantal te verdelen zetels is {z}. Kiesdeler, voorkeurdrempel en "
+                         "rangschikking zijn opnieuw berekend." + (" Let op: " + " ".join(extra) if extra else ""))
         if actie == "benoem_uitslag":
             ids = register.benoem_na_uitslag(con, pid, datum_veld(f, "datum"), g["id"])
             return terug(f"/periode/{pid}", request, f"{len(ids)} benoemingen vastgelegd. Maak nu de kennisgevingen.")
