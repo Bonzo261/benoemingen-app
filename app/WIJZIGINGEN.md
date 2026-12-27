@@ -1,6 +1,6 @@
 # Wijzigingen
 
-## 1.21.0 – nog niet uitgebracht
+## 1.21.0 – 27-12-2026
 - **Algemeen bestuur van een waterschap.** Een uitslag van het algemeen bestuur (AB) wordt ingelezen, zoals Abacus en OSV die maken: één kieskring onder het waterschap. De geborgde zetels worden niet gekozen en staan niet in de EML; de app beheert alleen de gekozen zetels. Getest met een fictieve set (`testdata/ab2027.zip`).
 - Teksten bij het algemeen bestuur: onverenigbare functies volgens artikel 31, tweede lid, Waterschapswet; mededeling van een benoeming (W 7) in het waterschapsblad. Er is geen reden "benoemd tot bestuurder": een lid van het dagelijks bestuur blijft lid van het algemeen bestuur.
 - "Ambtenaar" heet per soort orgaan ambtenaar van de gemeente, de provincie of het waterschap.
