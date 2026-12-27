@@ -25,24 +25,38 @@ def drempel(kd: Fraction, percentage: int) -> Fraction:
 
 
 def standaard_drempelpercentage(categorie: str, zetels: int) -> int:
-    """Voorkeurdrempel als de 110a er geen heeft: 25%, of 50% bij minder dan 19 zetels (P 15; zo rekent Abacus ook)."""
+    """Voorkeurdrempel als de 110a er geen heeft: 25%, of 50% bij minder dan 19 zetels (P 15; zo rekent Abacus ook).
+    Europees Parlement 10% (Y 23a), Eerste Kamer 100%: de hele kiesdeler (U 15, derde lid)."""
+    if categorie == "EP":
+        return 10
+    if categorie == "EK":
+        return 100
     if zetels < 19:
         return 50
     return 25
 
 
-def rangschik(posities: list[int], stemmen: dict[int, int], drempelwaarde: Fraction):
+def boven(stemmen, drempelwaarde: Fraction, of_gelijk: bool = False) -> bool:
+    """Haalt een aantal stemmen de voorkeurdrempel? P 15: *groter dan* de drempel (zoals Abacus). Bij de Eerste Kamer:
+    groter dan *of gelijk aan* de kiesdeler (U 15, derde lid)."""
+    if drempelwaarde <= 0:
+        return False
+    s = Fraction(stemmen or 0)
+    return s >= drempelwaarde if of_gelijk else s > drempelwaarde
+
+
+def rangschik(posities: list[int], stemmen: dict[int, int], drempelwaarde: Fraction, of_gelijk: bool = False):
     """posities: kandidaatposities op de lijst; stemmen: positie -> stemmen.
 
     Geeft (volgorde, meldingen) terug. volgorde is een lijst posities.
     """
     # P 15: een aantal stemmen *groter dan* de voorkeurdrempel (zoals Abacus)
-    boven = [p for p in posities if Fraction(stemmen.get(p, 0)) > drempelwaarde and drempelwaarde > 0]
-    boven.sort(key=lambda p: (-stemmen.get(p, 0), p))
+    hoog = [p for p in posities if boven(stemmen.get(p, 0), drempelwaarde, of_gelijk)]
+    hoog.sort(key=lambda p: (-stemmen.get(p, 0), p))
     meldingen = []
-    for a, b in zip(boven, boven[1:]):
+    for a, b in zip(hoog, hoog[1:]):
         if stemmen.get(a, 0) == stemmen.get(b, 0):
             meldingen.append(f"Kandidaten {a} en {b} hebben evenveel stemmen ({stemmen.get(a, 0)}) en zitten boven de "
                              "voorkeurdrempel. De app gebruikt de lijstvolgorde; controleer of loting nodig is.")
-    rest = [p for p in posities if p not in boven]
-    return boven + rest, meldingen
+    rest = [p for p in posities if p not in hoog]
+    return hoog + rest, meldingen

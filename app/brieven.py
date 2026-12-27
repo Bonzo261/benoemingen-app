@@ -89,7 +89,7 @@ def _onverenigbaar_zin(k, b, voor: str, categorie: str = "GR") -> str:
     if not f:
         return ""
     w = register.orgaanwet(categorie)
-    if b["soort"] == "uitslag" and register.is_bestuurder(k, w):
+    if b["soort"] == "uitslag" and register.is_bestuurder(k, w) and w["tijdelijk_tot"]:
         if voor == "benoemde":
             return f"U bent {f}. Na de verkiezing mag u tijdelijk {w['lid']} en {f} zijn, {w['tijdelijk_tot']}."
         return f"De benoemde is {f}. Hij of zij mag tijdelijk {w['lid']} en {f} zijn, {w['tijdelijk_tot']}."

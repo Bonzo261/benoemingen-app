@@ -39,6 +39,10 @@ ACHTER = [("", "Brinkhorst"), ("van der", "Molenwaard"), ("", "Teeuwsen"), ("de"
 STRATEN = ["Kerkstraat", "Molenweg", "Lindenlaan", "Stationsweg", "Brinklaan", "Esdoornhof", "Havenstraat", "Veldweg"]
 
 
+# voorkeurdrempel in procenten van de kiesdeler; bij de Eerste Kamer telt ook gelijk aan de drempel (U 15)
+DREMPEL = 25
+OF_GELIJK = False
+
 def personen():
     out, i = {}, 0
     for nr, naam, n in LIJSTEN:
@@ -183,7 +187,7 @@ def u520(P, lijst, kand, z):
     """520 zoals Abacus en OSV2020 hem maken (EML_NL): alleen lijsten met zetels en de gekozen kandidaten.
     CandidateIdentifier Id = volgorde van verkiezing; Ranking 1 = met voorkeurstemmen, 2 = op lijstvolgorde."""
     kd = sum(lijst.values()) / ZETELS
-    drempel = kd * 0.25
+    drempel = kd * DREMPEL / 100
     s = kop("520").replace('<IssueDate>2026-02-11</IssueDate>\n', '')
     s += '    <Result>\n        <Election>\n' + eid_xml() + '            <Contest>\n                <ContestIdentifier Id="geen"/>\n'
     for nr, naam, n in LIJSTEN:
@@ -192,7 +196,7 @@ def u520(P, lijst, kand, z):
         s += (f'                <Selection>\n                    <AffiliationIdentifier Id="{nr}">\n                        <RegisteredName>{esc(naam)}</RegisteredName>\n'
               f'                    </AffiliationIdentifier>\n                    <Elected>yes</Elected>\n                </Selection>\n')
         pos = list(range(1, n + 1))
-        boven = sorted([p for p in pos if kand[(nr, p)] > drempel], key=lambda p: (-kand[(nr, p)], p))
+        boven = sorted([p for p in pos if (kand[(nr, p)] >= drempel if OF_GELIJK else kand[(nr, p)] > drempel)], key=lambda p: (-kand[(nr, p)], p))
         volg = (boven + [p for p in pos if p not in boven])[:z[nr]]
         for idx, p in enumerate(volg, 1):
             q = P[nr][p - 1]

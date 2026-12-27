@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from . import db, eml, lijsten as lijstenmod, termijnen
-from .rangschikking import drempel, kiesdeler, rangschik, standaard_drempelpercentage
+from .rangschikking import boven, drempel, kiesdeler, rangschik, standaard_drempelpercentage
 
 TERMIJN_UITSLAG = 10
 TERMIJN_VACATURE_NA_EERSTE_VERGADERING = 28
@@ -161,7 +161,9 @@ def lees_bestanden(bestanden: list[tuple[str, bytes]]):
     return inv, meldingen, gelezen
 
 
-ONDERSTEUND = ("GR", "PS", "AB", "TK")
+ONDERSTEUND = ("GR", "PS", "AB", "TK", "EK", "EP", "KC")
+# Eén kieskring: meer kandidatenlijsten per lijstnummer kan dan niet.
+EEN_KIESKRING = ("GR", "AB", "EP", "KC")
 
 
 def controleer_invoer(inv: Invoer) -> list:
@@ -175,12 +177,13 @@ def controleer_invoer(inv: Invoer) -> list:
     cat = inv.def110a.verkiezing.categorie if inv.def110a else ""
     if inv.def110a and cat not in ONDERSTEUND:
         m.append(("fout", f"Deze versie ondersteunt de gemeenteraad (GR), provinciale staten (PS), het algemeen bestuur van "
-                          f"een waterschap (AB) en de Tweede Kamer (TK). Dit is {cat}; EK, EP en kiescolleges volgen later."))
+                          f"een waterschap (AB), de Tweede Kamer (TK), de Eerste Kamer (EK), het Europees Parlement (EP) en "
+                          f"een kiescollege (KC). Dit is {cat}."))
     if inv.k230:
         kks = {l.kieskring for l in inv.k230.lijsten}
-        if len(kks) > 1 and cat in ("GR", "AB"):
-            m.append(("fout", "De kandidatenlijsten van een verkiezing van een gemeenteraad of algemeen bestuur hebben meer "
-                              "dan één kieskring."))
+        if len(kks) > 1 and cat in EEN_KIESKRING:
+            m.append(("fout", "De kandidatenlijsten hebben meer dan één kieskring, maar bij deze verkiezing (gemeenteraad, "
+                              "algemeen bestuur, Europees Parlement of kiescollege) is er één."))
         if len(kks) > 1:
             eenheden, mm = lijstenmod.samenvoegen(inv.k230)
             m.extend(mm)
@@ -447,7 +450,8 @@ def bereken_rangschikking(con, pid, u520: eml.Uitslag | None = None) -> list:
         if l["groep"]:
             continue  # zie verdeel_lijstengroepen
         ks = con.execute("SELECT id, positie, stemmen FROM kandidaat WHERE lijst_id=? ORDER BY positie", (l["id"],)).fetchall()
-        volgorde, mm = rangschik([k["positie"] for k in ks], {k["positie"]: k["stemmen"] or 0 for k in ks}, dr)
+        volgorde, mm = rangschik([k["positie"] for k in ks], {k["positie"]: k["stemmen"] or 0 for k in ks}, dr,
+                                 of_gelijk(p["categorie"]))
         meldingen += [("let_op", f"Lijst {l['nr']}: {x}") for x in mm]
         z = l["zetels"] or 0
         if u520 is not None and not u520.oud_formaat:
@@ -463,7 +467,8 @@ def bereken_rangschikking(con, pid, u520: eml.Uitslag | None = None) -> list:
             # zoals Abacus (P 19): eerst de gekozenen in volgorde van verkiezing, dan de overige kandidaten boven de
             # voorkeurdrempel, dan de rest in lijstvolgorde
             volgorde = gekozen520 + [x for x in volgorde if x not in gekozen520]
-            berekend_voorkeur = {x for x in gekozen520 if Fraction(next((k["stemmen"] or 0 for k in ks if k["positie"] == x), 0)) > dr}
+            berekend_voorkeur = {x for x in gekozen520 if boven(next((k["stemmen"] or 0 for k in ks if k["positie"] == x), 0), dr,
+                                                                 of_gelijk(p["categorie"]))}
             if voorkeur520 != berekend_voorkeur:
                 meldingen.append(("info", f"Lijst {l['nr']}: welke kandidaten met voorkeurstemmen gekozen zijn, wijkt af tussen "
                                           "de 520 en de berekening. Controleer de voorkeurdrempel."))
@@ -486,6 +491,11 @@ def bereken_rangschikking(con, pid, u520: eml.Uitslag | None = None) -> list:
             con.execute("UPDATE kandidaat SET rang=?, gekozen=? WHERE lijst_id=? AND positie=?",
                         (rang, 1 if rang <= z else 0, l["id"], pos))
     return meldingen
+
+
+def of_gelijk(categorie: str) -> bool:
+    """Eerste Kamer: voorkeurstemmen tellen bij een aantal groter dan *of gelijk aan* de kiesdeler (U 15, derde lid)."""
+    return categorie == "EK"
 
 
 def drempel_periode(con, pid) -> Fraction:
@@ -540,7 +550,7 @@ def verdeel_lijstengroepen(con, pid, zetels_per_lijst: dict, u520: eml.Uitslag |
                                     [lg.Kand(k["positie"], k["persoon"] or f"id{k['id']}", k["stemmen"] or 0) for k in ks],
                                     lijst_label(l, kk_namen)))
         G = int(zetels_per_lijst.get(nr, 0) or 0)
-        r = lg.verdeel(G, lijsten, dr)
+        r = lg.verdeel(G, lijsten, dr, of_gelijk(p["categorie"]))
         meldingen.append(("info", f"Lijstengroep {nr} ({rijen[0]['naam'] or 'blanco'}): {G} zetels, groepskiesdeler "
                                   f"{float(r.groepskiesdeler):.4f}. " + "; ".join(
             f"{next(x.naam for x in lijsten if x.sleutel == q['sleutel'])}: {q['stemcijfer']} stemmen, {q['volle']} volle zetel(s)"
@@ -910,7 +920,7 @@ def bijzondere_opvolging(con, v):
         for k in con.execute("SELECT * FROM kandidaat WHERE lijst_id=?", (o["id"],)):
             if k["persoon"] in eigen_personen:
                 continue  # staat ook op de eigen lijst: daar volgens de rangschikking (W 1, eerste lid)
-            if dr <= 0 or Fraction(k["stemmen_groep"] or k["stemmen"] or 0) <= dr:
+            if not boven(k["stemmen_groep"] or k["stemmen"] or 0, dr, of_gelijk(p["categorie"])):
                 continue
             # "niet gekozen": wie bij de uitslag op een lijst van de groep gekozen is, valt erbuiten
             if k["gekozen"] or any(z["gekozen"] for z in zelfde_persoon(con, k)) or uitsluitingsreden(con, k, v) is not None:
@@ -1258,6 +1268,9 @@ def verleen_tijdelijk_ontslag(con, kandidaat_id: int, reden: str, besluit_datum:
     k = con.execute("SELECT * FROM kandidaat WHERE id=?", (kandidaat_id,)).fetchone()
     if k is None or k["status"] != "lid":
         raise RegisterFout("Alleen een lid kan tijdelijk ontslag krijgen.")
+    cat = con.execute("SELECT categorie FROM periode WHERE id=?", (k["periode_id"],)).fetchone()["categorie"]
+    if cat == "KC":
+        raise RegisterFout("Tijdelijke vervanging (artikel X 10) geldt niet voor een kiescollege.")
     if k["vervanger_van"] is not None:
         raise RegisterFout("Dit lid is zelf tijdelijk vervanger. Tijdelijk ontslag voor een vervanger zit niet in deze versie; "
                            "handel dit met de hand af.")
@@ -1332,6 +1345,9 @@ AMBTENAAR = {
     "PS": "ambtenaar in dienst van de provincie of werkzaam ten behoeve van de provincie",
     "AB": "ambtenaar in dienst van het waterschap of werkzaam ten behoeve van het waterschap",
     "TK": "ambtenaar met een functie die onverenigbaar is met het Kamerlidmaatschap",
+    "EK": "ambtenaar met een functie die onverenigbaar is met het lidmaatschap van de Eerste Kamer",
+    "EP": "ambtenaar met een functie die onverenigbaar is met het lidmaatschap van het Europees Parlement",
+    "KC": "ambtenaar met een functie die onverenigbaar is met het lidmaatschap van het kiescollege",
 }
 
 
@@ -1375,6 +1391,31 @@ ORGAANWET = {
                           "na de verkiezing combineren met het Kamerlidmaatschap tot over het ontslag is beslist (artikel 57, "
                           "derde lid, Grondwet)."),
            "ontslag": "Ontslag als minister of staatssecretaris gaat bij koninklijk besluit (artikel 43 en 48 Grondwet)."},
+    "EK": {"wet": "Grondwet", "bestuurder": "minister", "bestuurders": "ministers en staatssecretarissen",
+           "orgaan": "de Eerste Kamer", "lid": "lid van de Eerste Kamer", "college": "het nieuwe kabinet",
+           "aftreden": "artikel 57 Grondwet",
+           "onverenigbaar_art": "artikel 57, tweede lid, Grondwet",
+           "onverenigbaar_bron": "artikel 57, tweede lid, van de Grondwet",
+           "tijdelijk_tot": ("zolang het ambt ter beschikking is gesteld en nog niet over het ontslag is beslist (artikel 57, "
+                             "derde lid, van de Grondwet)"),
+           "na_uitslag": ("Een minister of staatssecretaris die zijn of haar ambt ter beschikking heeft gesteld, mag dat ambt "
+                          "na de verkiezing combineren met het lidmaatschap tot over het ontslag is beslist (artikel 57, "
+                          "derde lid, Grondwet)."),
+           "ontslag": "Ontslag als minister of staatssecretaris gaat bij koninklijk besluit (artikel 43 en 48 Grondwet)."},
+    "EP": {"wet": "Wet incompatibiliteiten Staten-Generaal en Europees Parlement", "bestuurder": "minister",
+           "bestuurders": "ministers en staatssecretarissen", "orgaan": "het Europees Parlement",
+           "lid": "lid van het Europees Parlement", "college": "het nieuwe kabinet",
+           "aftreden": "artikel 2 Wet incompatibiliteiten Staten-Generaal en Europees Parlement",
+           "onverenigbaar_art": "artikel 2, eerste lid, Wet incompatibiliteiten Staten-Generaal en Europees Parlement",
+           "onverenigbaar_bron": "artikel 2, eerste lid, van de Wet incompatibiliteiten Staten-Generaal en Europees Parlement",
+           "tijdelijk_tot": None, "na_uitslag": None,
+           "ontslag": "Ontslag als minister of staatssecretaris gaat bij koninklijk besluit (artikel 43 en 48 Grondwet)."},
+    # Het kiescollege kiest alleen de leden van de Eerste Kamer; er is geen bestuurder die moet aftreden.
+    "KC": {"wet": "Kieswet", "bestuurder": None, "bestuurders": None, "orgaan": "het kiescollege",
+           "lid": "lid van het kiescollege", "college": None, "aftreden": "de Kieswet",
+           "onverenigbaar_art": "de Kieswet en de Wet kiescollege niet-ingezetenen",
+           "onverenigbaar_bron": "de Kieswet en de Wet kiescollege niet-ingezetenen",
+           "tijdelijk_tot": None, "na_uitslag": None, "ontslag": ""},
     # Leden van het dagelijks bestuur komen uit het algemeen bestuur en blijven lid: er is geen bestuurder die moet aftreden.
     "AB": {"wet": "Waterschapswet", "bestuurder": None, "bestuurders": None, "orgaan": "het algemeen bestuur",
            "lid": "lid van het algemeen bestuur", "college": None, "aftreden": "artikel 14 Waterschapswet",
@@ -1399,7 +1440,7 @@ def onverenigbaar_melding(k, uitslag: bool = False, categorie: str = "GR") -> st
     if not f:
         return ""
     w = orgaanwet(categorie)
-    if uitslag and is_bestuurder(k, w):
+    if uitslag and is_bestuurder(k, w) and w["na_uitslag"]:
         return f"Deze kandidaat is {f}. {w['na_uitslag']}"
     tekst = (f"Deze kandidaat is {f}. Dat is onverenigbaar met het lidmaatschap van {w['orgaan']} ({w['onverenigbaar_art']}). Het is geen reden om de kandidaat over te slaan: benoemen moet wel (artikel W 2 noemt het niet). "
              f"Neemt de kandidaat de benoeming aan, dan moet hij of zij de functie neerleggen voordat {w['orgaan']} over de "

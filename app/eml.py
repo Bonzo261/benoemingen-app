@@ -128,6 +128,12 @@ def lees_110a(data: bytes) -> Definitie:
     for r in root.iter(KR + "Region"):
         if r.get("RegionCategory") == "KIESKRING":
             kks.append((r.get("RegionNumber", ""), _t(r.find("kr:RegionName", NS))))
+    if not kks and v.categorie == "EK":
+        # Eerste Kamer: de kandidatenlijsten gelden per provincie (en per kiescollege: Bonaire, Sint Eustatius, Saba,
+        # Buitenland), als RegionCategory PROVINCIE met een provinciaal stembureau (PROV_SB); zo maakt e-KS de 110a.
+        for r in root.iter(KR + "Region"):
+            if r.get("RegionCategory") == "PROVINCIE" and r.get("RegionNumber"):
+                kks.append((r.get("RegionNumber", ""), _t(r.find("kr:RegionName", NS))))
     partijen = [_t(x) for x in root.iter(KR + "RegisteredAppellation") if _t(x)]
     return Definitie(v, int(zetels) if zetels.isdigit() else 0,
                      int(drempel) if drempel.isdigit() else None, kks, _autoriteit(root), partijen)
@@ -425,8 +431,10 @@ def eenheid_per_kieskring(t: Telling, kieskringen: list) -> dict:
     uit = {}
     namen = {(n or "").strip().lower(): str(nr) for nr, n in kieskringen}
     for sleutel, e in t.eenheden.items():
-        m = re.fullmatch(r"(?:HSB)?0*(\d+|[IVXLC]+)", sleutel or "")
-        naam = re.sub(r"^kieskring\s+", "", (e["naam"] or "").strip(), flags=re.I).lower()   # OSV2020: "Kieskring Tilburg"
+        # HSB<nr>; bij de Eerste Kamer mogelijk PSB<nr> (provinciaal stembureau)
+        m = re.fullmatch(r"(?:HSB|PSB|PROV_SB)?0*(\d+|[IVXLC]+)", sleutel or "")
+        # OSV2020: "Kieskring Tilburg"; Eerste Kamer: "Provincie Groningen" of "Provinciaal stembureau Groningen"
+        naam = re.sub(r"^(kieskring|provincie|provinciaal stembureau)\s+", "", (e["naam"] or "").strip(), flags=re.I).lower()
         nr = kieskring_nr(m.group(1)) if m else namen.get(naam)
         if nr is None:
             continue

@@ -56,6 +56,9 @@ STEMMEN = {
 }
 
 
+DREMPEL = 25
+OF_GELIJK = False
+
 def personen():
     alle = []
     for _, _, eenheden in LIJSTEN:
@@ -175,7 +178,7 @@ def t510d(pk):
 def uitslag(P, pk, tot_l):
     """Zetels per lijst(engroep) (D'Hondt) en de gekozenen per lijstnummer, met de berekening van app/lijstengroep.py."""
     z = gr.dhondt(tot_l, ZETELS)
-    drempel = Fraction(sum(tot_l.values()), ZETELS) / 4
+    drempel = Fraction(sum(tot_l.values()), ZETELS) * DREMPEL / 100
     gekozen = {}
     for nr, _, eenheden in LIJSTEN:
         lijsten = []
@@ -183,7 +186,7 @@ def uitslag(P, pk, tot_l):
             st = sum(pk[kk][0].get(nr, 0) for kk in kks if True and (nr, idx) in STEMMEN and kk in STEMMEN[(nr, idx)])
             ks = [lg.Kand(pos, sl, sum(STEMMEN[(nr, idx)][kk][pos - 1] for kk in kks)) for pos, sl in enumerate(ps, 1)]
             lijsten.append(lg.Lijst(idx, min(kks), sum(sum(STEMMEN[(nr, idx)][kk]) for kk in kks), ks))
-        r = lg.verdeel(z[nr], lijsten, drempel)
+        r = lg.verdeel(z[nr], lijsten, drempel, OF_GELIJK)
         volg = []
         for idx, gk in r.gekozen.items():
             for pos, grond in gk:
