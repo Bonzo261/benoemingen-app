@@ -374,6 +374,10 @@ check("tussentijds?lid=" in h, "pagina van een lid verwijst naar de tussentijdse
 # via de stappen: lid kiezen, tijdelijk, W 2 van de eerste kandidaat, vervanger benoemen, brieven
 h = m.get("/periode/1")
 check("Tussentijdse benoeming starten" in h, "periodepagina: knop tussentijdse benoeming")
+_l3 = con.execute("SELECT lijst_id FROM kandidaat WHERE id=?", (kid31,)).fetchone()[0]
+check(f"tussentijds?lijst={_l3}" in h and f"tussentijds?lid={kid31}" in h, "periodepagina: tussentijdse benoeming per lijst en per lid")
+h = m.get(f"/periode/1/tussentijds?lijst={_l3}")
+check(h.count("<optgroup") == 1 and "Alle lijsten tonen" in h, "tussentijds: alleen de leden van de gekozen lijst")
 h = m.get(f"/periode/1/tussentijds?lid={kid31}")
 check(f'<option value="{kid31}" selected' in h and 'aria-current="step"' in h and "Vast of tijdelijk" in h,
       "tussentijds stap 1: lid voorgeselecteerd, stappenbalk")

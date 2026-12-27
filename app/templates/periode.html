@@ -130,12 +130,14 @@
 {% for l in lijsten %}
 <details class="paneel" {% if loop.first and lijsten|length <= 8 %}open{% endif %}>
   <summary>Lijst {{ l.nr }} · {{ l.naam or 'blanco' }} · {{ l.stemmen }} stemmen · {{ l.zetels or 0 }} zetels{% if l.groep %} · lijstengroep: {{ llabel(l, p).split('), ', 1)[1] }}{% elif l.kieskringen and ',' in l.kieskringen %} · stel gelijkluidende lijsten in kieskring {{ l.kieskringen|replace(',', ', ') }}{% elif l.kieskringen and p.categorie != 'GR' %} · alleen kieskring {{ l.kieskringen }}{% endif %}</summary>
+  {% if mag('medewerker') and heeft_uitslag and per_lijst[l.id]|selectattr('status', 'in', ['lid', 'tijdelijk_ontslag'])|list %}
+  <p><a class="knop klein" href="{{ P }}/periode/{{ p.id }}/tussentijds?lijst={{ l.id }}">Tussentijdse benoeming op deze lijst</a></p>{% endif %}
   <div class="tabel"><table><tr><th class="num">Rang</th><th class="num">Nr</th><th>Kandidaat</th><th>Woonplaats (lijst)</th><th class="num">Stemmen</th><th>Status</th><th>Adres</th></tr>
   {% for k in per_lijst[l.id] %}<tr><td class="num">{{ k.rang }}</td><td class="num">{{ k.positie }}</td>
     <td><a href="{{ P }}/kandidaat/{{ k.id }}">{{ knaam(k) }}</a>{% if k.gekozen %} <span class="label gekozen">gekozen</span>{% endif %}
       {% if k.wil_niet %} <span class="label">wil niet</span>{% endif %}{% if k.overleden %} <span class="label vertrokken">overleden</span>{% endif %}</td>
     <td>{{ k.woonplaats_kandidatenlijst }}{% if k.woonland %} ({{ k.woonland }}){% endif %}</td><td class="num">{{ k.stemmen }}</td>
-    <td><span class="label {{ k.status }}">{{ STATUS[k.status] }}</span></td>
+    <td><span class="label {{ k.status }}">{{ STATUS[k.status] }}</span>{% if k.status in ('lid', 'tijdelijk_ontslag') and mag('medewerker') %} <a class="klein" href="{{ P }}/periode/{{ p.id }}/tussentijds?lid={{ k.id }}" title="Tussentijdse benoeming voor dit lid">plaats valt open</a>{% endif %}</td>
     <td>{% if k.id in adres_ids %}ja{% else %}<span class="waarschuwing">nee</span>{% endif %}</td></tr>{% endfor %}
   </table></div>
 </details>

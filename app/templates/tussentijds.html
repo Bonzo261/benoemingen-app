@@ -14,6 +14,7 @@
         {% for k in ks %}<option value="{{ k.id }}" {% if k.id == gekozen %}selected{% endif %}>{{ knaam(k) }}{% if k.status == 'tijdelijk_ontslag' %} (heeft tijdelijk ontslag){% elif k.vervanger_van %} (tijdelijk vervanger){% endif %}</option>{% endfor %}
       </optgroup>{% endfor %}
     </select></label>
+    {% if een_lijst %}<p class="hint">Alleen de leden van deze lijst. <a href="{{ P }}/periode/{{ p.id }}/tussentijds">Alle lijsten tonen</a>.</p>{% endif %}
   </div>
   <div class="paneel stack">
     <h2>2. Vaste opvolging of tijdelijke vervanging?</h2>

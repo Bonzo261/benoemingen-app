@@ -522,8 +522,11 @@ async def tussentijds(request: Request):
     leden = [(l, con.execute("SELECT * FROM kandidaat WHERE lijst_id=? AND status IN ('lid','tijdelijk_ontslag') ORDER BY rang",
                              (l["id"],)).fetchall()) for l in lijsten]
     leden = [(l, ks) for l, ks in leden if ks]
+    lijst = str(request.query_params.get("lijst", ""))
+    if lijst.isdigit() and any(l["id"] == int(lijst) for l, _ in leden):
+        leden = [(l, ks) for l, ks in leden if l["id"] == int(lijst)]
     gekozen = str(request.query_params.get("lid", ""))
-    return render(request, "tussentijds.html", con, p=p, o=o, rol=rol, leden=leden,
+    return render(request, "tussentijds.html", con, p=p, o=o, rol=rol, leden=leden, een_lijst=lijst.isdigit() and len(leden) == 1,
                   gekozen=int(gekozen) if gekozen.isdigit() else None, REDENEN_TIJDELIJK=register.REDENEN_TIJDELIJK,
                   mag=mag_fn(rol, p))
 
