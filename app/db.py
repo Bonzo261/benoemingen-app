@@ -419,12 +419,15 @@ MIGRATIES = [
     ("kandidaat", "p16_onthouden_lijst_id", "INTEGER REFERENCES lijst(id)"),  # P 16 lid 2: zetel onthouden aan die lijst
     ("benoeming", "onthouden_lijst_id", "INTEGER REFERENCES lijst(id)"),      # W 1 lid 3: zetel onthouden aan die lijst
     ("periode", "stemwaarden", "TEXT NOT NULL DEFAULT ''"),  # Eerste Kamer: JSON kieskring -> stemwaarde (U 2)
+    # 1.27.0: wethouder of gedeputeerde blijft lid tot de toelating van de opvolger (art. 13 lid 2 onder b Gemeentewet,
+    # Provinciewet; X 6 Kieswet). Verwijst naar de vacature van zijn plaats.
+    ("kandidaat", "lid_tot_opvolger", "INTEGER REFERENCES vacature(id)"),
 ]
 
 
 # Verhoog bij elke wijziging van het schema. Een back-up met een hoger nummer komt van een nieuwere versie van de
 # app en kan niet worden teruggezet.
-SCHEMA_VERSIE = 16
+SCHEMA_VERSIE = 17
 
 
 def init(con: sqlite3.Connection):

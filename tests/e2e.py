@@ -528,6 +528,14 @@ _pid = con.execute("SELECT id FROM periode WHERE status='actief' ORDER BY id LIM
 h = b.get(f"/periode/{_pid}/zetels")
 check("Samenstelling per lijst" in h and "Tijdlijn per zetel" in h, "samenstelling en tijdlijn")
 
+# raadslid wordt wethouder: blijft lid tot de toelating van de opvolger (art. 13 lid 2 onder b Gemeentewet)
+_w = con.execute("SELECT k.id FROM kandidaat k JOIN periode p ON p.id=k.periode_id WHERE p.categorie='GR' AND k.status='lid' "
+                 "AND p.status='actief' ORDER BY k.id DESC LIMIT 1").fetchone()
+if _w:
+    h = b.post(f"/kandidaat/{_w[0]}", {"actie": "vertrek", "reden": "wethouder", "datum": "2026-11-02", "toelichting": ""})
+    h = b.get(f"/kandidaat/{_w[0]}")
+    check("blijft lid tot de toelating van de opvolger" in h, "wethouder blijft lid tot de toelating van de opvolger")
+
 # feestdagen en meldingen
 h = b.get("/beheer/feestdagen")
 check("Algemene termijnenwet" in h and "Goede Vrijdag" in h and "Tweede Pinksterdag" in h, "feestdagenpagina")

@@ -37,12 +37,18 @@ def test_wethouder_wordt_opnieuw_benoemd(raad):
     weth = k(con, 1, 1)
     vid = register.registreer_vertrek(con, weth["id"], "wethouder", "2026-04-15", 1, "brief voorzitter raad")
     weth = con.execute("SELECT * FROM kandidaat WHERE id=?", (weth["id"],)).fetchone()
-    assert weth["status"] == "vertrokken" and register.onverenigbaar(weth) == "wethouder"
+    # blijft lid tot de toelating van de opvolger (art. 13 lid 2 onder b Gemeentewet, X 6 Kieswet)
+    assert weth["status"] == "lid" and weth["lid_tot_opvolger"] == vid and register.onverenigbaar(weth) == "wethouder"
     assert "wethouder" in register.REDENEN_VACATURE[con.execute("SELECT reden FROM vacature WHERE id=?", (vid,)).fetchone()[0]]
     # zolang de eigen plaats open is, blijft de wethouder buiten beschouwing (W 2 onder g)
     opv, uit, _ = register.zoek_opvolger(con, vid)
     assert opv["id"] != weth["id"]
-    vul_plaats(con, vid, "2026-04-20")
+    bid0 = register.benoem_opvolger(con, vid, "2026-04-16", 1)
+    register.registreer_besluit_benoemde(con, bid0, "aangenomen", "2026-04-18", 1)
+    assert con.execute("SELECT status FROM kandidaat WHERE id=?", (weth["id"],)).fetchone()[0] == "lid"
+    register.registreer_besluit_benoemde(con, bid0, "toegelaten", "2026-04-20", 1)
+    weth = con.execute("SELECT * FROM kandidaat WHERE id=?", (weth["id"],)).fetchone()
+    assert weth["status"] == "vertrokken" and weth["lid_tot_opvolger"] is None
 
     # een ander lid van dezelfde lijst vertrekt: de wethouder komt weer als eerste in aanmerking
     ander = con.execute("SELECT * FROM kandidaat WHERE lijst_id=? AND status='lid' AND id<>? ORDER BY rang LIMIT 1",
@@ -99,3 +105,42 @@ def test_uitslag_wethouder_mag_tijdelijk_combineren(con):  # noqa: F811
     t = tekst_van(con.execute("SELECT docx FROM document WHERE id=?",
                               (brieven.maak(con, b["id"], "kennisgeving_benoemde", 1),)).fetchone()[0])
     assert "tot de wethouders aftreden" in t
+
+
+def test_wethouder_blijft_lid_ook_als_opvolger_niet_aanneemt(raad):
+    con, pid = raad
+    weth = k(con, 1, 1)
+    vid = register.registreer_vertrek(con, weth["id"], "wethouder", "2026-04-15", 1)
+    bid = register.benoem_opvolger(con, vid, "2026-04-16", 1)
+    register.registreer_besluit_benoemde(con, bid, "niet_aangenomen", "2026-04-18", 1)
+    vid2 = con.execute("SELECT id FROM vacature WHERE benoeming_id=?", (bid,)).fetchone()[0]
+    assert con.execute("SELECT status FROM kandidaat WHERE id=?", (weth["id"],)).fetchone()[0] == "lid"
+    with pytest.raises(register.RegisterFout):
+        register.registreer_vertrek(con, weth["id"], "wethouder", "2026-04-19", 1)
+    vul_plaats(con, vid2, "2026-04-25")
+    assert con.execute("SELECT status FROM kandidaat WHERE id=?", (weth["id"],)).fetchone()[0] == "vertrokken"
+
+
+def test_wethouder_overlijdt_voor_toelating_opvolger_geen_tweede_vacature(raad):
+    con, pid = raad
+    weth = k(con, 1, 1)
+    register.registreer_vertrek(con, weth["id"], "wethouder", "2026-04-15", 1)
+    n = con.execute("SELECT COUNT(*) FROM vacature").fetchone()[0]
+    assert register.registreer_vertrek(con, weth["id"], "overlijden", "2026-04-17", 1) is None
+    assert con.execute("SELECT COUNT(*) FROM vacature").fetchone()[0] == n
+    assert con.execute("SELECT status FROM kandidaat WHERE id=?", (weth["id"],)).fetchone()[0] == "vertrokken"
+
+
+def test_tijdlijn_wethouder_blijft_tot_toelating_opvolger(raad):
+    from app import overzicht
+    con, pid = raad
+    weth = k(con, 1, 1)
+    vid = register.registreer_vertrek(con, weth["id"], "wethouder", "2026-04-15", 1)
+
+    def zetel():
+        return next(z for z in overzicht.tijdlijnen(con, pid)
+                    if any("wethouder" in g["tekst"] for g in z["gebeurtenissen"]))
+    assert zetel()["nu"]["id"] == weth["id"]
+    bid = vul_plaats(con, vid, "2026-04-20")
+    opv = con.execute("SELECT kandidaat_id FROM benoeming WHERE id=?", (bid,)).fetchone()[0]
+    assert zetel()["nu"]["id"] == opv
