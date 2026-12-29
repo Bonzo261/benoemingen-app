@@ -736,4 +736,65 @@ h = b3.post("/inloggen", {"gebruikersnaam": "niemand", "wachtwoord": "fout-wacht
 check("Te veel mislukte pogingen" in h, "zesde poging geblokkeerd (telt uit het logboek)")
 h = b3.post("/inloggen", {"gebruikersnaam": "beheer", "wachtwoord": "geheim-wachtwoord-1"})
 check("Te veel" not in h and "klopt niet" not in h, "andere gebruiker kan gewoon inloggen")
+
+# tweestapsverificatie (TOTP): zelf aanzetten, inloggen met code of herstelcode, verplicht stellen
+import time as _t  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from app import auth as _auth  # noqa: E402
+
+
+def _sleutel(h):
+    return re.search(r'<code class="sleutel">([A-Z2-7 ]+)</code>', h).group(1).replace(" ", "")
+
+
+def _code(geheim, verschuif=0):
+    return _auth.totp(geheim, int(_t.time() // 30) + verschuif)
+
+
+h = m.get("/tweestaps")
+check('src="data:image/svg+xml' in h and "Sleutel:" in h, "tweestaps: QR-code en sleutel")
+geheim_m = _sleutel(h)
+h = m.post("/tweestaps", {"actie": "aanzetten", "code": "000000" if _code(geheim_m) != "000000" else "111111"})
+check("klopt niet" in h, "tweestaps: verkeerde code bij koppelen geweigerd")
+h = m.post("/tweestaps", {"actie": "aanzetten", "code": _code(geheim_m)})
+codes_m = re.findall(r"<li><code>([a-z0-9]{4}-[a-z0-9]{4})</code></li>", h)
+check(len(codes_m) == 10, "tweestaps aan: tien herstelcodes getoond")
+m2 = Browser()
+m2.get("/inloggen")
+h = m2.post("/inloggen", {"gebruikersnaam": "griffie", "wachtwoord": "griffie-wachtwoord"})
+check("Code uit de app" in h and m2.url.endswith("/inloggen/code"), "na het wachtwoord: vraag om de code")
+check("/inloggen" in m2.url and "Overzicht</h1>" not in m2.get("/"), "zonder code nog niet ingelogd")
+m2.get("/inloggen/code")
+h = m2.post("/inloggen/code", {"code": "12345"})
+check("klopt niet" in h, "verkeerde code geweigerd")
+h = m2.post("/inloggen/code", {"code": _code(geheim_m, 1)})
+check("Overzicht</h1>" in h, "ingelogd met de code uit de app")
+m3 = Browser()
+m3.get("/inloggen")
+m3.post("/inloggen", {"gebruikersnaam": "griffie", "wachtwoord": "griffie-wachtwoord"})
+h = m3.post("/inloggen/code", {"code": _code(geheim_m, 1)})
+check("klopt niet" in h, "dezelfde code werkt geen tweede keer")
+h = m3.post("/inloggen/code", {"code": codes_m[0].upper()})
+check("herstelcode" in h and "nog 9 over" in h, "ingelogd met een herstelcode, nog 9 over")
+h = b.post("/beheer", {"actie": "tweestaps_verplicht", "verplicht": "1"})
+check(melding(h)[0] == "fout" and "eerst tweestapsverificatie voor uzelf" in melding(h)[1], "verplicht stellen kan pas als de beheerder het zelf heeft")
+h = b.get("/tweestaps")
+geheim_b = _sleutel(h)
+b.post("/tweestaps", {"actie": "aanzetten", "code": _code(geheim_b)})
+h = b.post("/beheer", {"actie": "tweestaps_verplicht", "verplicht": "1"})
+check("Opgeslagen" in melding(h)[1] and 'name="verplicht" value="1" checked' in h, "tweestaps verplicht gesteld")
+b.post("/beheer", {"actie": "gebruiker", "gebruikersnaam": "nieuw", "naam": "Nieuwe collega", "wachtwoord": "nieuw-wachtwoord-1"})
+n = Browser()
+n.get("/inloggen")
+h = n.post("/inloggen", {"gebruikersnaam": "nieuw", "wachtwoord": "nieuw-wachtwoord-1"})
+check("Tweestapsverificatie inrichten" in h, "verplicht: nieuwe gebruiker richt het in na het wachtwoord")
+h = n.post("/inloggen/inrichten", {"code": _code(_sleutel(h))})
+check(len(re.findall(r"<li><code>", h)) == 10 and "Ik heb ze bewaard" in h, "ingericht en ingelogd, herstelcodes getoond")
+uid_m = re.search(r'name="actie" value="tweestaps_weg"><input type="hidden" name="gebruiker_id" value="(\d+)"', b.get("/beheer")).group(1)
+h = b.post("/beheer", {"actie": "tweestaps_weg", "gebruiker_id": uid_m})
+check("Opgeslagen" in melding(h)[1], "beheerder zet tweestaps van een gebruiker uit (verloren telefoon)")
+h = m2.get("/")
+check("Tweestapsverificatie is verplicht" in h, "verplicht en uitgezet: eerst opnieuw inrichten")
+h = b.post("/beheer", {"actie": "tweestaps_verplicht"})
+check('name="verplicht" value="1" checked' not in h, "tweestaps niet meer verplicht")
 print("Alles goed.")

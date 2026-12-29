@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% block titel %}Tweestapsverificatie{% endblock %}
+{% block inhoud %}
+<div class="inlog paneel breed-inlog">
+<h1>Tweestapsverificatie inrichten</h1>
+<p>De applicatiebeheerder heeft tweestapsverificatie verplicht gesteld. Koppel eerst een app op uw telefoon; daarna bent u ingelogd.</p>
+{% if fout %}<div class="melding fout">{{ fout }}</div>{% endif %}
+{% include "_tweestaps_koppelen.html" %}
+</div>
+{% endblock %}

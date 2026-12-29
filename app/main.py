@@ -16,7 +16,8 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from . import backup, db, logboek as logmod, termijnen, versie
-from .routes_account import dashboard, favicon, inloggen, installeren, uitloggen, wachtwoord
+from .routes_account import (dashboard, favicon, inloggen, inloggen_code, inloggen_inrichten, installeren, tweestaps,
+                             uitloggen, wachtwoord)
 from .routes_beheer import (
     backup_download,
     backup_pagina,
@@ -131,6 +132,9 @@ def maak_app():
         Route("/inloggen", inloggen, methods=["GET", "POST"]),
         Route("/uitloggen", uitloggen, methods=["POST"]),
         Route("/wachtwoord", wachtwoord, methods=["GET", "POST"]),
+        Route("/inloggen/code", inloggen_code, methods=["GET", "POST"]),
+        Route("/inloggen/inrichten", inloggen_inrichten, methods=["GET", "POST"]),
+        Route("/tweestaps", tweestaps, methods=["GET", "POST"]),
         Route("/beheer", beheer, methods=["GET", "POST"]),
         Route("/beheer/backup", backup_pagina, methods=["GET", "POST"]),
         Route("/beheer/backup/{naam:str}", backup_download),

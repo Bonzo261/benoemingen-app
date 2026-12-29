@@ -4,6 +4,8 @@
 - Vier ogen, niet verplicht: leg een document ter controle voor aan een collega, of aan iedere collega met toegang tot het orgaan. Dat kan op de nieuwe pagina van het document en voor meer documenten tegelijk bij Documenten op de pagina van de periode.
 - De collega zet er "akkoord" of een opmerking bij. Wie het document maakte of voorlegde, kan het zelf niet goedkeuren. Verzoeken en opmerkingen staan bij de meldingen op het overzicht, onder "Nakijken (vier ogen)".
 - In de lijsten met documenten staat de stand: ter controle, nagekeken of opmerking. Op de pagina van een document zonder controle staat een tip.
+- Tweestapsverificatie met een authenticator-app (TOTP), met tien herstelcodes. Iedere gebruiker kan het zelf aanzetten via zijn naam rechtsboven. De applicatiebeheerder kan het verplicht stellen voor iedereen, en het uitzetten voor wie zijn telefoon kwijt is. Noodgreep op de server: `python -m app.auth tweestaps-uit <gebruikersnaam>`.
+- Nieuwe afhankelijkheid: segno, voor de QR-code.
 - De downloadknoppen bij Documenten versturen het formulier nu als POST (met de beveiligingscode); de oude links blijven werken.
 
 ## 1.29.1 – 29-12-2026

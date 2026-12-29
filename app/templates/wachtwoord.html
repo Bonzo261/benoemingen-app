@@ -9,4 +9,7 @@
   <label>Nieuw wachtwoord nogmaals <input type="password" name="nieuw2" required minlength="12" autocomplete="new-password"></label>
   <button class="primair" type="submit">Opslaan</button>
 </form>
+<h2>Tweestapsverificatie</h2>
+<div class="paneel"><p>{% if gebruiker.totp_geheim %}<span class="label lid">aan</span> U logt in met een code uit de app.{% else %}<span class="dim">Uit.</span> Een code uit een app op uw telefoon maakt inloggen veiliger.{% endif %}
+  <a class="knop" href="{{ P }}/tweestaps">{{ 'Beheren' if gebruiker.totp_geheim else 'Aanzetten' }}</a></p></div>
 {% endblock %}

@@ -438,6 +438,10 @@ MIGRATIES = [
     # 1.27.0: wethouder of gedeputeerde blijft lid tot de toelating van de opvolger (art. 13 lid 2 onder b Gemeentewet,
     # Provinciewet; X 6 Kieswet). Verwijst naar de vacature van zijn plaats.
     ("kandidaat", "lid_tot_opvolger", "INTEGER REFERENCES vacature(id)"),
+    # 1.30.0 tweestapsverificatie (TOTP); herstelcodes als JSON-lijst van SHA-256-hashes
+    ("gebruiker", "totp_geheim", "TEXT NOT NULL DEFAULT ''"),
+    ("gebruiker", "totp_stap", "INTEGER NOT NULL DEFAULT 0"),
+    ("gebruiker", "herstelcodes", "TEXT NOT NULL DEFAULT ''"),
 ]
 
 

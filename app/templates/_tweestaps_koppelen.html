@@ -1,0 +1,12 @@
+<ol class="stappenlijst">
+  <li>Open een authenticator-app op uw telefoon, bijvoorbeeld Microsoft Authenticator, Google Authenticator of FreeOTP.</li>
+  <li>Scan deze QR-code{% if not qr %} (niet beschikbaar){% endif %}, of voer de sleutel met de hand in.
+    {% if qr %}<div><img class="qr" src="{{ qr }}" alt="QR-code voor de authenticator-app" width="200" height="200"></div>{% endif %}
+    <p>Sleutel: <code class="sleutel">{{ geheim|batch(4)|map('join')|join(' ') }}</code></p></li>
+  <li>Vul de code van zes cijfers in die de app nu laat zien.</li>
+</ol>
+<form method="post" class="regel">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="aanzetten">
+  <label>Code <input type="text" name="code" required autocomplete="one-time-code" inputmode="numeric" maxlength="6"></label>
+  <button class="primair" type="submit">Koppelen</button>
+</form>
