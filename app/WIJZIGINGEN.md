@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.29.0 – 29-12-2026
+- Kandidaatpagina rustiger. Bovenaan een balk "Nu" met de stand (lid sinds, benoemd en uiterste datum, tijdelijk ontslag, lid tot de toelating van de opvolger), het adres voor brieven en wat er speelt voor de opvolging.
+- "Wat wil je doen?": knoppen voor Plaats valt open, Tijdelijk ontslag, Document maken en de Tussentijdse benoeming. Een knop klapt het formulier open; de andere blijven dicht.
+- Een open benoeming (aannemen, toelaten) staat bovenaan met de knoppen. De termijn om aan te nemen staat er alleen nog zolang de benoeming open is.
+- Geschiedenis als tijdlijn (benoemingen, besluiten, tijdelijk ontslag, mededeling W 7). Naam en adres in één blok; onverenigbare functie, verklaring W 2, niet benoembaar en overleden samen in "Voor opvolging", dat vanzelf openklapt als er iets is vastgelegd.
+
 ## 1.28.0 – 29-12-2026
 - Aankomende verkiezing (register van aanduidingen): deelname en lijstnummers overnemen uit de kandidatenlijsten (EML 230b of 230c uit e-KS, of een zip met de bestanden per kieskring). Aanduidingen uit het register worden aangevinkt met het lijstnummer; lijsten die er niet in staan komen erbij als lijst buiten het register. De app vinkt niets uit en meldt wat afwijkt: een aangevinkte partij die niet in het bestand staat, een gewijzigd lijstnummer, een andere dag van stemming.
 

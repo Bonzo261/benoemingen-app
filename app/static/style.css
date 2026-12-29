@@ -192,3 +192,26 @@ fieldset.keuze[hidden]{display:none}
 .paneel.tussentijds{justify-content:space-between;align-items:center;margin-top:18px}.paneel.tussentijds p{margin:0}
 fieldset.keuze label select{margin-left:0}
 .geschiedenis{list-style:none;margin:4px 0 0;padding:0;font-size:13px;line-height:1.4}.geschiedenis li{margin:1px 0}
+/* kandidaatpagina (1.29.0): stand, acties, geschiedenis */
+.nu-balk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;border-left:6px solid var(--line)}
+.nu-balk.lid{border-left-color:#2f7d4f}.nu-balk.benoemd,.nu-balk.aangenomen,.nu-balk.tijdelijk_ontslag{border-left-color:#c98a12}
+.nu-balk p{margin:2px 0 0}.nu-balk .groot{font-size:1.12em}
+.nu-balk ul.kaal{list-style:none;margin:2px 0 0;padding:0}
+.acties{display:flex;flex-wrap:wrap;gap:12px}
+.acties .actie{flex:1 1 200px;margin:0;min-width:0}
+.acties details.actie[open]{flex-basis:100%;order:-1}
+.acties .actie summary,.acties a.actie{display:block}
+.acties .actie summary span,.acties a.actie span{display:block;font-weight:400}
+.acties a.actie{text-decoration:none;color:inherit;font-weight:600}
+.acties details.actie[open] summary{margin-bottom:10px}
+ul.tijdlijn-k{list-style:none;margin:0;padding:0}
+ul.tijdlijn-k li{padding:6px 0;border-bottom:1px solid var(--line)}
+ul.tijdlijn-k li:last-child{border-bottom:0}
+ul.tijdlijn-k li.sub{padding-left:6.5em}
+ul.tijdlijn-k .datum{font-family:var(--mono, monospace);color:var(--muted, #5b6673);display:inline-block;min-width:6.5em}
+p.veld small{display:block}
+details.opvolging .blok{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+details.opvolging .blok h3{margin-top:0}
+@media (max-width:760px){.nu-balk{grid-template-columns:1fr}}
+.paneel.gegevens hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.paneel.gegevens details{margin:6px 0 4px}
