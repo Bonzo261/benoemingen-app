@@ -10,7 +10,7 @@ from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import Response
 from . import aanduidingen, auth, db, deelname, documenten, register, sjablonen, voorbeeld
-from .routes_periode import _uploadmap, MAX_UPLOAD
+from .routes_periode import _uit_upload, _uploadmap, MAX_UPLOAD
 from .web import formulier, met_login, render, terug, vereis_orgaan
 
 
@@ -226,6 +226,21 @@ async def aankomende_verkiezing(request: Request):
                                os.path.basename(getattr(up, "filename", "") or ""), g["id"])
             return terug(url, request, "De lijst is toegevoegd." + (" Let op, het logo: " + " ".join(w) if w else ""),
                          "let_op" if w else "ok")
+        if actie == "kandidatenlijsten":
+            up = f.get("bestand")
+            data = await up.read(MAX_UPLOAD + 1) if hasattr(up, "read") else b""
+            if not data:
+                return terug(url, request, "Kies een bestand met de kandidatenlijsten (230b of 230c, of een zip).", "fout")
+            if len(data) > MAX_UPLOAD:
+                return terug(url, request, "Het bestand is te groot.", "fout")
+            try:
+                bestanden = _uit_upload(os.path.basename(getattr(up, "filename", "") or "upload"), data)
+                meldingen = deelname.uit_kandidatenlijsten(con, p, bestanden, g["id"])
+            except (register.RegisterFout, deelname.DeelnameFout) as e:
+                return terug(url, request, str(e), "fout")
+            let_op = [t for s_, t in meldingen if s_ != "ok"]
+            return terug(url, request, " ".join(t for s_, t in meldingen if s_ == "ok") + (" " + " ".join(let_op) if let_op else ""),
+                         "let_op" if let_op else "ok")
         if actie == "extra_weg":
             deelname.verwijder_extra(con, p, int(f.get("deelname_id", 0) or 0), g["id"])
             return terug(url, request, "De lijst is verwijderd.")

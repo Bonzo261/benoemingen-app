@@ -92,3 +92,28 @@ def test_vernietigen_haalt_deelname_weg(con, plan):  # noqa: F811
     A.schrap(con, i["Juinen Liberaal"], "d", "2026-04-01", "", 1)
     A.vernietig(con, i["Juinen Liberaal"], "Juinen Liberaal", 1)
     assert con.execute("SELECT COUNT(*) FROM deelname").fetchone()[0] == 0
+
+
+TD = os.path.join(os.path.dirname(os.path.dirname(__file__)), "testdata")
+
+
+def test_deelname_uit_kandidatenlijsten(con):  # noqa: F811
+    voorbeeld.laad_register(con, 1, 1)
+    p = deelname.plan(con, deelname.nieuw_plan(con, 1, "GR 2026", "2026-03-18", 1), 1)
+    i = ids(con)
+    deelname.bewaar(con, p, {i["Burgerbelang"]: (True, "9"), i["Dorpsbelangen Juinen"]: (True, "7")}, 1)
+    data = open(os.path.join(TD, "Kandidatenlijsten_GR2026_Juinen.eml.xml"), "rb").read()
+    m = deelname.uit_kandidatenlijsten(con, p, [("k.xml", data), ("x.xml", b"<geen/>")], 1)
+    tekst = " ".join(t for _, t in m)
+    mee = {r["naam"]: r["lijstnummer"] for r in deelname.regels(con, p)["mee"]}
+    namen = [a for a in mee if a in i]
+    assert {"Lokaal Vooruit", "Burgerbelang", "Groen Dichtbij", "Samen Sterk"} <= set(namen)
+    assert mee["Burgerbelang"] != 9 and "Lijstnummer aangepast: Burgerbelang (9" in tekst
+    assert "Aangevinkt, maar niet in de kandidatenlijsten: Dorpsbelangen Juinen" in tekst
+    assert "x.xml" in tekst  # geen 230: overgeslagen met melding
+    # wat niet in het register staat, komt erbij als lijst buiten het register; nog eens inlezen geeft geen dubbele
+    buiten = [r for r in deelname.regels(con, p)["regels"] if r["soort"] == "extra"]
+    deelname.uit_kandidatenlijsten(con, p, [("k.xml", data)], 1)
+    assert len([r for r in deelname.regels(con, p)["regels"] if r["soort"] == "extra"]) == len(buiten)
+    with pytest.raises(deelname.DeelnameFout):
+        deelname.uit_kandidatenlijsten(con, p, [("x.xml", b"<geen/>")], 1)

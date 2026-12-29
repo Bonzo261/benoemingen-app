@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.28.0 – 29-12-2026
+- Aankomende verkiezing (register van aanduidingen): deelname en lijstnummers overnemen uit de kandidatenlijsten (EML 230b of 230c uit e-KS, of een zip met de bestanden per kieskring). Aanduidingen uit het register worden aangevinkt met het lijstnummer; lijsten die er niet in staan komen erbij als lijst buiten het register. De app vinkt niets uit en meldt wat afwijkt: een aangevinkte partij die niet in het bestand staat, een gewijzigd lijstnummer, een andere dag van stemming.
+
 ## 1.27.1 – 29-12-2026
 - Eilandsraad: een lid dat eilandgedeputeerde wordt, blijft ook lid tot de geloofsbrief van de opvolger is goedgekeurd of het centraal stembureau besluit dat geen opvolger kan worden benoemd (artikel 14, tweede lid, onder b, WolBES). De reden van de vacature verwijst nu naar het derde lid (geacht ontslag).
 

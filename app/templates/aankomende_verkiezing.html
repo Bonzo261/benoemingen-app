@@ -42,6 +42,14 @@
   <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="extra_weg"><input type="hidden" name="plan" value="{{ plan.id }}"><input type="hidden" name="deelname_id" value="{{ r.id }}">
     <button class="klein" type="submit">{{ r.naam }} verwijderen</button></form>
   {% endfor %}
+  <details><summary>Overnemen uit de kandidatenlijsten (EML 230b of 230c)</summary>
+    <p class="hint">Na de nummering van de kandidatenlijsten: lees het bestand uit e-KS in (230b of 230c, of een zip met de bestanden per kieskring).
+      Aanduidingen uit dit register worden aangevinkt met hun lijstnummer. Andere lijsten komen erbij als lijst buiten het register.
+      De app vinkt niets uit; staat een aangevinkte partij niet in het bestand, dan krijgt u een melding.</p>
+    <form method="post" enctype="multipart/form-data" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="kandidatenlijsten"><input type="hidden" name="plan" value="{{ plan.id }}">
+      <label>Bestand <input type="file" name="bestand" accept=".xml,.eml,.zip" required></label>
+      <button type="submit">Inlezen</button></form>
+  </details>
   <details><summary>Lijst toevoegen die niet in dit register staat</summary>
     <form method="post" enctype="multipart/form-data" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="extra"><input type="hidden" name="plan" value="{{ plan.id }}">
       <div class="regel"><label>Aanduiding <input type="text" name="naam" required></label><label>Lijstnummer <input class="smal" type="number" min="1" name="lijstnummer"></label></div>

@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 import re
 
-VERSIE = "1.27.1"
+VERSIE = "1.28.0"
 
 
 def bouw() -> str:

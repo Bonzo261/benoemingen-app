@@ -658,6 +658,10 @@ check("toegevoegd" in melding(h)[1] and "buiten register" in h, "lijst buiten he
 z = b.get(f"/orgaan/1/register/verkiezing/{plan_id}/drukker.zip")
 check(z[:2] == b"PK" and b"lijst_01_lokaal_vooruit" in z and b"lijst_02_landelijke_partij" in z, "pakket voor de drukker")
 check(b.get(f"/orgaan/1/register/verkiezing/{plan_id}/drukker.pdf")[:4] == b"%PDF", "overzicht logo's als PDF")
+_kl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "testdata", "Kandidatenlijsten_GR2026_Juinen.eml.xml"), "rb").read()
+h = b.upload("/orgaan/1/register/verkiezing", {"actie": "kandidatenlijsten", "plan": plan_id}, [("kl.xml", _kl)], veldnaam="bestand")
+check(melding(h) and "lijsten ingelezen" in melding(h)[1] and "andere dan bij deze verkiezing" in melding(h)[1],
+      "deelname overgenomen uit de kandidatenlijsten (230b), met melding over de datum")
 
 # back-up en herstel
 h = b.get("/versie")
