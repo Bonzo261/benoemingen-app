@@ -97,7 +97,7 @@
     <button class="primair" type="submit">Vacature vastleggen</button>
     {% set w = orgaanwet(p.categorie) %}{% if p.categorie in ('GR', 'PS', 'ER') %}<p class="hint">Bij <i>Benoemd tot {{ w.bestuurder }}</i>: het lid wordt geacht ontslag te nemen als {{ w.lid }} en mag lid blijven tot de goedkeuring
       van de geloofsbrief van de opvolger onherroepelijk is (artikel {{ '14' if p.categorie == 'ER' else '13' }}, tweede lid, onder b, {{ w.wet }}). De app legt vast dat hij of zij
-      {{ w.bestuurder }} is{% if p.categorie in ('GR', 'PS') %} en laat hem of haar lid tot de opvolger is toegelaten (of tot het besluit dat er geen opvolger kan worden benoemd){% endif %}. Komt de plaats later weer vrij, dan blijft hij of zij op de lijst en wordt zonder verklaring W 2 opnieuw benoemd.</p>
+      {{ w.bestuurder }} is{% if p.categorie in ('GR', 'PS', 'ER') %} en laat hem of haar lid tot de opvolger is toegelaten (of tot het besluit dat er geen opvolger kan worden benoemd){% endif %}. Komt de plaats later weer vrij, dan blijft hij of zij op de lijst en wordt zonder verklaring W 2 opnieuw benoemd.</p>
     {% elif p.categorie in ('TK', 'EK', 'EP') %}<p class="hint">Bij <i>Benoemd tot minister of staatssecretaris</i>: dat ambt is onverenigbaar met het lidmaatschap van {{ w.orgaan }}
       ({{ w.onverenigbaar_art }}). De app legt de functie vast. Komt de plaats later weer vrij, dan blijft hij of zij op de lijst en wordt zonder verklaring W 2 opnieuw benoemd.</p>
     {% elif p.categorie == 'AB' %}<p class="hint">Een lid van het dagelijks bestuur blijft lid van het algemeen bestuur; dat geeft geen vacature.
