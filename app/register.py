@@ -46,6 +46,15 @@ REDENEN_VACATURE = {
 }
 REDENEN_BESTUURDER = ("wethouder", "gedeputeerde", "minister", "eilandgedeputeerde")
 
+# Een raadslid of statenlid dat wethouder of gedeputeerde wordt, wordt geacht ontslag te nemen, maar mag lid blijven
+# tot de toelating (goedkeuring van de geloofsbrief) van zijn opvolger onherroepelijk is, of tot het centraal
+# stembureau heeft besloten dat er geen opvolger kan worden benoemd (art. 13, tweede lid, onder b, Gemeentewet en
+# Provinciewet; X 6 Kieswet).
+BLIJFT_LID = {
+    "wethouder": "artikel 13, tweede lid, onder b, van de Gemeentewet",
+    "gedeputeerde": "artikel 13, tweede lid, onder b, van de Provinciewet",
+}
+
 # Functies die onverenigbaar zijn met het raadslidmaatschap (artikel 13, eerste lid, Gemeentewet). Dit is geen grond
 # om iemand bij de opvolging over te slaan (W 2 noemt het niet): de kandidaat wordt benoemd en moet de functie
 # neerleggen voordat de raad hem of haar toelaat (artikel V 4, eerste lid, Kieswet). De lijst is een hulp; "anders"
@@ -725,6 +734,8 @@ def registreer_besluit_benoemde(con, benoeming_id: int, uitkomst: str, datum: st
                 if zittende_vervanger:
                     _einde_vervanger(con, k, datum, "is in een vaste plaats benoemd", gebruiker_id)
                 con.execute("UPDATE kandidaat SET status='lid', vervanger_van=NULL WHERE id=?", (k["id"],))
+                if v is not None:
+                    _einde_lid_tot_opvolger(con, v, datum, gebruiker_id, f"opvolger {_naam(k)} toegelaten")
             if k["onverenigbaar"]:
                 # De raad heeft toegelaten, dus heeft vastgesteld dat de functie is neergelegd (V 4, eerste lid).
                 con.execute("UPDATE kandidaat SET onverenigbaar='', onverenigbaar_toelichting='' WHERE id=?", (k["id"],))
@@ -776,9 +787,22 @@ def registreer_vertrek(con, kandidaat_id: int, reden: str, datum: str, gebruiker
     k = con.execute("SELECT * FROM kandidaat WHERE id=?", (kandidaat_id,)).fetchone()
     if k is None or k["status"] not in ("lid", "tijdelijk_ontslag"):
         raise RegisterFout("Alleen een lid kan vertrekken.")
+    if k["lid_tot_opvolger"] is not None:
+        # Wethouder of gedeputeerde die nog lid is tot de toelating van de opvolger: de plaats heeft al een vacature.
+        if reden in REDENEN_BESTUURDER:
+            raise RegisterFout("Voor dit lid is al een vacature; het blijft lid tot de toelating van de opvolger.")
+        with db.transactie(con):
+            con.execute("UPDATE kandidaat SET status='vertrokken', lid_tot_opvolger=NULL, overleden=? WHERE id=?",
+                        (1 if reden == "overlijden" else k["overleden"], kandidaat_id))
+            db.log(con, gebruiker_id, k["periode_id"], "lidmaatschap geëindigd vóór de toelating van de opvolger",
+                   {"kandidaat": _naam(k), "reden": reden, "datum": datum})
+        return None
+    blijft = (reden in BLIJFT_LID and k["status"] == "lid" and k["vervanger_van"] is None
+              and _categorie(con, k["periode_id"]) == {"wethouder": "GR", "gedeputeerde": "PS"}[reden])
     with db.transactie(con):
-        con.execute("UPDATE kandidaat SET status='vertrokken', overleden=? WHERE id=?",
-                    (1 if reden == "overlijden" else k["overleden"], kandidaat_id))
+        if not blijft:
+            con.execute("UPDATE kandidaat SET status='vertrokken', overleden=? WHERE id=?",
+                        (1 if reden == "overlijden" else k["overleden"], kandidaat_id))
         if reden in REDENEN_BESTUURDER:
             con.execute("UPDATE kandidaat SET onverenigbaar=?, onverenigbaar_toelichting=? WHERE id=?",
                         (reden, f"benoemd tot {ONVERENIGBAAR[reden]}; vacature per {d(datum):%d-%m-%Y}", kandidaat_id))
@@ -791,10 +815,32 @@ def registreer_vertrek(con, kandidaat_id: int, reden: str, datum: str, gebruiker
                                        soort="tijdelijk", tijdelijk_id=t["id"], einddatum=t["einddatum"])
         else:
             vid = _nieuwe_vacature(con, k["periode_id"], k, reden, datum, gebruiker_id, toelichting)
+        if blijft:
+            con.execute("UPDATE kandidaat SET lid_tot_opvolger=?, onverenigbaar_toelichting=? WHERE id=?",
+                        (vid, f"benoemd tot {ONVERENIGBAAR[reden]}; blijft lid tot de toelating van de opvolger "
+                              f"({BLIJFT_LID[reden]})", kandidaat_id))
         db.log(con, gebruiker_id, k["periode_id"], "vacature",
                {"kandidaat": _naam(k), "reden": reden, "datum": datum, "was_vervanger": k["vervanger_van"] is not None,
-                "had_tijdelijk_ontslag": k["status"] == "tijdelijk_ontslag"})
+                "had_tijdelijk_ontslag": k["status"] == "tijdelijk_ontslag", "blijft_lid_tot_opvolger": blijft})
     return vid
+
+
+def _categorie(con, pid) -> str:
+    r = con.execute("SELECT categorie FROM periode WHERE id=?", (pid,)).fetchone()
+    return r["categorie"] if r else ""
+
+
+def _einde_lid_tot_opvolger(con, v, datum, gebruiker_id, waarom):
+    """De plaats van vacature v is vervuld (opvolger toegelaten) of blijft onbezet (geen opvolger): een wethouder of
+    gedeputeerde die tot dan lid bleef, is nu geen lid meer."""
+    sleutel = plaats_sleutel(con, v)
+    if sleutel[0] != "vacature":
+        return
+    for k in con.execute("SELECT * FROM kandidaat WHERE lid_tot_opvolger=?", (sleutel[1],)).fetchall():
+        con.execute("UPDATE kandidaat SET status=CASE WHEN status='lid' THEN 'vertrokken' ELSE status END, "
+                    "lid_tot_opvolger=NULL WHERE id=?", (k["id"],))
+        db.log(con, gebruiker_id, k["periode_id"], "lidmaatschap geëindigd", {"kandidaat": _naam(k), "datum": datum,
+                                                                               "waarom": waarom})
 
 
 def _nieuwe_vacature(con, pid, k, reden, datum, gebruiker_id, toelichting="", soort="vast", tijdelijk_id=None, einddatum="",
@@ -1201,6 +1247,7 @@ def geen_opvolger(con, vacature_id: int, datum: str, gebruiker_id: int, toelicht
                     "besluit_datum, door, op) VALUES (?,?,?,NULL,'geen',?,?,?,?)",
                     (v["periode_id"], vacature_id, v["lijst_id"], toelichting or a["toelichting"], datum, gebruiker_id, db.nu()))
         con.execute("UPDATE vacature SET status='geen_opvolger' WHERE id=?", (vacature_id,))
+        _einde_lid_tot_opvolger(con, v, datum, gebruiker_id, "besluit dat geen opvolger kan worden benoemd")
         db.log(con, gebruiker_id, v["periode_id"], "besluit geen opvolger (W 4, tweede lid)", {"datum": datum})
 
 

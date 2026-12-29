@@ -151,6 +151,14 @@ def _volg(con, b, gebruikt: set, gebeurtenissen: list, diepte=0, stand: dict | N
                         stand["vervanger"] = {"kandidaat": kv, "lid": k, "tot": t["einddatum"]}
         if vertrek is None:
             return k
+        if k["status"] == "lid" and k["lid_tot_opvolger"] == vertrek["id"]:
+            # wethouder of gedeputeerde: blijft lid tot de toelating van de opvolger (art. 13 lid 2 onder b)
+            gebeurtenissen.append({"datum": vertrek["datum"], "soort": "tijdelijk",
+                                   "tekst": f"{_naam(k)} blijft lid tot de toelating van de opvolger.",
+                                   "link": f"/kandidaat/{k['id']}"})
+            b = _vacature_stap(con, vertrek, gebruikt, gebeurtenissen)
+            nu = _volg(con, b, gebruikt, gebeurtenissen, diepte, stand) if b is not None else None
+            return nu or k
         b = _vacature_stap(con, vertrek, gebruikt, gebeurtenissen)
     return None
 

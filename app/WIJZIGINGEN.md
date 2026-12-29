@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.27.0 – 29-12-2026
+- Raadslid wordt wethouder, statenlid wordt gedeputeerde: het lid blijft lid tot de opvolger is toegelaten, of tot het besluit dat er geen opvolger kan worden benoemd (artikel 13, tweede lid, onder b, Gemeentewet en Provinciewet; X 6 Kieswet). Eerder zette de app het lid direct op vertrokken. De vacature ontstaat wel direct, zodat de opvolger kan worden benoemd. Neemt de opvolger niet aan, dan blijft het lid lid tot de volgende opvolger is toegelaten.
+- De kandidaatpagina en de tijdlijn per zetel tonen dat het lid blijft tot de toelating van de opvolger.
+- Schemaversie 17 (kolom `kandidaat.lid_tot_opvolger`).
+
 ## 1.26.1 – 27-12-2026
 - Tijdlijn per zetel: bij een lopend tijdelijk ontslag (X 10) staat de toegelaten vervanger als huidige bezetter, met "tijdelijk, voor … tot …". Eerder stond daar het lid met tijdelijk ontslag. De zetel staat dan open.
 - De reden van het tijdelijk ontslag staat in de tijdlijn als omschrijving ("zwangerschap en bevalling" in plaats van de code).
