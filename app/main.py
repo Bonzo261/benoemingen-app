@@ -16,7 +16,8 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 from . import backup, db, logboek as logmod, termijnen, versie
-from .routes_account import dashboard, favicon, inloggen, installeren, uitloggen, wachtwoord
+from .routes_account import (dashboard, favicon, inloggen, inloggen_code, inloggen_inrichten, installeren, tweestaps,
+                             uitloggen, wachtwoord)
 from .routes_beheer import (
     backup_download,
     backup_pagina,
@@ -33,6 +34,7 @@ from .routes_periode import (
     bestand_download,
     bulk,
     document_download,
+    document_pagina,
     download_documenten,
     inlezen,
     kandidaat,
@@ -130,6 +132,9 @@ def maak_app():
         Route("/inloggen", inloggen, methods=["GET", "POST"]),
         Route("/uitloggen", uitloggen, methods=["POST"]),
         Route("/wachtwoord", wachtwoord, methods=["GET", "POST"]),
+        Route("/inloggen/code", inloggen_code, methods=["GET", "POST"]),
+        Route("/inloggen/inrichten", inloggen_inrichten, methods=["GET", "POST"]),
+        Route("/tweestaps", tweestaps, methods=["GET", "POST"]),
         Route("/beheer", beheer, methods=["GET", "POST"]),
         Route("/beheer/backup", backup_pagina, methods=["GET", "POST"]),
         Route("/beheer/backup/{naam:str}", backup_download),
@@ -157,10 +162,11 @@ def maak_app():
         Route("/periode/{id:int}/zetels", zetels),
         Route("/periode/{id:int}/vernietigen", vernietigen, methods=["POST"]),
         Route("/periode/{id:int}/bulk", bulk, methods=["POST"]),
-        Route("/periode/{id:int}/download", download_documenten),
+        Route("/periode/{id:int}/download", download_documenten, methods=["GET", "POST"]),
         Route("/kandidaat/{id:int}", kandidaat, methods=["GET", "POST"]),
         Route("/benoeming/{id:int}", benoeming, methods=["GET", "POST"]),
         Route("/vacature/{id:int}", vacature, methods=["GET", "POST"]),
+        Route("/document/{id:int}", document_pagina, methods=["GET", "POST"]),
         Route("/document/{id:int}.{fmt:str}", document_download),
         Route("/bestand/{id:int}", bestand_download),
         Route("/verklaring/{id:int}", verklaring_download),

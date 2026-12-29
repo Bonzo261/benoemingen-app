@@ -160,6 +160,7 @@ footer .versie{display:block;margin-top:4px;opacity:.75}
 .melding-stip.binnenkort{background:var(--warn)}
 .melding-stip.te_doen{background:#2f6fb3}
 .melding-stip.register{background:#6b5bd2}
+.melding-stip.nakijken{background:#1f8a70}
 .melding-groep.verlopen a{color:var(--bad)}
 details.w7{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
 details.w7 summary{cursor:pointer;font-weight:600}
@@ -215,3 +216,16 @@ details.opvolging .blok h3{margin-top:0}
 @media (max-width:760px){.nu-balk{grid-template-columns:1fr}}
 .paneel.gegevens hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 .paneel.gegevens details{margin:6px 0 4px}
+/* vier ogen: stand van het nakijken */
+.label.nk-open{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.label.nk-akkoord{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.label.nk-opmerking{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.nakijken blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--line);white-space:pre-wrap}
+/* tweestapsverificatie */
+img.qr{display:block;margin:8px 0;background:#fff;padding:6px;border:1px solid var(--line);border-radius:6px}
+code.sleutel{font:500 14px/1.4 var(--mono);letter-spacing:.5px;word-break:break-all}
+ul.herstelcodes{columns:2;max-width:360px;font:500 15px/1.9 var(--mono)}
+.inlog.breed-inlog{max-width:560px}
+form.inline{display:inline}
+.tweestaps-instelling{margin-bottom:10px;flex-wrap:wrap}
+ol.stappenlijst li{margin:6px 0}

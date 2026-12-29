@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block titel %}Tweestapsverificatie{% endblock %}
+{% block inhoud %}
+<h1>Tweestapsverificatie</h1>
+{% if fout %}<div class="melding fout">{{ fout }}</div>{% endif %}
+{% if codes %}
+<div class="paneel stack">
+  <h2>Uw herstelcodes</h2>
+  <p>Bewaar deze codes op een veilige plek, bijvoorbeeld afgedrukt of in een wachtwoordkluis. Met elke code kunt u één keer
+    inloggen als u uw telefoon kwijt bent. Ze worden maar één keer getoond.</p>
+  <ul class="herstelcodes">{% for c in codes %}<li><code>{{ c }}</code></li>{% endfor %}</ul>
+  <p><a class="knop primair" href="{{ P }}{{ naar or '/' }}">Ik heb ze bewaard, verder</a></p>
+</div>
+{% elif aan %}
+<div class="paneel stack">
+  <p><span class="label lid">aan</span> U logt in met uw wachtwoord en een code uit de app. Nog {{ over }} herstelcode{{ '' if over == 1 else 's' }} over.</p>
+  {% if verplicht %}<p class="hint">Verplicht gesteld door de applicatiebeheerder.</p>{% endif %}
+  <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Wachtwoord <input type="password" name="wachtwoord" required autocomplete="current-password"></label>
+    <button type="submit" name="actie" value="herstelcodes">Nieuwe herstelcodes</button>
+    <button type="submit" name="actie" value="opnieuw">Opnieuw koppelen (nieuwe telefoon)</button>
+    {% if not verplicht %}<button type="submit" name="actie" value="uitzetten">Uitzetten</button>{% endif %}
+  </form>
+  <p class="hint">Nieuwe herstelcodes maken de oude ongeldig.</p>
+</div>
+{% else %}
+<div class="paneel stack">
+  {% if verplicht %}<p><b>Verplicht.</b> De applicatiebeheerder heeft tweestapsverificatie verplicht gesteld. Richt die nu in om verder te gaan.</p>
+  {% else %}<p>Met tweestapsverificatie is uw wachtwoord alleen niet genoeg om in te loggen: u hebt ook een code uit een app op uw telefoon nodig. Dat is niet verplicht, wel aan te raden.</p>{% endif %}
+  {% include "_tweestaps_koppelen.html" %}
+</div>
+{% endif %}
+{% endblock %}

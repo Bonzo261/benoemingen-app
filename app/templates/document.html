@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% block titel %}{{ d.titel }}{% endblock %}
+{% block inhoud %}
+<div class="kruimel"><a href="{{ P }}/">Overzicht</a> › <a href="{{ P }}/orgaan/{{ o.id }}">{{ o.naam }}</a> › <a href="{{ P }}/periode/{{ p.id }}">{{ p.verkiezing_id }}</a>{% if k %} › <a href="{{ P }}/kandidaat/{{ k.id }}">{{ knaam(k) }}</a>{% endif %}</div>
+<h1>{{ d.titel }}{% with stand=laatste.status if laatste else '' %}{% include "_nakijkstand.html" %}{% endwith %}</h1>
+<div class="paneel">
+  <p>Gemaakt op {{ d.op[:10]|kort }}{% if d.maker %} door {{ d.maker }}{% endif %}.{% if d.ontvanger_adres %} <span class="dim">Aan: {{ d.ontvanger_adres|replace('\n', ', ') }}</span>{% endif %}</p>
+  <div class="regel"><a class="knop" href="{{ P }}/document/{{ d.id }}.docx">Word downloaden</a>{% if d.heeft_pdf %}<a class="knop" href="{{ P }}/document/{{ d.id }}.pdf">PDF downloaden</a>{% endif %}</div>
+</div>
+
+<h2>Laten nakijken</h2>
+<div class="paneel nakijken stack">
+  {% if not laatste or laatste.status == 'ingetrokken' %}
+    {% if collega_s %}<p class="hint">Tip: laat een collega dit document nakijken voordat het de deur uitgaat (vier ogen). Dat is niet verplicht.</p>
+    {% else %}<p class="hint">Er is geen collega met toegang tot dit orgaan die het document kan nakijken.</p>{% endif %}
+  {% elif laatste.status == 'open' %}
+    <p><b>Ter controle</b> bij {{ laatste.controleur or 'iedere collega met toegang' }}, voorgelegd door {{ laatste.vrager }} op {{ laatste.gevraagd_op[:10]|kort }}.</p>
+    {% if laatste.toelichting %}<blockquote>{{ laatste.toelichting }}</blockquote>{% endif %}
+    {% if mag_beoordelen %}
+    <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Opmerking (alleen nodig als er iets moet veranderen) <textarea name="opmerking" rows="3"></textarea></label>
+      <div class="regel"><button class="primair" type="submit" name="actie" value="akkoord">Akkoord</button>
+        <button type="submit" name="actie" value="opmerking">Opmerking terugsturen</button></div>
+    </form>
+    {% elif mag('medewerker') %}
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" name="actie" value="intrekken" class="klein">Verzoek intrekken</button></form>
+    {% endif %}
+  {% elif laatste.status == 'akkoord' %}
+    <p><b>Nagekeken</b> door {{ laatste.beoordelaar }} op {{ laatste.beoordeeld_op[:10]|kort }}: akkoord.</p>
+    {% if laatste.opmerking %}<blockquote>{{ laatste.opmerking }}</blockquote>{% endif %}
+  {% elif laatste.status == 'opmerking' %}
+    <p><b>Opmerking</b> van {{ laatste.beoordelaar }} op {{ laatste.beoordeeld_op[:10]|kort }}:</p>
+    <blockquote>{{ laatste.opmerking }}</blockquote>
+    <p class="hint">Pas de gegevens aan en maak het document opnieuw{% if k %} op de pagina van <a href="{{ P }}/kandidaat/{{ k.id }}">{{ knaam(k) }}</a>{% endif %}, of leg dit document opnieuw voor als het toch klopt.</p>
+  {% endif %}
+  {% if mag('medewerker') and collega_s and (not laatste or laatste.status != 'open') %}
+  <form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="vraag">
+    <label>Collega <select name="controleur"><option value="">iedere collega met toegang</option>
+      {% for c in collega_s %}<option value="{{ c.id }}">{{ c.naam }}</option>{% endfor %}</select></label>
+    <label class="breed">Toelichting (niet verplicht) <input type="text" name="toelichting" maxlength="1000"></label>
+    <button type="submit">{{ 'Opnieuw voorleggen' if laatste and laatste.status != 'ingetrokken' else 'Ter controle voorleggen' }}</button>
+  </form>
+  {% endif %}
+  {% if geschiedenis|length > 1 %}
+  <details><summary>Eerder</summary><ul>{% for c in geschiedenis[1:] %}
+    <li>{{ c.gevraagd_op[:10]|kort }}: voorgelegd door {{ c.vrager }} – {{ STAND[c.status] }}{% if c.beoordelaar %} ({{ c.beoordelaar }}){% endif %}{% if c.opmerking %}: {{ c.opmerking }}{% endif %}</li>
+  {% endfor %}</ul></details>
+  {% endif %}
+</div>
+{% endblock %}

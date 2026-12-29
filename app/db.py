@@ -192,6 +192,22 @@ CREATE TABLE IF NOT EXISTS document (
   op TEXT NOT NULL
 );
 
+-- 1.30.0 vier ogen: een document ter controle voorleggen aan een collega (niet verplicht). Het laatste verzoek
+-- per document geeft de stand: open, akkoord, opmerking of ingetrokken.
+CREATE TABLE IF NOT EXISTS document_controle (
+  id INTEGER PRIMARY KEY,
+  document_id INTEGER NOT NULL REFERENCES document(id) ON DELETE CASCADE,
+  gevraagd_door INTEGER NOT NULL REFERENCES gebruiker(id),
+  gevraagd_op TEXT NOT NULL,
+  controleur_id INTEGER REFERENCES gebruiker(id),   -- leeg = iedere collega met toegang tot het orgaan
+  toelichting TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'open',
+  opmerking TEXT NOT NULL DEFAULT '',
+  beoordeeld_door INTEGER REFERENCES gebruiker(id),
+  beoordeeld_op TEXT
+);
+CREATE INDEX IF NOT EXISTS document_controle_document ON document_controle(document_id);
+
 -- Instellingen van de installatie (sleutel/waarde), bijvoorbeeld voor de automatische back-up.
 CREATE TABLE IF NOT EXISTS instelling (
   sleutel TEXT PRIMARY KEY,
@@ -422,12 +438,16 @@ MIGRATIES = [
     # 1.27.0: wethouder of gedeputeerde blijft lid tot de toelating van de opvolger (art. 13 lid 2 onder b Gemeentewet,
     # Provinciewet; X 6 Kieswet). Verwijst naar de vacature van zijn plaats.
     ("kandidaat", "lid_tot_opvolger", "INTEGER REFERENCES vacature(id)"),
+    # 1.30.0 tweestapsverificatie (TOTP); herstelcodes als JSON-lijst van SHA-256-hashes
+    ("gebruiker", "totp_geheim", "TEXT NOT NULL DEFAULT ''"),
+    ("gebruiker", "totp_stap", "INTEGER NOT NULL DEFAULT 0"),
+    ("gebruiker", "herstelcodes", "TEXT NOT NULL DEFAULT ''"),
 ]
 
 
 # Verhoog bij elke wijziging van het schema. Een back-up met een hoger nummer komt van een nieuwere versie van de
 # app en kan niet worden teruggezet.
-SCHEMA_VERSIE = 17
+SCHEMA_VERSIE = 18
 
 
 def init(con: sqlite3.Connection):

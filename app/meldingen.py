@@ -8,12 +8,13 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from . import aanduidingen, backup, db, deelname, extern, overzicht, register, termijnen
+from . import aanduidingen, backup, db, deelname, extern, nakijken, overzicht, register, termijnen
 
 NIVEAUS = {  # volgorde op het scherm
     "verlopen": "Verlopen",
     "binnenkort": "Binnenkort",
     "te_doen": "Te doen",
+    "nakijken": "Nakijken (vier ogen)",
     "register": "Register van aanduidingen",
     "beheer": "Beheer",
 }
@@ -175,6 +176,22 @@ def _fouten_op_rij(con) -> int:
     return n
 
 
+def voor_nakijken(con, gebruiker) -> list[dict]:
+    """Documenten die bij deze gebruiker ter controle liggen, en opmerkingen op wat hij zelf voorlegde."""
+    uit: list[dict] = []
+    for c in nakijken.voor_mij(con, gebruiker):
+        _m(uit, "nakijken", f"{c['titel']}: voorgelegd door {c['vrager']}" + (f" ({c['toelichting']})" if c["toelichting"] else "")
+           + ".", f"/document/{c['document_id']}", c["orgaan"], c["gevraagd_op"][:10], "nakijken")
+    for c in con.execute(
+            "SELECT c.*, d.titel, b.naam AS beoordelaar, o.naam AS orgaan FROM document_controle c JOIN document d ON d.id=c.document_id "
+            "JOIN periode p ON p.id=d.periode_id JOIN orgaan o ON o.id=p.orgaan_id LEFT JOIN gebruiker b ON b.id=c.beoordeeld_door "
+            "WHERE c.status='opmerking' AND c.gevraagd_door=? AND p.status='actief' AND c.id IN "
+            "(SELECT MAX(id) FROM document_controle GROUP BY document_id) ORDER BY c.beoordeeld_op", (gebruiker["id"],)):
+        _m(uit, "nakijken", f"{c['titel']}: opmerking van {c['beoordelaar']}.", f"/document/{c['document_id']}", c["orgaan"],
+           (c["beoordeeld_op"] or "")[:10], "opmerking")
+    return uit
+
+
 def meldingen(con, gebruiker, organen, vandaag: date | None = None) -> list[dict]:
     vandaag = vandaag or date.today()
     uit: list[dict] = []
@@ -184,6 +201,7 @@ def meldingen(con, gebruiker, organen, vandaag: date | None = None) -> list[dict
         if p:
             uit += voor_periode(con, o, p, vandaag)
         uit += voor_plannen(con, o, vandaag)
+    uit += voor_nakijken(con, gebruiker)
     if gebruiker["is_appbeheerder"]:
         uit += voor_beheer(con, vandaag)
     volgorde = list(NIVEAUS)

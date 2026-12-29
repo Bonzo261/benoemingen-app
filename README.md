@@ -210,6 +210,22 @@ Onder **Externe opslag** op dezelfde pagina stelt u een tweede plek in, buiten d
 
 Een back-up bevat persoonsgegevens. Bewaar hem net zo zorgvuldig als de app zelf. Gegevens van een vernietigde zittingsperiode blijven in oudere back-ups staan tot die zijn opgeruimd.
 
+## Tweestapsverificatie
+
+- Iedere gebruiker kan het zelf aanzetten via zijn naam rechtsboven → **Tweestapsverificatie**: scan de QR-code met een authenticator-app (Microsoft Authenticator, Google Authenticator, FreeOTP) en vul de code in. De app toont dan tien **herstelcodes**, die elk één keer werken.
+- De applicatiebeheerder kan het **verplicht** stellen bij **Beheer → Gebruikers**, maar pas als hij het zelf aan heeft. Wie het nog niet heeft, richt het in bij de volgende inlog.
+- **Telefoon kwijt:** inloggen met een herstelcode en opnieuw koppelen, of de applicatiebeheerder zet het voor die gebruiker uit (Beheer → Gebruikers). Kan niemand meer inloggen, dan op de server:
+
+```
+docker exec <container> python -m app.auth tweestaps-uit <gebruikersnaam>
+```
+
+- Een code werkt één keer en een halve minuut voor of na. Mislukte codes tellen mee voor de blokkade na 5 pogingen. Staat de tijd op de server of de telefoon verkeerd, dan klopt de code niet.
+
+## Vier ogen (laten nakijken)
+
+Niet verplicht. Op de pagina van een document, of voor meer documenten tegelijk bij **Documenten** op de pagina van de periode, legt een medewerker een document ter controle voor aan een collega of aan iedere collega met toegang tot het orgaan. De collega ziet het bij de meldingen en zet er **akkoord** of een opmerking bij. Wie het document maakte of voorlegde, kan het zelf niet goedkeuren. Het logboek houdt bij wie wat deed.
+
 ## Logging
 
 **Logboek (in de app).** Elke actie komt in het logboek in de database: wie, wanneer, wat en met welke details.

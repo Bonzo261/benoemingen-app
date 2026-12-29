@@ -71,6 +71,19 @@ async def beheer(request: Request):
                     raise register.RegisterFout("U kunt uw eigen account niet uitzetten.")
                 con.execute("UPDATE gebruiker SET actief=1-actief WHERE id=?", (uid,))
                 db.log(con, g["id"], None, "gebruiker aan/uit", uid)
+            elif actie == "tweestaps_verplicht":
+                aan = f.get("verplicht") == "1"
+                if aan and not g["totp_geheim"]:
+                    raise register.RegisterFout("Zet eerst tweestapsverificatie voor uzelf aan (via uw naam rechtsboven); "
+                                                "anders sluit u zichzelf buiten.")
+                db.zet_instelling(con, "tweestaps_verplicht", "1" if aan else "0")
+                db.log(con, g["id"], None, "tweestapsverificatie verplicht" if aan else "tweestapsverificatie niet meer verplicht")
+            elif actie == "tweestaps_weg":
+                uid = int(f["gebruiker_id"])
+                if uid == g["id"]:
+                    raise register.RegisterFout("Uw eigen tweestapsverificatie zet u uit via uw naam rechtsboven.")
+                con.execute("UPDATE gebruiker SET totp_geheim='', totp_stap=0, herstelcodes='' WHERE id=?", (uid,))
+                db.log(con, g["id"], None, "tweestapsverificatie uitgezet door beheerder", uid)
             elif actie == "reset":
                 fout = auth.wachtwoord_eisen(str(f.get("wachtwoord", "")))
                 if fout:
@@ -85,7 +98,8 @@ async def beheer(request: Request):
         "SELECT r.*, g.gebruikersnaam, c.korte_naam AS csb, o.naam AS orgaan, oc.korte_naam AS orgaan_csb FROM recht r "
         "JOIN gebruiker g ON g.id=r.gebruiker_id LEFT JOIN csb c ON c.id=r.csb_id LEFT JOIN orgaan o ON o.id=r.orgaan_id "
         "LEFT JOIN csb oc ON oc.id=o.csb_id ORDER BY g.gebruikersnaam").fetchall()
-    return render(request, "beheer.html", con, csbs=csbs, organen=organen, gebruikers=gebruikers, rechten=rechten)
+    return render(request, "beheer.html", con, csbs=csbs, organen=organen, gebruikers=gebruikers, rechten=rechten,
+                  tweestaps_verplicht=db.instelling(con, "tweestaps_verplicht", "0") == "1")
 
 
 @met_login

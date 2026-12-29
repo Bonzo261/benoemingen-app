@@ -172,7 +172,7 @@
       {% else %}benoemd, nog niet toegelaten{% endif %}</p>
   </div>
   {% endif %}
-  {% if docs %}<h2>Documenten</h2><div class="paneel"><ul>{% for d in docs %}<li>{{ d.titel }} <span class="dim">{{ d.op }}</span> – <a href="{{ P }}/document/{{ d.id }}.docx">Word</a>{% if d.heeft_pdf %} · <a href="{{ P }}/document/{{ d.id }}.pdf">PDF</a>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+  {% if docs %}<h2>Documenten</h2><div class="paneel"><ul>{% for d in docs %}<li><a href="{{ P }}/document/{{ d.id }}">{{ d.titel }}</a>{% with stand=nakijkstand(d.id) %}{% include "_nakijkstand.html" %}{% endwith %} <span class="dim">{{ d.op }}</span> – <a href="{{ P }}/document/{{ d.id }}.docx">Word</a>{% if d.heeft_pdf %} · <a href="{{ P }}/document/{{ d.id }}.pdf">PDF</a>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
 </div>
 <div>
   <h2>Gegevens</h2>

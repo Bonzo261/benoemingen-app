@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block titel %}Inloggen{% endblock %}
+{% block inhoud %}
+<div class="inlog paneel">
+<h1>Code uit de app</h1>
+{% if melding %}<div class="melding {{ melding[0] }}">{{ melding[1] }}</div>{% endif %}
+{% if fout %}<div class="melding fout">{{ fout }}</div>{% endif %}
+<form method="post" class="stack">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Code van zes cijfers <input type="text" name="code" required autofocus autocomplete="one-time-code" inputmode="numeric" maxlength="12"></label>
+  <button class="primair" type="submit">Inloggen</button>
+</form>
+<p class="hint">Telefoon kwijt? Vul een van uw herstelcodes in (zoals abcd-efgh). Geen herstelcodes meer? Vraag de applicatiebeheerder de tweestapsverificatie uit te zetten.</p>
+</div>
+{% endblock %}

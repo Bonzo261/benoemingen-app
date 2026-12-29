@@ -20,6 +20,7 @@ from . import (
     deelname,
     documenten,
     logboek as logmod,
+    nakijken,
     register,
     sjablonen,
     termijnen,
@@ -189,6 +190,8 @@ def render(request, naam, con, **ctx):
     ctx["gebruiker"] = huidige_gebruiker(request, con)
     ctx["csrf"] = csrf_token(request)
     ctx.setdefault("termijn_uitleg", lambda start, dagen: termijnen.uitleg(start, dagen, con))
+    ctx.setdefault("nakijkstand", lambda did: (nakijken.standen(con, [did]) or {}).get(did, ""))
+    ctx.setdefault("STAND", nakijken.STAND)
     return templates.TemplateResponse(request, naam, ctx)
 
 
@@ -209,6 +212,9 @@ def met_login(func):
             if g is None:
                 return RedirectResponse(u("/inloggen?naar=" + quote(str(request.url.path))), status_code=303)
             request.state.con, request.state.g = con, g
+            if (not g["totp_geheim"] and not request.url.path.endswith("/tweestaps")
+                    and db.instelling(con, "tweestaps_verplicht", "0") == "1"):
+                return terug("/tweestaps", request, "Tweestapsverificatie is verplicht. Richt die eerst in.", "let_op")
             return await func(request)
         except (register.RegisterFout, brieven.GeenAdres, sjablonen.SjabloonFout, wordbrief.BriefFout, aanduidingen.RegisterFout, backup.BackupFout, deelname.DeelnameFout,
                 ValueError) as e:

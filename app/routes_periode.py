@@ -9,7 +9,7 @@ from datetime import date
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
-from . import aanduidingen, auth, brieven, db, documenten, eml, overzicht, register, sjablonen
+from . import aanduidingen, auth, brieven, db, documenten, eml, nakijken, overzicht, register, sjablonen
 from .web import (
     datum_veld,
     formulier,
@@ -257,13 +257,15 @@ async def periode(request: Request):
     bestanden = con.execute("SELECT id, soort, naam, sha256, op FROM bestand WHERE periode_id=?", (pid,)).fetchall()
     adres_ids = {r[0] for r in con.execute("SELECT DISTINCT a.kandidaat_id FROM adres a JOIN kandidaat k ON k.id=a.kandidaat_id WHERE k.periode_id=?", (pid,))}
     docs = con.execute("SELECT id, titel, op, pdf IS NOT NULL AS heeft_pdf FROM document WHERE periode_id=? ORDER BY id DESC", (pid,)).fetchall()
+    standen = nakijken.standen(con, [d["id"] for d in docs])
     heeft_uitslag_benoemingen = con.execute("SELECT 1 FROM benoeming WHERE periode_id=? AND soort='uitslag'", (pid,)).fetchone() is not None
     return render(request, "periode.html", con, geschiedenis=overzicht.geschiedenis(con, pid), restzetels=overzicht.restzetels(con, pid),
                   controle520=register.controleer_opgeslagen_520(con, pid),
                   getoetst_lijstengroepen=register.GETOETST_LIJSTENGROEPEN, p=p, o=o, rol=rol, lijsten=lijsten, per_lijst=per_lijst, benoemingen=benoemingen,
                   van_rechtswege=van_rechtswege, vervangingen=vervangingen,
                   laatste=set(request.session.pop("laatste_documenten", [])), BULK_SJABLONEN=brieven.BULK_SJABLONEN,
-                  eigen=sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]), ctl=aanduidingen.controle(con, pid), vacatures=vacatures, bestanden=bestanden, adres_ids=adres_ids, documenten=docs, heeft_uitslag=heeft_uitslag_benoemingen,
+                  eigen=sjablonen.eigen_sjablonen(con, o["csb_id"], o["id"]), ctl=aanduidingen.controle(con, pid), vacatures=vacatures, bestanden=bestanden, adres_ids=adres_ids, documenten=docs, standen=standen, STAND=nakijken.STAND,
+                  collega_s=nakijken.collega_s(con, o["id"], g["id"]), heeft_uitslag=heeft_uitslag_benoemingen,
                   mag=mag_fn(rol, p), is_beheerder=auth.mag(rol, "beheerder"), hash_groepen=eml.hash_groepen)
 
 
@@ -313,15 +315,27 @@ async def download_documenten(request: Request):
     con = request.state.con
     pid = int(request.path_params["id"])
     p, o, rol = periode_en_orgaan(request, pid)
-    ids = [int(x) for x in request.query_params.getlist("d") if x.isdigit()]
+    params = request.query_params
+    if request.method == "POST":
+        params = await formulier(request)
+    ids = [int(x) for x in params.getlist("d") if str(x).isdigit()]
     if not ids:
         raise register.RegisterFout("Selecteer eerst een of meer documenten.")
+    if request.method == "POST" and params.get("vorm") == "nakijken":
+        vereis_orgaan(request, o["id"], "medewerker")
+        vereis_wijzigbaar(p)
+        eigen = [r[0] for r in con.execute(f"SELECT id FROM document WHERE periode_id=? AND id IN ({','.join('?' * len(ids))})",
+                                           [pid, *ids])]
+        c = str(params.get("controleur", ""))
+        with db.transactie(con):
+            n = nakijken.vraag(con, eigen, request.state.g["id"], int(c) if c.isdigit() else None, str(params.get("toelichting", "")))
+        return terug(f"/periode/{pid}#documenten", request, f"{n} document(en) ter controle voorgelegd.")
     docs = con.execute(f"SELECT * FROM document WHERE periode_id=? AND id IN ({','.join('?' * len(ids))}) ORDER BY id",
                        [pid, *ids]).fetchall()
     if not docs:
         raise HTTPException(404)
     naam = f"{p['verkiezing_id']}_documenten"
-    if request.query_params.get("vorm") == "pdf":
+    if params.get("vorm") == "pdf":
         pdfs = [d["pdf"] for d in docs if d["pdf"]]
         if not pdfs:
             raise register.RegisterFout("Van deze documenten is geen PDF (LibreOffice ontbreekt).")
@@ -646,6 +660,47 @@ async def vacature(request: Request):
                                      "AND sjabloon='verklaring_w2' ORDER BY id DESC", (opv["id"],)).fetchall() if opv else [],
                   opv_lijst=con.execute("SELECT * FROM lijst WHERE id=?", (opv["lijst_id"],)).fetchone() if opv else None,
                   mag=mag_fn(rol, p))
+
+
+@met_login
+async def document_pagina(request: Request):
+    """Eén document: downloaden en laten nakijken door een collega (vier ogen, niet verplicht)."""
+    con, g = request.state.con, request.state.g
+    did = int(request.path_params["id"])
+    d = con.execute("SELECT d.id, d.periode_id, d.benoeming_id, d.kandidaat_id, d.vacature_id, d.sjabloon, d.titel, d.op, d.door, "
+                    "d.ontvanger_adres, d.pdf IS NOT NULL AS heeft_pdf, m.naam AS maker FROM document d "
+                    "LEFT JOIN gebruiker m ON m.id=d.door WHERE d.id=?", (did,)).fetchone()
+    if d is None:
+        raise HTTPException(404)
+    p, o, rol = periode_en_orgaan(request, d["periode_id"])
+    if request.method == "POST":
+        f = await formulier(request)
+        actie = f.get("actie")
+        with db.transactie(con):
+            if actie == "vraag":
+                vereis_orgaan(request, o["id"], "medewerker")
+                vereis_wijzigbaar(p)
+                c = str(f.get("controleur", ""))
+                nakijken.vraag(con, [did], g["id"], int(c) if c.isdigit() else None, str(f.get("toelichting", "")))
+                tekst = "Het document ligt ter controle."
+            elif actie in ("akkoord", "opmerking"):
+                nakijken.beoordeel(con, did, g, actie == "akkoord", str(f.get("opmerking", "")))
+                tekst = "Nagekeken: akkoord." if actie == "akkoord" else "Uw opmerking is vastgelegd."
+            elif actie == "intrekken":
+                vereis_orgaan(request, o["id"], "medewerker")
+                nakijken.trek_in(con, did, g["id"])
+                tekst = "Het verzoek is ingetrokken."
+            else:
+                raise HTTPException(400)
+        return terug(f"/document/{did}", request, tekst)
+    kid = d["kandidaat_id"]
+    if not kid and d["benoeming_id"]:
+        kid = con.execute("SELECT kandidaat_id FROM benoeming WHERE id=?", (d["benoeming_id"],)).fetchone()[0]
+    k = con.execute("SELECT * FROM kandidaat WHERE id=?", (kid,)).fetchone() if kid else None
+    laatste = nakijken.laatste(con, did)
+    return render(request, "document.html", con, d=d, p=p, o=o, rol=rol, k=k, laatste=laatste,
+                  geschiedenis=nakijken.geschiedenis(con, did), collega_s=nakijken.collega_s(con, o["id"], g["id"]),
+                  mag_beoordelen=nakijken.mag_beoordelen(con, laatste, g), STAND=nakijken.STAND, mag=mag_fn(rol, p))
 
 
 @met_login

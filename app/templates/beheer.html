@@ -63,10 +63,18 @@
   </div>
   <h2>Gebruikers</h2>
   <div class="paneel tabel">
-  <table><tr><th>Gebruiker</th><th>Naam</th><th></th></tr>
+  <form method="post" class="regel tweestaps-instelling"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="tweestaps_verplicht">
+    <label class="vink"><input type="checkbox" name="verplicht" value="1" {% if tweestaps_verplicht %}checked{% endif %}> Tweestapsverificatie verplicht voor alle gebruikers</label>
+    <button class="klein" type="submit">Opslaan</button>
+    <span class="hint">Wie het nog niet heeft, richt het in bij de volgende inlog. Ook zonder verplichting kan iedereen het zelf aanzetten via zijn naam rechtsboven.</span>
+  </form>
+  <table><tr><th>Gebruiker</th><th>Naam</th><th>Tweestaps</th><th></th></tr>
   {% for u in gebruikers %}
     <tr><td>{{ u.gebruikersnaam }}{% if u.is_appbeheerder %} <span class="label">appbeheerder</span>{% endif %}{% if not u.actief %} <span class="label vertrokken">uit</span>{% endif %}</td>
     <td>{{ u.naam }}</td>
+    <td>{% if u.totp_geheim %}<span class="label lid">aan</span>{% if u.id != gebruiker.id %}
+      <form method="post" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="tweestaps_weg"><input type="hidden" name="gebruiker_id" value="{{ u.id }}"><button class="klein" type="submit" title="Bijvoorbeeld bij een verloren telefoon">Uitzetten</button></form>{% endif %}
+      {% else %}<span class="dim">uit</span>{% endif %}</td>
     <td><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="actief"><input type="hidden" name="gebruiker_id" value="{{ u.id }}"><button class="klein" type="submit">{{ 'Uitzetten' if u.actief else 'Aanzetten' }}</button></form>
     <details><summary class="hint">Nieuw wachtwoord</summary><form method="post" class="regel"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="reset"><input type="hidden" name="gebruiker_id" value="{{ u.id }}"><input type="password" name="wachtwoord" required minlength="12" autocomplete="new-password" placeholder="minstens 12 tekens"><button class="klein" type="submit">Instellen</button></form></details></td></tr>
   {% endfor %}
