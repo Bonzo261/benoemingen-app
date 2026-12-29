@@ -390,7 +390,7 @@ check("staat uit" in melding(h)[1] and "Aanzetten" in h, "handtekening uitgezet"
 # tijdelijk ontslag wegens ziekte voor lijst 3 nr 1 -> vervanger (10 dagen, ook na de eerste vergadering)
 kid31 = con.execute("SELECT k.id FROM kandidaat k JOIN lijst l ON l.id=k.lijst_id WHERE l.nr=3 AND k.positie=1").fetchone()[0]
 h = m.get(f"/kandidaat/{kid31}")
-check("Tijdelijk ontslag (artikel X 10)" in h and "0 van de 3 keer" in h, "formulier tijdelijk ontslag op de pagina van een lid")
+check("<b>Tijdelijk ontslag</b>" in h and "0 van de 3 keer" in h, "formulier tijdelijk ontslag op de pagina van een lid")
 check("tussentijds?lid=" in h, "pagina van een lid verwijst naar de tussentijdse benoeming")
 # via de stappen: lid kiezen, tijdelijk, W 2 van de eerste kandidaat, vervanger benoemen, brieven
 h = m.get("/periode/1")
