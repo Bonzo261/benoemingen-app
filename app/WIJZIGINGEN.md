@@ -1,5 +1,10 @@
 # Wijzigingen
 
+## 1.32.0 – 29-12-2026
+- Ontslag tijdens tijdelijk ontslag: legt een lid met tijdelijk ontslag (zwangerschap en bevalling of ziekte) ontslag neer, dan gaat dat ontslag in op de dag waarop het lidmaatschap herleeft. Tijdens het tijdelijk ontslag is het geen lid (artikel X 10), en artikel X 2 spreekt van een lid dat ontslag neemt; de toelichting bij de wet gaat ook uit van ontslag met ingang van die dag. Tot dan blijft de vervanger. Op die dag maakt de app de vacature; de oud-vervanger komt dan als eerste in aanmerking.
+- Wie de wet anders uitlegt, kan het vinkje "Toch nu een vaste vacature maken" zetten; dan werkt het zoals eerder. Overlijden en einde lidmaatschap gaan altijd meteen in.
+- Op de pagina van het lid staat "ontslag per" met de datum waarop het ontslag ingaat.
+
 ## 1.31.0 – 29-12-2026
 - Termijnen in je eigen agenda: "In agenda zetten" bij een open benoeming (laatste dag om aan te nemen), een opengevallen plaats (laatste dag om te benoemen) en een tijdelijke vervanging (dag waarop het lidmaatschap herleeft). Ook op het overzicht. Je downloadt een afspraak (.ics) voor Outlook of een andere agenda, met een herinnering twee dagen eerder en een link terug naar Zetelwacht.
 - Bewust geen abonnement op een agenda (feed) en geen e-mail: daarvoor zouden persoonsgegevens buiten de app moeten, en een feed werkt niet als Zetelwacht achter de firewall draait.

@@ -198,3 +198,44 @@ def test_tijdlijn_toont_vervanger_als_huidige_bezetter(raad):
     assert any("(ziekte)" in g["tekst"] for g in z["gebeurtenissen"])
     register.verwerk_einde_vervangingen(con, pid, "2026-12-23")
     assert zetel()["vervanger"] is None
+
+
+def _met_vervanger(con, pid):
+    lid = k(con, 2, 1)
+    vid = register.verleen_tijdelijk_ontslag(con, lid["id"], "zwangerschap", "2026-09-01", "2026-09-02", 1,
+                                             bevallingsdatum="2026-10-10")
+    register.benoem_opvolger(con, vid, "2026-09-03", 1)
+    toelaten(con, "2026-09-10")
+    return lid, register.lopende_vervangingen(con, pid)[0]["t"]
+
+
+def test_ontslag_tijdens_tijdelijk_ontslag_gaat_in_bij_herleving(raad):
+    con, pid = raad
+    lid, t = _met_vervanger(con, pid)
+    assert register.ontslag_wacht_op_herleving(con, k(con, 2, 1), "ontslag") is not None
+    assert register.ontslag_wacht_op_herleving(con, k(con, 2, 1), "overlijden") is None
+    dag = register.plan_ontslag_bij_herleving(con, lid["id"], "ontslag", "2026-10-15", 1)
+    assert dag == t["einddatum"]
+    # tot de herleving: nog geen vacature, de vervanger blijft
+    assert k(con, 2, 1)["status"] == "tijdelijk_ontslag" and k(con, 2, 7)["vervanger_van"] is not None
+    assert not con.execute("SELECT 1 FROM vacature WHERE soort='vast' AND status='open'").fetchone()
+    m = register.verwerk_einde_vervangingen(con, pid, dag)
+    assert any("ontslag in" in x for x in m)
+    assert k(con, 2, 1)["status"] == "vertrokken"
+    assert k(con, 2, 7)["status"] == "vertrokken" and k(con, 2, 7)["vervanger_van"] is None
+    v = con.execute("SELECT * FROM vacature WHERE soort='vast' AND status='open'").fetchone()
+    assert v["datum"] == dag and v["kandidaat_id"] == lid["id"]
+    # de oud-vervanger is de eerste die in aanmerking komt
+    opv, _, _ = register.zoek_opvolger(con, v["id"])
+    assert opv["positie"] == 7
+
+
+def test_ontslag_tijdens_tijdelijk_ontslag_toch_direct(raad):
+    con, pid = raad
+    lid, t = _met_vervanger(con, pid)
+    vid = register.registreer_vertrek(con, lid["id"], "ontslag", "2026-10-15", 1)
+    v = con.execute("SELECT * FROM vacature WHERE id=?", (vid,)).fetchone()
+    assert v["soort"] == "vast" and v["datum"] == "2026-10-15"
+    # de tijdelijke vervanger komt in aanmerking voor de vaste plaats (W 2, eerste lid, onder e)
+    opv, _, _ = register.zoek_opvolger(con, vid)
+    assert opv["positie"] == 7

@@ -780,6 +780,31 @@ def registreer_besluit_bulk(con, benoeming_ids: list[int], uitkomst: str, datum:
     return gelukt, fouten
 
 
+def ontslag_wacht_op_herleving(con, k, reden: str):
+    """Het lopende tijdelijk ontslag als een ontslag (of een functie die als ontslag geldt) van dit lid pas kan ingaan op
+    de dag waarop het lidmaatschap herleeft, anders None. Tijdens het tijdelijk ontslag is het geen lid (X 10); artikel
+    X 2 spreekt van een lid dat ontslag neemt. Overlijden en einde lidmaatschap (X 1) gaan wel meteen in."""
+    if k is None or k["status"] != "tijdelijk_ontslag" or reden not in ("ontslag",) + REDENEN_BESTUURDER:
+        return None
+    return con.execute("SELECT * FROM tijdelijk_ontslag WHERE kandidaat_id=? AND status='lopend' ORDER BY id DESC LIMIT 1",
+                       (k["id"],)).fetchone()
+
+
+def plan_ontslag_bij_herleving(con, kandidaat_id: int, reden: str, gemeld: str, gebruiker_id: int, toelichting="") -> str:
+    """Legt een ontslag vast dat ingaat op de dag waarop het lidmaatschap herleeft. Geeft die dag terug. Tot dan blijft
+    de vervanger; op die dag maakt verwerk_einde_vervangingen de vacature."""
+    k = con.execute("SELECT * FROM kandidaat WHERE id=?", (kandidaat_id,)).fetchone()
+    t = ontslag_wacht_op_herleving(con, k, reden)
+    if t is None:
+        raise RegisterFout("Dit lid heeft geen lopend tijdelijk ontslag.")
+    with db.transactie(con):
+        con.execute("UPDATE tijdelijk_ontslag SET ontslag_reden=?, ontslag_toelichting=?, ontslag_gemeld=? WHERE id=?",
+                    (reden, toelichting, gemeld, t["id"]))
+        db.log(con, gebruiker_id, k["periode_id"], "ontslag tijdens tijdelijk ontslag, gaat in bij herleving",
+               {"kandidaat": _naam(k), "reden": reden, "gemeld": gemeld, "ingang": t["einddatum"]})
+    return t["einddatum"]
+
+
 def registreer_vertrek(con, kandidaat_id: int, reden: str, datum: str, gebruiker_id: int, toelichting=""):
     """Een lid (ook een vervanger, of een lid met tijdelijk ontslag) houdt op lid te zijn.
     Geeft het id van de nieuwe vacature terug, of None als er geen plaats te vervullen is."""
@@ -1383,6 +1408,7 @@ def verleen_tijdelijk_ontslag(con, kandidaat_id: int, reden: str, besluit_datum:
 def verwerk_einde_vervangingen(con, pid: int, vandaag: str, gebruiker_id: int | None = None) -> list[str]:
     """Na 16 weken herleeft het lidmaatschap van rechtswege (X 10) en houdt de vervanger op lid te zijn (X 12 lid 2)."""
     meldingen = []
+    later = []  # ontslagen die ingaan bij het herleven: na de transactie, via registreer_vertrek
     for t in con.execute("SELECT * FROM tijdelijk_ontslag WHERE periode_id=? AND status='lopend' AND einddatum<=?",
                          (pid, vandaag)).fetchall():
         with db.transactie(con):
@@ -1397,7 +1423,15 @@ def verwerk_einde_vervangingen(con, pid: int, vandaag: str, gebruiker_id: int | 
             db.log(con, gebruiker_id, pid, "einde tijdelijke vervanging (van rechtswege)",
                    {"lid": _naam(lid), "einddatum": t["einddatum"]})
             if lid["status"] == "tijdelijk_ontslag":
-                meldingen.append(f"Het lidmaatschap van {_naam(lid)} is met ingang van {_nl(t['einddatum'])} herleefd.")
+                if t["ontslag_reden"]:
+                    later.append((lid, t))
+                else:
+                    meldingen.append(f"Het lidmaatschap van {_naam(lid)} is met ingang van {_nl(t['einddatum'])} herleefd.")
+    for lid, t in later:
+        registreer_vertrek(con, lid["id"], t["ontslag_reden"], t["einddatum"], gebruiker_id,
+                           t["ontslag_toelichting"] or f"ontslag ingediend op {_nl(t['ontslag_gemeld'])}, tijdens tijdelijk ontslag")
+        meldingen.append(f"Het lidmaatschap van {_naam(lid)} herleefde met ingang van {_nl(t['einddatum'])}, en daarmee ging het "
+                         "ontslag in dat tijdens het tijdelijk ontslag was ingediend. De plaats is opengevallen; benoem de opvolger.")
     return meldingen
 
 

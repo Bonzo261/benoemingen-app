@@ -24,6 +24,7 @@
     </fieldset>
     <fieldset class="keuze" data-soort="vast"><legend>Vaste opvolging</legend>
       <label>Reden <select name="reden"><option value="ontslag">Ontslag</option>{% if p.categorie == 'PS' %}<option value="gedeputeerde">Benoemd tot gedeputeerde (art. 13, tweede lid, Provinciewet)</option>{% elif p.categorie in ('TK', 'EK', 'EP') %}<option value="minister">Benoemd tot minister of staatssecretaris ({{ 'art. 2, eerste lid, Wet incompatibiliteiten Staten-Generaal en Europees Parlement' if p.categorie == 'EP' else 'art. 57, tweede lid, Grondwet' }})</option>{% elif p.categorie == 'GR' %}<option value="wethouder">Benoemd tot wethouder (art. 13, tweede lid, Gemeentewet)</option>{% elif p.categorie == 'ER' %}<option value="eilandgedeputeerde">Benoemd tot eilandgedeputeerde (art. 14, tweede lid, WolBES)</option>{% endif %}<option value="overlijden">Overlijden</option><option value="einde_lidmaatschap">Einde lidmaatschap (X 1)</option></select></label>
+      <p class="hint">Heeft het lid tijdelijk ontslag (X 10), dan gaat een ontslag in op de dag waarop het lidmaatschap herleeft; tot dan blijft de vervanger. <label class="vink"><input type="checkbox" name="direct" value="1"> Toch nu een vaste vacature maken</label></p>
       <label>Met ingang van <input type="date" name="datum" value="{{ vandaag() }}"></label>
     </fieldset>
     {% if p.categorie != 'KC' %}<fieldset class="keuze" data-soort="tijdelijk"><legend>Tijdelijke vervanging</legend>
