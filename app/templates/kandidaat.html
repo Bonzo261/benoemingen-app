@@ -61,7 +61,7 @@
   <div class="paneel">
     <p><b>{{ 'Benoemd na de uitslag' if b.soort == 'uitslag' else 'Benoemd in een opengevallen plaats' }}</b> op {{ b.datum|kort }}
       · <span class="label {{ b.status }}">{{ STATUS[b.status] }}</span>{% if b.status_datum %} <span class="dim">op {{ b.status_datum|kort }}</span>{% endif %}</p>
-    <p>Aannemen uiterlijk <b>{{ b.uiterste_datum|datum }}</b> ({{ b.termijn_dagen }} dagen).
+    <p>Aannemen uiterlijk <b>{{ b.uiterste_datum|datum }}</b> ({{ b.termijn_dagen }} dagen).{% if b.status == 'open' and b.uiterste_datum >= vandaag() %} <a class="agenda-link" href="{{ P }}/agenda/benoeming/{{ b.id }}.ics" title="Download als afspraak voor Outlook of een andere agenda">In agenda zetten</a>{% endif %}
       {% set tu = termijn_uitleg(b.datum, b.termijn_dagen) %}{% if tu %}<span class="hint">{{ tu }}</span>{% endif %}
       {% if b.status == 'open' and b.uiterste_datum < vandaag() %}<span class="fout-tekst">De termijn is verstreken. Zonder bericht geldt de benoeming als niet aangenomen (V 2, tweede lid).</span>{% endif %}</p>
     {% if mag('medewerker') %}
@@ -159,14 +159,14 @@
   {% if vervangt %}
   <div class="paneel">
     <p><b>Tijdelijk vervanger</b> van <a href="{{ P }}/kandidaat/{{ vervangt.lid.id }}">{{ knaam(vervangt.lid) }}</a>.
-    Het lidmaatschap eindigt van rechtswege met ingang van <b>{{ vervangt.t.einddatum|datum }}</b> (artikel X 12, tweede lid).</p>
+    Het lidmaatschap eindigt van rechtswege met ingang van <b>{{ vervangt.t.einddatum|datum }}</b> (artikel X 12, tweede lid).{% if vervangt.t.status == 'lopend' %} <a class="agenda-link" href="{{ P }}/agenda/vervanging/{{ vervangt.t.id }}.ics" title="Download als afspraak voor Outlook of een andere agenda">In agenda zetten</a>{% endif %}</p>
   </div>
   {% endif %}
   {% if lopend %}
   <div class="paneel">
     <p><b>Tijdelijk ontslag</b> wegens {{ REDENEN_TIJDELIJK[lopend.reden][0] }}, met ingang van {{ lopend.ingangsdatum|datum }}
     (besluit voorzitter {{ lopend.besluit_datum|kort }}). Het lidmaatschap herleeft van rechtswege met ingang van
-    <b>{{ lopend.einddatum|datum }}</b>.</p>
+    <b>{{ lopend.einddatum|datum }}</b>. <a class="agenda-link" href="{{ P }}/agenda/vervanging/{{ lopend.id }}.ics" title="Download als afspraak voor Outlook of een andere agenda">In agenda zetten</a></p>
     <p>Vervanger: {% if lopend_vervanger %}<a href="{{ P }}/kandidaat/{{ lopend_vervanger.id }}">{{ knaam(lopend_vervanger) }}</a>
       {% elif lopend_vac %}nog niet benoemd – <a href="{{ P }}/vacature/{{ lopend_vac.id }}">vervanger zoeken</a>
       {% else %}benoemd, nog niet toegelaten{% endif %}</p>

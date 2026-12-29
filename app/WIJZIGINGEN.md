@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.31.0 – 29-12-2026
+- Termijnen in je eigen agenda: "In agenda zetten" bij een open benoeming (laatste dag om aan te nemen), een opengevallen plaats (laatste dag om te benoemen) en een tijdelijke vervanging (dag waarop het lidmaatschap herleeft). Ook op het overzicht. Je downloadt een afspraak (.ics) voor Outlook of een andere agenda, met een herinnering twee dagen eerder en een link terug naar Zetelwacht.
+- Bewust geen abonnement op een agenda (feed) en geen e-mail: daarvoor zouden persoonsgegevens buiten de app moeten, en een feed werkt niet als Zetelwacht achter de firewall draait.
+
 ## 1.30.0 – 29-12-2026
 - Vier ogen, niet verplicht: leg een document ter controle voor aan een collega, of aan iedere collega met toegang tot het orgaan. Dat kan op de nieuwe pagina van het document en voor meer documenten tegelijk bij Documenten op de pagina van de periode.
 - De collega zet er "akkoord" of een opmerking bij. Wie het document maakte of voorlegde, kan het zelf niet goedkeuren. Verzoeken en opmerkingen staan bij de meldingen op het overzicht, onder "Nakijken (vier ogen)".

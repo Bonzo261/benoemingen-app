@@ -9,7 +9,7 @@ from datetime import date
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
-from . import aanduidingen, auth, brieven, db, documenten, eml, nakijken, overzicht, register, sjablonen
+from . import aanduidingen, agenda, auth, brieven, db, documenten, eml, nakijken, overzicht, register, sjablonen
 from .web import (
     datum_veld,
     formulier,
@@ -701,6 +701,24 @@ async def document_pagina(request: Request):
     return render(request, "document.html", con, d=d, p=p, o=o, rol=rol, k=k, laatste=laatste,
                   geschiedenis=nakijken.geschiedenis(con, did), collega_s=nakijken.collega_s(con, o["id"], g["id"]),
                   mag_beoordelen=nakijken.mag_beoordelen(con, laatste, g), STAND=nakijken.STAND, mag=mag_fn(rol, p))
+
+
+@met_login
+async def agenda_download(request: Request):
+    """Een termijn als agenda-afspraak (.ics)."""
+    import re
+    con = request.state.con
+    soort, id_ = request.path_params["soort"], int(request.path_params["id"])
+    a = agenda.afspraak(con, soort, id_)
+    if a is None:
+        raise HTTPException(404, "Deze termijn loopt niet meer.")
+    pid, dag, titel, omschrijving, pad, naam = a
+    periode_en_orgaan(request, pid)
+    url = f"{request.url.scheme}://{request.url.netloc}{u(pad)}"
+    data = agenda.ics(f"zetelwacht-{soort}-{id_}@{request.url.hostname or 'zetelwacht'}", dag, titel, omschrijving, url)
+    naam = re.sub(r"[^A-Za-z0-9_-]+", "_", naam)[:60] or "termijn"
+    return Response(data, media_type="text/calendar; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{naam}.ics"'})
 
 
 @met_login

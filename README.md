@@ -132,6 +132,10 @@ Het bestand blijft bewaard en is te downloaden. De kandidaat kan de verklaring a
 - Eens per 30 dagen controleert de app online de lijst van de Rijksoverheid (`rijksoverheid.nl`). Bij een verschil komt er een melding; de app past niets zelf aan. Zonder internet: `BENOEMINGEN_FEESTDAGEN_ONLINE=0`. Andere bron: `BENOEMINGEN_FEESTDAGEN_URL`.
 - Het dashboard toont bovenaan een kader **Meldingen**: verlopen, binnenkort, te doen, register en (voor de appbeheerder) beheer. Een melding verdwijnt vanzelf als de zaak is afgehandeld.
 
+## Termijnen in je agenda
+
+Bij een open benoeming, een opengevallen plaats en een tijdelijke vervanging staat **In agenda zetten** (ook op het overzicht). Dat geeft een afspraak (.ics) voor de hele dag van de termijn, met een herinnering twee dagen eerder om 9:00 en een link terug naar de app. Open het bestand in Outlook of een andere agenda. Er is bewust geen agenda-abonnement en geen e-mail: dan zouden namen en termijnen buiten de app moeten, en Outlook en Google halen een abonnement op vanaf hun eigen servers, die een installatie achter de firewall niet bereiken.
+
 ## Bestaande brieven als sjabloon
 - **Sjablonen → Bestaande brief uploaden**: Word (.docx, .doc), OpenDocument (.odt) of RTF. Kies of het een nieuw eigen sjabloon wordt of een nieuwe versie van een bestaand sjabloon.
 - Op de volgende pagina vervangt u wat per brief verschilt door velden. De app stelt invulplekken (`<naam>`, `[nummer]`, `«...»`), datums en de aanhef voor; zelf tekst vervangen kan ook. De Word-opmaak blijft behouden.

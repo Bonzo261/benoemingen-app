@@ -229,3 +229,7 @@ ul.herstelcodes{columns:2;max-width:360px;font:500 15px/1.9 var(--mono)}
 form.inline{display:inline}
 .tweestaps-instelling{margin-bottom:10px;flex-wrap:wrap}
 ol.stappenlijst li{margin:6px 0}
+/* termijn als agenda-afspraak (.ics) */
+a.agenda-link{white-space:nowrap;font-size:13px}
+a.agenda-link::before{content:"";display:inline-block;width:11px;height:11px;margin-right:4px;vertical-align:-1px;border:1.5px solid currentColor;border-top-width:3px;border-radius:2px}
+a.agenda-link.klein{font-size:12px}
