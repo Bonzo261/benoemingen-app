@@ -14,7 +14,7 @@ import zipfile
 from datetime import date
 
 from . import aanduidingen as A
-from . import db, documenten
+from . import db, documenten, eml
 
 
 class DeelnameFout(ValueError):
@@ -131,6 +131,90 @@ def extra(con, p, naam: str, lijstnummer: str, logo: bytes, logo_naam: str, gebr
         A.log(con, p["orgaan_id"], gebruiker_id, "lijst buiten het register toegevoegd aan aankomende verkiezing",
               details={"verkiezing": p["naam"], "aanduiding": naam, "logo": bool(logo)})
     return w
+
+
+def _vergelijk(naam: str) -> str:
+    """Aanduiding om te vergelijken: hoofdletters, spaties, aanhalingstekens en streepjes doen niet mee."""
+    t = (naam or "").casefold()
+    for a, b in (("\u2019", "'"), ("\u2018", "'"), ("`", "'"), ("\u201c", '"'), ("\u201d", '"'), ("\u2013", "-"), ("\u2014", "-")):
+        t = t.replace(a, b)
+    return " ".join(t.split())
+
+
+def uit_kandidatenlijsten(con, p, bestanden: list[tuple[str, bytes]], gebruiker_id) -> list[tuple[str, str]]:
+    """Deelname en lijstnummers overnemen uit de kandidatenlijsten (EML 230b of 230c), na de nummering.
+    Een aanduiding die in het register staat, wordt aangevinkt met het lijstnummer uit het bestand. Een lijst die er
+    niet in staat (of zonder aanduiding) komt erbij als lijst buiten het register. Niets wordt uitgevinkt: staat een
+    aangevinkte partij niet in het bestand, dan volgt een melding. Geeft meldingen (soort, tekst)."""
+    meldingen: list[tuple[str, str]] = []
+    lijsten: dict[int, str] = {}
+    gelezen = 0
+    for naam, data in bestanden:
+        try:
+            k = eml.lees_230(data)
+        except eml.EMLFout as e:
+            meldingen.append(("let_op", f"{naam}: {e} Overgeslagen."))
+            continue
+        gelezen += 1
+        if k.verkiezing.datum and k.verkiezing.datum != p["datum"]:
+            meldingen.append(("let_op", f"{naam}: de dag van stemming in het bestand ({k.verkiezing.datum[8:10]}-"
+                                        f"{k.verkiezing.datum[5:7]}-{k.verkiezing.datum[:4]}) is een andere dan bij deze verkiezing."))
+        for lijst in k.lijsten:
+            if not lijst.nr:
+                continue
+            if lijst.nr in lijsten and _vergelijk(lijsten[lijst.nr]) != _vergelijk(lijst.naam):
+                meldingen.append(("let_op", f"Lijst {lijst.nr} heeft in de bestanden twee aanduidingen: "
+                                            f"\u201c{lijsten[lijst.nr]}\u201d en \u201c{lijst.naam}\u201d. De eerste is gebruikt."))
+                continue
+            lijsten.setdefault(lijst.nr, lijst.naam)
+    if not gelezen:
+        raise DeelnameFout("Er staat geen kandidatenlijst (EML 230b of 230c) in de upload.")
+    if not lijsten:
+        raise DeelnameFout("In de kandidatenlijsten staan geen genummerde lijsten.")
+    register_ = {_vergelijk(a["aanduiding"]): a for a in con.execute(
+        "SELECT * FROM aanduiding WHERE orgaan_id=? AND status='geregistreerd'", (p["orgaan_id"],))}
+    bestaand = {d["aanduiding_id"]: d for d in con.execute(
+        "SELECT * FROM deelname WHERE plan_id=? AND aanduiding_id IS NOT NULL", (p["id"],))}
+    extra_ = {_vergelijk(d["naam"]): d for d in con.execute(
+        "SELECT * FROM deelname WHERE plan_id=? AND aanduiding_id IS NULL", (p["id"],))}
+    gekoppeld, buiten, gewijzigd = 0, [], []
+    with db.transactie(con):
+        for nr, naam in sorted(lijsten.items()):
+            a = register_.get(_vergelijk(naam)) if naam else None
+            if a is not None:
+                oud = bestaand.get(a["id"])
+                if oud is not None and oud["lijstnummer"] and oud["lijstnummer"] != nr:
+                    gewijzigd.append(f"{a['aanduiding']} ({oud['lijstnummer']} \u2192 {nr})")
+                con.execute("INSERT INTO deelname (plan_id, aanduiding_id, lijstnummer) VALUES (?,?,?) "
+                            "ON CONFLICT(plan_id, aanduiding_id) DO UPDATE SET lijstnummer=excluded.lijstnummer",
+                            (p["id"], a["id"], nr))
+                gekoppeld += 1
+                continue
+            weergave = naam or f"Lijst {nr} (zonder aanduiding)"
+            d = extra_.get(_vergelijk(weergave))
+            if d is not None:
+                con.execute("UPDATE deelname SET lijstnummer=? WHERE id=?", (nr, d["id"]))
+            else:
+                con.execute("INSERT INTO deelname (plan_id, aanduiding_id, naam, lijstnummer) VALUES (?,NULL,?,?)",
+                            (p["id"], weergave, nr))
+            buiten.append(f"{nr}. {weergave}")
+        in_bestand = {_vergelijk(n) for n in lijsten.values()}
+        niet_in_bestand = [register_[n]["aanduiding"] for n in register_
+                           if register_[n]["id"] in bestaand and n not in in_bestand]
+        A.log(con, p["orgaan_id"], gebruiker_id, "deelname overgenomen uit kandidatenlijsten",
+              details={"verkiezing": p["naam"], "lijsten": len(lijsten), "uit_register": gekoppeld, "buiten_register": len(buiten)})
+    meldingen.insert(0, ("ok", f"{len(lijsten)} lijsten ingelezen: {gekoppeld} uit het register aangevinkt met lijstnummer"
+                               + (f", {len(buiten)} toegevoegd als lijst buiten het register" if buiten else "") + "."))
+    if buiten:
+        meldingen.append(("let_op", "Niet in het register gevonden (toegevoegd als lijst buiten het register, zonder logo): "
+                                    + "; ".join(buiten) + ". Staat de partij wel in het register onder een iets andere naam? "
+                                    "Verwijder dan de losse lijst en vink de aanduiding aan."))
+    if gewijzigd:
+        meldingen.append(("let_op", "Lijstnummer aangepast: " + "; ".join(gewijzigd) + "."))
+    if niet_in_bestand:
+        meldingen.append(("let_op", "Aangevinkt, maar niet in de kandidatenlijsten: " + "; ".join(niet_in_bestand)
+                                    + ". Controleer of deze partij meedoet en vink haar zo nodig uit."))
+    return meldingen
 
 
 def verwijder_extra(con, p, deelname_id: int, gebruiker_id):
