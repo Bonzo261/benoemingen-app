@@ -20,6 +20,7 @@ from . import (
     deelname,
     documenten,
     logboek as logmod,
+    nakijken,
     register,
     sjablonen,
     termijnen,
@@ -189,6 +190,8 @@ def render(request, naam, con, **ctx):
     ctx["gebruiker"] = huidige_gebruiker(request, con)
     ctx["csrf"] = csrf_token(request)
     ctx.setdefault("termijn_uitleg", lambda start, dagen: termijnen.uitleg(start, dagen, con))
+    ctx.setdefault("nakijkstand", lambda did: (nakijken.standen(con, [did]) or {}).get(did, ""))
+    ctx.setdefault("STAND", nakijken.STAND)
     return templates.TemplateResponse(request, naam, ctx)
 
 

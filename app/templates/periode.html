@@ -163,7 +163,8 @@
 <h2 id="documenten">Documenten</h2>
 <div class="paneel tabel">
 {% if documenten %}
-<form method="get" action="{{ P }}/periode/{{ p.id }}/download" data-bulk>
+<form method="post" action="{{ P }}/periode/{{ p.id }}/download" data-bulk>
+<input type="hidden" name="csrf" value="{{ csrf }}">
 <div class="bulkbalk">
   <span class="hint">Selecteer: <button type="button" class="klein" data-kies="alle">alle</button>
     <button type="button" class="klein" data-kies="geen">geen</button> · <span data-teller>0</span> geselecteerd</span>
@@ -171,11 +172,18 @@
     <button type="submit" name="vorm" value="zip">Download als zip (Word en PDF)</button>
     <button type="submit" name="vorm" value="pdf">Download als één PDF om af te drukken</button>
   </div>
+  {% if mag('medewerker') and collega_s %}
+  <div class="regel">
+    <label>Laten nakijken door <select name="controleur"><option value="">iedere collega met toegang</option>
+      {% for c in collega_s %}<option value="{{ c.id }}">{{ c.naam }}</option>{% endfor %}</select></label>
+    <button type="submit" name="vorm" value="nakijken">Ter controle voorleggen</button>
+  </div>
+  {% endif %}
   {% if laatste %}<p class="hint">De {{ laatste|length }} zojuist gemaakte documenten zijn al geselecteerd.</p>{% endif %}
 </div>
 <table><tr><th><input type="checkbox" data-alles aria-label="Alles selecteren"></th><th>Document</th><th>Gemaakt</th><th></th></tr>
 {% for d in documenten %}<tr><td><input type="checkbox" name="d" value="{{ d.id }}" {% if d.id in laatste %}checked{% endif %} aria-label="{{ d.titel }}"></td>
-  <td>{{ d.titel }}</td><td class="dim">{{ d.op }}</td><td><a href="{{ P }}/document/{{ d.id }}.docx">Word</a>{% if d.heeft_pdf %} · <a href="{{ P }}/document/{{ d.id }}.pdf">PDF</a>{% endif %}</td></tr>{% endfor %}
+  <td><a href="{{ P }}/document/{{ d.id }}">{{ d.titel }}</a>{% with stand=standen.get(d.id, '') %}{% include "_nakijkstand.html" %}{% endwith %}</td><td class="dim">{{ d.op }}</td><td><a href="{{ P }}/document/{{ d.id }}.docx">Word</a>{% if d.heeft_pdf %} · <a href="{{ P }}/document/{{ d.id }}.pdf">PDF</a>{% endif %}</td></tr>{% endfor %}
 </table>
 </form>
 {% else %}<p class="dim">Nog geen documenten.</p>{% endif %}

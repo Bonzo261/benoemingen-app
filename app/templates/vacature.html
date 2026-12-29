@@ -156,7 +156,7 @@
 {% endif %}
 {% if vdocs %}
 <h2>Documenten</h2>
-<div class="paneel tabel"><table>{% for d in vdocs %}<tr><td>{{ d.titel }}</td><td>{{ d.op[:10]|kort }}</td>
+<div class="paneel tabel"><table>{% for d in vdocs %}<tr><td><a href="{{ P }}/document/{{ d.id }}">{{ d.titel }}</a>{% with stand=nakijkstand(d.id) %}{% include "_nakijkstand.html" %}{% endwith %}</td><td>{{ d.op[:10]|kort }}</td>
   <td><a href="{{ P }}/document/{{ d.id }}.docx">Word</a>{% if d.heeft_pdf %} · <a href="{{ P }}/document/{{ d.id }}.pdf">PDF</a>{% endif %}</td></tr>{% endfor %}</table></div>
 {% endif %}
 {% endblock %}

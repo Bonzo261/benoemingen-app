@@ -160,6 +160,7 @@ footer .versie{display:block;margin-top:4px;opacity:.75}
 .melding-stip.binnenkort{background:var(--warn)}
 .melding-stip.te_doen{background:#2f6fb3}
 .melding-stip.register{background:#6b5bd2}
+.melding-stip.nakijken{background:#1f8a70}
 .melding-groep.verlopen a{color:var(--bad)}
 details.w7{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
 details.w7 summary{cursor:pointer;font-weight:600}
@@ -215,3 +216,8 @@ details.opvolging .blok h3{margin-top:0}
 @media (max-width:760px){.nu-balk{grid-template-columns:1fr}}
 .paneel.gegevens hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 .paneel.gegevens details{margin:6px 0 4px}
+/* vier ogen: stand van het nakijken */
+.label.nk-open{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.label.nk-akkoord{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.label.nk-opmerking{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.nakijken blockquote{margin:6px 0;padding:6px 10px;border-left:3px solid var(--line);white-space:pre-wrap}

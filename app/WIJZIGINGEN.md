@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.30.0 – 29-12-2026
+- Vier ogen, niet verplicht: leg een document ter controle voor aan een collega, of aan iedere collega met toegang tot het orgaan. Dat kan op de nieuwe pagina van het document en voor meer documenten tegelijk bij Documenten op de pagina van de periode.
+- De collega zet er "akkoord" of een opmerking bij. Wie het document maakte of voorlegde, kan het zelf niet goedkeuren. Verzoeken en opmerkingen staan bij de meldingen op het overzicht, onder "Nakijken (vier ogen)".
+- In de lijsten met documenten staat de stand: ter controle, nagekeken of opmerking. Op de pagina van een document zonder controle staat een tip.
+- De downloadknoppen bij Documenten versturen het formulier nu als POST (met de beveiligingscode); de oude links blijven werken.
+
 ## 1.29.1 – 29-12-2026
 - Voorbeeld- en testbestanden van Juinen zijn nu geldig volgens de EML-validator, ook in de strikte stand: de verkiezingsdefinitie heeft VotingMethod en MaxVotes, de telling de juiste telmethode en het aantal blanco en ongeldige stemmen, en de totaaltelling en uitslag geen kandidaatstellingsdatum meer.
 - Juinen heeft nu gemeentecode 0124, zoals in de andere EML-tools (eerder 9999). Een bestaand voorbeeldorgaan wordt vanzelf omgezet.
