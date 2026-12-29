@@ -1,5 +1,9 @@
 # Wijzigingen
 
+## 1.29.1 – 29-12-2026
+- Voorbeeld- en testbestanden van Juinen zijn nu geldig volgens de EML-validator, ook in de strikte stand: de verkiezingsdefinitie heeft VotingMethod en MaxVotes, de telling de juiste telmethode en het aantal blanco en ongeldige stemmen, en de totaaltelling en uitslag geen kandidaatstellingsdatum meer.
+- Juinen heeft nu gemeentecode 0124, zoals in de andere EML-tools (eerder 9999). Een bestaand voorbeeldorgaan wordt vanzelf omgezet.
+
 ## 1.29.0 – 29-12-2026
 - Kandidaatpagina rustiger. Bovenaan een balk "Nu" met de stand (lid sinds, benoemd en uiterste datum, tijdelijk ontslag, lid tot de toelating van de opvolger), het adres voor brieven en wat er speelt voor de opvolging.
 - "Wat wil je doen?": knoppen voor Plaats valt open, Tijdelijk ontslag, Document maken en de Tussentijdse benoeming. Een knop klapt het formulier open; de andere blijven dicht.

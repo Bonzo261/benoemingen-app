@@ -121,10 +121,12 @@ def laad(con, gebruiker_id: int, met_benoemingen: bool = True, met_register: boo
     if o is None:
         oid = con.execute(
             "INSERT INTO orgaan (csb_id, naam, soort, domein_id, voorzitter_aanhef, adres, aangemaakt) VALUES (?,?,?,?,?,?,?)",
-            (cid, "de gemeenteraad van Juinen", "GR", "9999", "de voorzitter van de gemeenteraad van Juinen",
+            (cid, "de gemeenteraad van Juinen", "GR", "0124", "de voorzitter van de gemeenteraad van Juinen",
              "Griffie gemeente Juinen\nPostbus 2\n9100 AB Juinen", db.nu())).lastrowid
     else:
         oid = o["id"]
+        if o["domein_id"] == "9999":  # tot 1.29.1: fictieve code 9999; nu 0124, zoals de fictieve testindeling van EML-tools
+            con.execute("UPDATE orgaan SET domein_id='0124' WHERE id=?", (oid,))
     bestaand = con.execute("SELECT id FROM periode WHERE orgaan_id=? AND verkiezing_id='GR2026_Juinen'", (oid,)).fetchone()
     if bestaand:
         raise register.RegisterFout("Het voorbeeld Juinen is al ingelezen. Open het via het overzicht, of archiveer en "

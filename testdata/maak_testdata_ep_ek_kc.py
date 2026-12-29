@@ -95,7 +95,7 @@ def grootste_overschotten(lijst, zetels):
 
 
 def _een_kieskring(v, zetels, drempel, lijsten, lijststemmen, voorkeur, autoriteit, regio, bestand, datum):
-    gr.kop = lambda eid: _kop_gr(eid).replace('<AuthorityIdentifier Id="9999">Juinen</AuthorityIdentifier>', autoriteit)
+    gr.kop = lambda eid: _kop_gr(eid).replace('<AuthorityIdentifier Id="0124">Juinen</AuthorityIdentifier>', autoriteit)
     gr.VERK, gr.ZETELS, gr.LIJSTEN, gr.DREMPEL, gr.OF_GELIJK = v, zetels, lijsten, drempel, False
     gr.eid_xml = _eid_gr if v.get("dom") else _eid_zonder_domein
     P = gr.personen()
@@ -205,7 +205,7 @@ def ek():
                 f'{ind}    <kr:NominationDate>{v["ks"]}</kr:NominationDate>\n{ind}</ElectionIdentifier>\n')
 
     def kop(eid):
-        return ps.gr.kop(eid).replace('<AuthorityIdentifier Id="9999">Juinen</AuthorityIdentifier>',
+        return ps.gr.kop(eid).replace('<AuthorityIdentifier Id="0124">Juinen</AuthorityIdentifier>',
                                       '<AuthorityIdentifier Id="CSB">Kiesraad</AuthorityIdentifier>')
 
     def def110a():

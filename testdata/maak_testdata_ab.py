@@ -57,7 +57,7 @@ _kop_gr = gr.kop
 
 
 def kop(eid):
-    return _kop_gr(eid).replace('<AuthorityIdentifier Id="9999">Juinen</AuthorityIdentifier>',
+    return _kop_gr(eid).replace('<AuthorityIdentifier Id="0124">Juinen</AuthorityIdentifier>',
                                 '<AuthorityIdentifier Id="WS99">Waterschap Lage Venen</AuthorityIdentifier>')
 
 

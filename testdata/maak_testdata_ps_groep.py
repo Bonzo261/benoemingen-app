@@ -89,7 +89,7 @@ def eid_xml(ind="            "):
 
 
 def kop(eid):
-    return gr.kop(eid).replace('<AuthorityIdentifier Id="9999">Juinen</AuthorityIdentifier>',
+    return gr.kop(eid).replace('<AuthorityIdentifier Id="0124">Juinen</AuthorityIdentifier>',
                                '<AuthorityIdentifier Id="CSB">Oostmark</AuthorityIdentifier>')
 
 

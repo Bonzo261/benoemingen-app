@@ -2,7 +2,7 @@
 <EML xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:kr="http://www.kiesraad.nl/extensions" xmlns:xal="urn:oasis:names:tc:ciq:xsdschema:xAL:2.0" xmlns:xnl="urn:oasis:names:tc:ciq:xsdschema:xNL:2.0" Id="230b" SchemaVersion="5">
     <TransactionId>1</TransactionId>
     <ManagingAuthority>
-        <AuthorityIdentifier Id="9999">Juinen</AuthorityIdentifier>
+        <AuthorityIdentifier Id="0124">Juinen</AuthorityIdentifier>
         <AuthorityAddress/>
     </ManagingAuthority>
     <IssueDate>2026-02-11</IssueDate>
@@ -14,7 +14,7 @@
                 <ElectionName>Gemeenteraad Juinen 2026</ElectionName>
                 <ElectionCategory>GR</ElectionCategory>
                 <kr:ElectionSubcategory>GR2</kr:ElectionSubcategory>
-                <kr:ElectionDomain Id="9999">Juinen</kr:ElectionDomain>
+                <kr:ElectionDomain Id="0124">Juinen</kr:ElectionDomain>
                 <kr:ElectionDate>2026-03-18</kr:ElectionDate>
                 <kr:NominationDate>2026-02-02</kr:NominationDate>
             </ElectionIdentifier>

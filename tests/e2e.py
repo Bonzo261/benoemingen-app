@@ -93,7 +93,7 @@ for kn, nm in [("CSB Juinen", "Centraal stembureau voor de verkiezing van de gem
                ("CSB Provincie", "Centraal stembureau voor de verkiezing van Provinciale Staten"),
                ("Kiesraad", "De Kiesraad als centraal stembureau")]:
     b.post("/beheer", {"actie": "csb", "naam": nm, "korte_naam": kn, "voorzitter": "J. Voorzitter", "adres": "Postbus 1\n9100 AA Juinen", "plaats": "Juinen"})
-b.post("/beheer", {"actie": "orgaan", "csb_id": "1", "naam": "de gemeenteraad van Juinen", "soort": "GR", "domein_id": "9999",
+b.post("/beheer", {"actie": "orgaan", "csb_id": "1", "naam": "de gemeenteraad van Juinen", "soort": "GR", "domein_id": "0124",
                    "voorzitter_aanhef": "de voorzitter van de gemeenteraad van Juinen", "adres": "Griffie\nPostbus 2\n9100 AB Juinen"})
 b.post("/beheer", {"actie": "orgaan", "csb_id": "2", "naam": "Provinciale Staten van Fictiefland", "soort": "PS"})
 for nm, s in [("de Tweede Kamer der Staten-Generaal", "TK"), ("de Eerste Kamer der Staten-Generaal", "EK"), ("het Europees Parlement", "EP")]:

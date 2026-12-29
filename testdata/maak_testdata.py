@@ -22,7 +22,7 @@ from xml.sax.saxutils import escape as esc
 HIER = os.path.dirname(os.path.abspath(__file__))
 R = random.Random(20260318)
 
-VERK = dict(id="GR2026_Juinen", naam="Gemeenteraad Juinen 2026", cat="GR", sub="GR2", dom_id="9999", dom="Juinen",
+VERK = dict(id="GR2026_Juinen", naam="Gemeenteraad Juinen 2026", cat="GR", sub="GR2", dom_id="0124", dom="Juinen",
             datum="2026-03-18", ks="2026-02-02")
 ZETELS = 23
 LIJSTEN = [(1, "Lokaal Vooruit", 12), (2, "Groen Dichtbij", 10), (3, "Burgerbelang", 8), (4, "Samen Sterk", 6), (5, "Nieuwe Koers", 3)]
@@ -78,17 +78,18 @@ def kop(eid):
     return (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
             f'<EML xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:kr="http://www.kiesraad.nl/extensions" '
             f'xmlns:xal="urn:oasis:names:tc:ciq:xsdschema:xAL:2.0" xmlns:xnl="urn:oasis:names:tc:ciq:xsdschema:xNL:2.0" Id="{eid}" SchemaVersion="5">\n'
-            f'    <TransactionId>1</TransactionId>\n    <ManagingAuthority>\n        <AuthorityIdentifier Id="9999">Juinen</AuthorityIdentifier>\n'
+            f'    <TransactionId>1</TransactionId>\n    <ManagingAuthority>\n        <AuthorityIdentifier Id="0124">Juinen</AuthorityIdentifier>\n'
             f'        <AuthorityAddress/>\n    </ManagingAuthority>\n    <IssueDate>2026-02-11</IssueDate>\n    <kr:Schema Version="1.3.1"/>\n'
             f'    <kr:CreationDateTime>2026-02-11T11:26:29.207+01:00</kr:CreationDateTime>\n')
 
 
-def eid_xml(ind="            "):
+def eid_xml(ind="            ", ks=True):
+    """ElectionIdentifier. kr:NominationDate alleen in 110a en 230 (niet in 510 en 520, zoals de EML-validator vraagt)."""
     v = VERK
     return (f'{ind}<ElectionIdentifier Id="{v["id"]}">\n{ind}    <ElectionName>{v["naam"]}</ElectionName>\n'
             f'{ind}    <ElectionCategory>{v["cat"]}</ElectionCategory>\n{ind}    <kr:ElectionSubcategory>{v["sub"]}</kr:ElectionSubcategory>\n'
             f'{ind}    <kr:ElectionDomain Id="{v["dom_id"]}">{v["dom"]}</kr:ElectionDomain>\n{ind}    <kr:ElectionDate>{v["datum"]}</kr:ElectionDate>\n'
-            f'{ind}    <kr:NominationDate>{v["ks"]}</kr:NominationDate>\n{ind}</ElectionIdentifier>\n')
+            + (f'{ind}    <kr:NominationDate>{v["ks"]}</kr:NominationDate>\n' if ks else '') + f'{ind}</ElectionIdentifier>\n')
 
 
 def mail(a, ind):
@@ -167,8 +168,8 @@ def dhondt(lijst, zetels):
 
 def t510d(lijst, kand):
     s = kop("510d").replace('<IssueDate>2026-02-11</IssueDate>\n', '')
-    s += ('    <Count>\n        <kr:CountingMethod MethodCode="DSO"/>\n        <EventIdentifier/>\n        <kr:Phase PhaseCode="eerste zitting"/>\n'
-          '        <Election>\n' + eid_xml("            ") + '            <Contests>\n                <Contest>\n'
+    s += ('    <Count>\n        <kr:CountingMethod MethodCode="decentrale stemopneming"/>\n        <EventIdentifier/>\n        <kr:Phase PhaseCode="eerste zitting"/>\n'
+          '        <Election>\n' + eid_xml("            ", ks=False) + '            <Contests>\n                <Contest>\n'
           '                    <ContestIdentifier Id="geen"/>\n                    <TotalVotes>\n')
     for nr, naam, n in LIJSTEN:
         s += (f'                        <Selection>\n                            <AffiliationIdentifier Id="{nr}">\n'
@@ -179,6 +180,8 @@ def t510d(lijst, kand):
                   f'                            </Candidate>\n                            <ValidVotes>{kand[(nr, pos)]}</ValidVotes>\n                        </Selection>\n')
     tot = sum(lijst.values())
     s += (f'                        <Cast>{int(tot * 1.8)}</Cast>\n                        <TotalCounted>{tot}</TotalCounted>\n'
+          '                        <RejectedVotes ReasonCode="ongeldig">0</RejectedVotes>\n'
+          '                        <RejectedVotes ReasonCode="blanco">0</RejectedVotes>\n'
           '                    </TotalVotes>\n                </Contest>\n            </Contests>\n        </Election>\n    </Count>\n</EML>\n')
     return s
 
@@ -189,7 +192,7 @@ def u520(P, lijst, kand, z):
     kd = sum(lijst.values()) / ZETELS
     drempel = kd * DREMPEL / 100
     s = kop("520").replace('<IssueDate>2026-02-11</IssueDate>\n', '')
-    s += '    <Result>\n        <Election>\n' + eid_xml() + '            <Contest>\n                <ContestIdentifier Id="geen"/>\n'
+    s += '    <Result>\n        <Election>\n' + eid_xml(ks=False) + '            <Contest>\n                <ContestIdentifier Id="geen"/>\n'
     for nr, naam, n in LIJSTEN:
         if not z[nr]:
             continue
@@ -218,12 +221,13 @@ def def110a():
     v = VERK
     parts = "".join(f"<kr:RegisteredParty><kr:RegisteredAppellation>{esc(n)}</kr:RegisteredAppellation></kr:RegisteredParty>" for _, n, _ in LIJSTEN)
     return ('<?xml version="1.0" encoding="UTF-8"?><EML xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:kr="http://www.kiesraad.nl/extensions" Id="110a" SchemaVersion="5">'
-            '<TransactionId>1</TransactionId><kr:Schema Version="1.3.1"/><ElectionEvent><EventIdentifier/><Election>'
+            '<TransactionId>1</TransactionId><kr:Schema Version="1.3.1"/><kr:CreationDateTime>2026-02-02T10:00:00</kr:CreationDateTime>'
+            '<ElectionEvent><EventIdentifier/><Election>'
             f'<ElectionIdentifier Id="{v["id"]}"><ElectionName>{v["naam"]}</ElectionName><ElectionCategory>GR</ElectionCategory>'
             f'<kr:ElectionSubcategory>GR2</kr:ElectionSubcategory><kr:ElectionDomain Id="{v["dom_id"]}">{v["dom"]}</kr:ElectionDomain>'
             f'<kr:ElectionDate>{v["datum"]}</kr:ElectionDate><kr:NominationDate>{v["ks"]}</kr:NominationDate></ElectionIdentifier>'
-            f'<Contest><ContestIdentifier Id="geen"/></Contest><kr:NumberOfSeats>{ZETELS}</kr:NumberOfSeats><kr:PreferenceThreshold>25</kr:PreferenceThreshold>'
-            f'<kr:ElectionTree><kr:Region RegionNumber="{v["dom_id"]}" RegionCategory="GEMEENTE"><kr:RegionName>{v["dom"]}</kr:RegionName>'
+            f'<Contest><ContestIdentifier Id="geen"/><VotingMethod>SPV</VotingMethod><MaxVotes>1</MaxVotes></Contest><kr:NumberOfSeats>{ZETELS}</kr:NumberOfSeats><kr:PreferenceThreshold>25</kr:PreferenceThreshold>'
+            f'<kr:ElectionTree><kr:Region RegionNumber="{int(v["dom_id"])}" RegionCategory="GEMEENTE"><kr:RegionName>{v["dom"]}</kr:RegionName>'
             '<kr:Committee CommitteeCategory="CSB"/></kr:Region></kr:ElectionTree>'
             f'<kr:RegisteredParties>{parts}</kr:RegisteredParties></Election></ElectionEvent></EML>')
 
