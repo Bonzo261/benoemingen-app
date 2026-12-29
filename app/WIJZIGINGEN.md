@@ -1,5 +1,8 @@
 # Wijzigingen
 
+## 1.27.1 – 29-12-2026
+- Eilandsraad: een lid dat eilandgedeputeerde wordt, blijft ook lid tot de geloofsbrief van de opvolger is goedgekeurd of het centraal stembureau besluit dat geen opvolger kan worden benoemd (artikel 14, tweede lid, onder b, WolBES). De reden van de vacature verwijst nu naar het derde lid (geacht ontslag).
+
 ## 1.27.0 – 29-12-2026
 - Raadslid wordt wethouder, statenlid wordt gedeputeerde: het lid blijft lid tot de opvolger is toegelaten, of tot het besluit dat er geen opvolger kan worden benoemd (artikel 13, tweede lid, onder b, Gemeentewet en Provinciewet; X 6 Kieswet). Eerder zette de app het lid direct op vertrokken. De vacature ontstaat wel direct, zodat de opvolger kan worden benoemd. Neemt de opvolger niet aan, dan blijft het lid lid tot de volgende opvolger is toegelaten.
 - De kandidaatpagina en de tijdlijn per zetel tonen dat het lid blijft tot de toelating van de opvolger.

@@ -42,7 +42,7 @@ REDENEN_VACATURE = {
     "minister": "is benoemd tot minister of staatssecretaris; dat ambt is onverenigbaar met het lidmaatschap van de "
                 "Tweede Kamer (artikel 57, tweede lid, van de Grondwet)",
     "eilandgedeputeerde": "is benoemd tot eilandgedeputeerde en wordt geacht ontslag te nemen als lid van de eilandsraad "
-                          "(artikel 14, tweede lid, van de Wet openbare lichamen Bonaire, Sint Eustatius en Saba)",
+                          "(artikel 14, derde lid, van de Wet openbare lichamen Bonaire, Sint Eustatius en Saba)",
 }
 REDENEN_BESTUURDER = ("wethouder", "gedeputeerde", "minister", "eilandgedeputeerde")
 
@@ -53,6 +53,7 @@ REDENEN_BESTUURDER = ("wethouder", "gedeputeerde", "minister", "eilandgedeputeer
 BLIJFT_LID = {
     "wethouder": "artikel 13, tweede lid, onder b, van de Gemeentewet",
     "gedeputeerde": "artikel 13, tweede lid, onder b, van de Provinciewet",
+    "eilandgedeputeerde": "artikel 14, tweede lid, onder b, van de Wet openbare lichamen Bonaire, Sint Eustatius en Saba",
 }
 
 # Functies die onverenigbaar zijn met het raadslidmaatschap (artikel 13, eerste lid, Gemeentewet). Dit is geen grond
@@ -798,7 +799,7 @@ def registreer_vertrek(con, kandidaat_id: int, reden: str, datum: str, gebruiker
                    {"kandidaat": _naam(k), "reden": reden, "datum": datum})
         return None
     blijft = (reden in BLIJFT_LID and k["status"] == "lid" and k["vervanger_van"] is None
-              and _categorie(con, k["periode_id"]) == {"wethouder": "GR", "gedeputeerde": "PS"}[reden])
+              and _categorie(con, k["periode_id"]) == {"wethouder": "GR", "gedeputeerde": "PS", "eilandgedeputeerde": "ER"}[reden])
     with db.transactie(con):
         if not blijft:
             con.execute("UPDATE kandidaat SET status='vertrokken', overleden=? WHERE id=?",

@@ -149,7 +149,9 @@ def test_er(tmp_path):
     con.execute("UPDATE kandidaat SET status='lid' WHERE gekozen=1")
     kid = con.execute("SELECT kandidaat_id FROM benoeming WHERE id=?", (ids[1],)).fetchone()[0]
     assert register.registreer_vertrek(con, kid, "eilandgedeputeerde", "2027-05-01", 1) is not None
-    assert con.execute("SELECT onverenigbaar FROM kandidaat WHERE id=?", (kid,)).fetchone()[0] == "eilandgedeputeerde"
+    r = con.execute("SELECT onverenigbaar, status, lid_tot_opvolger FROM kandidaat WHERE id=?", (kid,)).fetchone()
+    # blijft lid tot de geloofsbrief van de opvolger is goedgekeurd (art. 14, tweede lid, onder b, WolBES)
+    assert (r[0], r[1]) == ("eilandgedeputeerde", "lid") and r[2] is not None
 
 
 def test_blad_w7():
