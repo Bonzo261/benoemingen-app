@@ -40,14 +40,14 @@
       <h3>Tijdelijke vervangingen</h3>
       <ul>{% for x in k.vervangingen %}
         <li><a href="{{ P }}/kandidaat/{{ x.lid.id }}">{{ knaam(x.lid) }}</a> – {% if x.vervanger %}vervangen door {{ knaam(x.vervanger) }}{% elif x.benoemd %}vervanger {{ knaam(x.benoemd) }} benoemd{% else %}<span class="waarschuwing">nog geen vervanger</span>{% endif %},
-          herleeft op <span class="{% if binnen(x.t.einddatum, 14) %}fout-tekst{% elif binnen(x.t.einddatum, 28) %}waarschuwing{% else %}dim{% endif %}">{{ x.t.einddatum|kort }}</span></li>
+          herleeft op <span class="{% if binnen(x.t.einddatum, 14) %}fout-tekst{% elif binnen(x.t.einddatum, 28) %}waarschuwing{% else %}dim{% endif %}">{{ x.t.einddatum|kort }}</span> <a class="agenda-link klein" href="{{ P }}/agenda/vervanging/{{ x.t.id }}.ics" title="In agenda zetten">agenda</a></li>
       {% endfor %}</ul>
     {% endif %}
     {% if k.vacatures %}
       <h3>Open plaatsen</h3>
       <ul>{% for v in k.vacatures %}
         <li><a href="{{ P }}/vacature/{{ v.id }}">Lijst {{ v.nr }}: plaats van {{ knaam(v) }}</a>
-          <span class="dim">– sinds {{ v.datum|kort }}, benoemen uiterlijk {{ csb_einde(v)|kort }}</span></li>
+          <span class="dim">– sinds {{ v.datum|kort }}, benoemen uiterlijk {{ csb_einde(v)|kort }}</span> <a class="agenda-link klein" href="{{ P }}/agenda/vacature/{{ v.id }}.ics" title="In agenda zetten">agenda</a></li>
       {% endfor %}</ul>
     {% endif %}
     {% if k.benoemingen %}
@@ -55,7 +55,7 @@
       <ul>{% for b in k.benoemingen %}
         <li><a href="{{ P }}/kandidaat/{{ b.kandidaat_id }}">{{ knaam(b) }}</a>
           <span class="label {{ b.status }}">{{ STATUS[b.status] }}</span>
-          {% if b.status == 'open' %}<span class="{% if b.uiterste_datum < vandaag() %}fout-tekst{% else %}dim{% endif %}">aannemen uiterlijk {{ b.uiterste_datum|kort }}</span>{% endif %}</li>
+          {% if b.status == 'open' %}<span class="{% if b.uiterste_datum < vandaag() %}fout-tekst{% else %}dim{% endif %}">aannemen uiterlijk {{ b.uiterste_datum|kort }}</span>{% if b.uiterste_datum >= vandaag() %} <a class="agenda-link klein" href="{{ P }}/agenda/benoeming/{{ b.id }}.ics" title="In agenda zetten">agenda</a>{% endif %}{% endif %}</li>
       {% endfor %}</ul>
     {% endif %}
     {% if k.zonder_adres %}

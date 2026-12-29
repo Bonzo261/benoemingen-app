@@ -737,6 +737,20 @@ check("Te veel mislukte pogingen" in h, "zesde poging geblokkeerd (telt uit het 
 h = b3.post("/inloggen", {"gebruikersnaam": "beheer", "wachtwoord": "geheim-wachtwoord-1"})
 check("Te veel" not in h and "klopt niet" not in h, "andere gebruiker kan gewoon inloggen")
 
+# termijn als agenda-afspraak (.ics)
+r = con.execute("SELECT id, kandidaat_id FROM benoeming WHERE status='open' AND uiterste_datum >= date('now') LIMIT 1").fetchone()
+if r is None:
+    r = con.execute("SELECT id, kandidaat_id FROM benoeming WHERE status='open' LIMIT 1").fetchone()
+    con.execute("UPDATE benoeming SET uiterste_datum=date('now', '+5 days') WHERE id=?", (r[0],))
+    con.commit()
+h = m.get(f"/kandidaat/{r[1]}")
+check(f'/agenda/benoeming/{r[0]}.ics' in h and "In agenda zetten" in h, "kandidaat: knop In agenda zetten")
+ics_data = m.get(f"/agenda/benoeming/{r[0]}.ics")
+ics_data = ics_data.decode() if isinstance(ics_data, bytes) else ics_data
+check(ics_data.startswith("BEGIN:VCALENDAR") and "DTSTART;VALUE=DATE:" in ics_data and "BEGIN:VALARM" in ics_data
+      and f"/kandidaat/{r[1]}" in ics_data.replace("\r\n ", ""), "agenda-afspraak (.ics) met herinnering en link")
+check(f'/agenda/benoeming/{r[0]}.ics' in m.get("/"), "agenda-link ook op het overzicht")
+
 # tweestapsverificatie (TOTP): zelf aanzetten, inloggen met code of herstelcode, verplicht stellen
 import time as _t  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
