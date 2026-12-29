@@ -27,6 +27,7 @@
     <small class="dim">Nu</small>
     {% if k.status == 'tijdelijk_ontslag' and lopend %}<p class="groot"><b>Tijdelijk ontslag tot {{ lopend.einddatum|kort }}</b></p>
       <p class="dim">wegens {{ REDENEN_TIJDELIJK[lopend.reden][0] }}, vanaf {{ lopend.ingangsdatum|kort }}</p>
+      {% if lopend.ontslag_reden %}<p><span class="label vertrokken">ontslag per {{ lopend.einddatum|kort }}</span> <span class="dim">ingediend op {{ lopend.ontslag_gemeld|kort }}; gaat in als het lidmaatschap herleeft</span></p>{% endif %}
     {% elif k.status == 'lid' and k.lid_tot_opvolger %}<p class="groot"><b>Lid tot de toelating van de opvolger</b></p>
       <p class="dim">{{ onverenigbaar(k, p.categorie) }}</p>
     {% elif k.status == 'lid' %}<p class="groot"><b>Lid{% if toegelaten %} sinds {{ toegelaten[-1].status_datum|kort }}{% endif %}</b></p>
@@ -103,8 +104,12 @@
       Neemt het lid een functie aan uit artikel 31, tweede lid, Waterschapswet, kies dan <i>Ontslag</i> of <i>Einde lidmaatschap</i>.</p>{% endif %}
     {% if vervangt %}<p class="hint">Dit lid is tijdelijk vervanger. Vertrekt hij of zij eerder, dan komt er een nieuwe vervanger
       voor de rest van de periode (artikel X 12, derde lid).</p>{% endif %}
-    {% if k.status == 'tijdelijk_ontslag' %}<p class="hint">Dit lid heeft tijdelijk ontslag. Er komt een vaste vacature; de
-      vervanger blijft tot het einde van de vervanging. Controleer dit tegen artikel X 12.</p>{% endif %}</form>
+    {% if k.status == 'tijdelijk_ontslag' and lopend %}<p class="hint">Dit lid heeft tijdelijk ontslag en is tot {{ lopend.einddatum|kort }} geen lid
+      (artikel X 10). Bij <i>Ontslag</i> (of een benoeming als bestuurder) legt de app vast dat het ontslag ingaat op de dag waarop het
+      lidmaatschap herleeft: {{ lopend.einddatum|datum }}. Artikel X 2 spreekt van een lid dat ontslag neemt, en de toelichting bij de wet
+      gaat ook uit van ontslag met ingang van die dag. Tot dan blijft de vervanger; op die dag valt de plaats open en staat de vacature klaar.
+      Overlijden en einde lidmaatschap gaan wel meteen in.</p>
+      <label class="vink"><input type="checkbox" name="direct" value="1"> Toch nu een vaste vacature maken (het CSB kiest een andere uitleg)</label>{% endif %}</form>
   </details>{% endif %}
   {% if kan_tijdelijk %}<details class="paneel actie"><summary><b>Tijdelijk ontslag</b><span class="dim">ziekte of zwangerschap (X 10)</span></summary>
     <form method="post" class="stack"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="actie" value="tijdelijk_ontslag">

@@ -442,12 +442,16 @@ MIGRATIES = [
     ("gebruiker", "totp_geheim", "TEXT NOT NULL DEFAULT ''"),
     ("gebruiker", "totp_stap", "INTEGER NOT NULL DEFAULT 0"),
     ("gebruiker", "herstelcodes", "TEXT NOT NULL DEFAULT ''"),
+    # 1.32.0 ontslag tijdens tijdelijk ontslag: gaat in op de dag waarop het lidmaatschap herleeft (X 2, X 10)
+    ("tijdelijk_ontslag", "ontslag_reden", "TEXT NOT NULL DEFAULT ''"),
+    ("tijdelijk_ontslag", "ontslag_toelichting", "TEXT NOT NULL DEFAULT ''"),
+    ("tijdelijk_ontslag", "ontslag_gemeld", "TEXT NOT NULL DEFAULT ''"),
 ]
 
 
 # Verhoog bij elke wijziging van het schema. Een back-up met een hoger nummer komt van een nieuwere versie van de
 # app en kan niet worden teruggezet.
-SCHEMA_VERSIE = 18
+SCHEMA_VERSIE = 19
 
 
 def init(con: sqlite3.Connection):

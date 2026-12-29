@@ -404,6 +404,13 @@ async def kandidaat(request: Request):
             register.zet_onverenigbaar(con, kid, str(f.get("functie", "")), str(f.get("toelichting", "")), g["id"])
             return terug(f"/kandidaat/{kid}", request, "Opgeslagen.")
         if actie == "vertrek":
+            k0 = con.execute("SELECT * FROM kandidaat WHERE id=?", (kid,)).fetchone()
+            if register.ontslag_wacht_op_herleving(con, k0, str(f.get("reden"))) and f.get("direct") != "1":
+                dag = register.plan_ontslag_bij_herleving(con, kid, str(f.get("reden")), datum_veld(f, "datum"), g["id"],
+                                                          str(f.get("toelichting", "")))
+                return terug(f"/kandidaat/{kid}", request, f"Vastgelegd: het ontslag gaat in op {dag[8:10]}-{dag[5:7]}-{dag[:4]}, de dag "
+                             "waarop het lidmaatschap herleeft. Tot dan blijft de vervanger. Op die dag valt de plaats open en "
+                             "staat de vacature klaar.")
             vid = register.registreer_vertrek(con, kid, str(f.get("reden")), datum_veld(f, "datum"), g["id"], str(f.get("toelichting", "")))
             if vid is None:
                 return terug(f"/kandidaat/{kid}", request, "Vastgelegd. De tijdelijke vervanging was al afgelopen; er is geen "
@@ -524,6 +531,11 @@ async def tussentijds(request: Request):
         if k is None or k["status"] not in ("lid", "tijdelijk_ontslag"):
             raise register.RegisterFout("Kies het lid van wie de plaats openvalt.")
         soort = str(f.get("soort", ""))
+        if soort == "vast" and register.ontslag_wacht_op_herleving(con, k, str(f.get("reden", ""))) and f.get("direct") != "1":
+            dag = register.plan_ontslag_bij_herleving(con, k["id"], str(f.get("reden", "")), datum_veld(f, "datum"), g["id"],
+                                                      str(f.get("toelichting", "")))
+            return terug(f"/kandidaat/{k['id']}", request, f"Vastgelegd: het ontslag gaat in op {dag[8:10]}-{dag[5:7]}-{dag[:4]}, de "
+                         "dag waarop het lidmaatschap herleeft. Tot dan blijft de vervanger. Op die dag valt de plaats open.")
         if soort == "vast":
             vid = register.registreer_vertrek(con, k["id"], str(f.get("reden", "")), datum_veld(f, "datum"), g["id"],
                                               str(f.get("toelichting", "")))
