@@ -49,12 +49,12 @@ def personen():
     return out
 
 
-def eid_xml(ind="            "):
+def eid_xml(ind="            ", ks=True):
     v = VERK
     return (f'{ind}<ElectionIdentifier Id="{v["id"]}">\n{ind}    <ElectionName>{v["naam"]}</ElectionName>\n'
             f'{ind}    <ElectionCategory>PS</ElectionCategory>\n{ind}    <kr:ElectionSubcategory>PS2</kr:ElectionSubcategory>\n'
             f'{ind}    <kr:ElectionDomain>{v["dom"]}</kr:ElectionDomain>\n{ind}    <kr:ElectionDate>{v["datum"]}</kr:ElectionDate>\n'
-            f'{ind}    <kr:NominationDate>{v["ks"]}</kr:NominationDate>\n{ind}</ElectionIdentifier>\n')
+            + (f'{ind}    <kr:NominationDate>{v["ks"]}</kr:NominationDate>\n' if ks else "") + f'{ind}</ElectionIdentifier>\n')
 
 
 def kop(eid):
@@ -118,8 +118,8 @@ def stemmen(P):
 
 def t510d(lijst, kand):
     s = kop("510d").replace('<IssueDate>2026-02-11</IssueDate>\n', '')
-    s += ('    <Count>\n        <kr:CountingMethod MethodCode="DSO"/>\n        <EventIdentifier/>\n'
-          '        <Election>\n' + eid_xml("            ") + '            <Contests>\n                <Contest>\n'
+    s += ('    <Count>\n        <kr:CountingMethod MethodCode="decentrale stemopneming"/>\n        <EventIdentifier/>\n'
+          '        <Election>\n' + eid_xml("            ", ks=False) + '            <Contests>\n                <Contest>\n'
           '                    <ContestIdentifier Id="alle"/>\n                    <TotalVotes>\n')
     for nr, naam, n, _ in LIJSTEN:
         s += (f'                        <Selection>\n                            <AffiliationIdentifier Id="{nr}">\n'
@@ -130,6 +130,8 @@ def t510d(lijst, kand):
                   f'                            </Candidate>\n                            <ValidVotes>{kand[(nr, pos)]}</ValidVotes>\n                        </Selection>\n')
     tot = sum(lijst.values())
     s += (f'                        <Cast>{int(tot * 1.7)}</Cast>\n                        <TotalCounted>{tot}</TotalCounted>\n'
+          '                        <RejectedVotes ReasonCode="ongeldig">0</RejectedVotes>\n'
+          '                        <RejectedVotes ReasonCode="blanco">0</RejectedVotes>\n'
           '                    </TotalVotes>\n                </Contest>\n            </Contests>\n        </Election>\n    </Count>\n</EML>\n')
     return s
 
@@ -137,7 +139,7 @@ def t510d(lijst, kand):
 def u520(P, lijst, kand, z):
     drempel = sum(lijst.values()) / ZETELS * 0.25
     s = kop("520").replace('<IssueDate>2026-02-11</IssueDate>\n', '')
-    s += '    <Result>\n        <Election>\n' + eid_xml() + '            <Contest>\n                <ContestIdentifier Id="alle"/>\n'
+    s += '    <Result>\n        <Election>\n' + eid_xml(ks=False) + '            <Contest>\n                <ContestIdentifier Id="alle"/>\n'
     for nr, naam, n, _ in LIJSTEN:
         if not z[nr]:
             continue
@@ -169,11 +171,11 @@ def def110a():
     kk = "".join(f'<kr:Region RegionNumber="{nr}" RegionCategory="KIESKRING"><kr:RegionName>{naam}</kr:RegionName>'
                  f'<kr:Committee CommitteeCategory="{"CSB" if nr == 1 else "HSB"}"/></kr:Region>' for nr, naam in KIESKRINGEN)
     return ('<?xml version="1.0" encoding="UTF-8"?><EML xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:kr="http://www.kiesraad.nl/extensions" Id="110a" SchemaVersion="5">'
-            '<TransactionId>1</TransactionId><kr:Schema Version="1.3.1"/><ElectionEvent><EventIdentifier/><Election>'
+            '<TransactionId>1</TransactionId><kr:Schema Version="1.3.1"/><kr:CreationDateTime>2026-02-02T10:00:00</kr:CreationDateTime><ElectionEvent><EventIdentifier/><Election>'
             f'<ElectionIdentifier Id="{v["id"]}"><ElectionName>{v["naam"]}</ElectionName><ElectionCategory>PS</ElectionCategory>'
             f'<kr:ElectionSubcategory>PS2</kr:ElectionSubcategory><kr:ElectionDomain>{v["dom"]}</kr:ElectionDomain>'
             f'<kr:ElectionDate>{v["datum"]}</kr:ElectionDate><kr:NominationDate>{v["ks"]}</kr:NominationDate></ElectionIdentifier>'
-            f'<Contest><ContestIdentifier Id="alle"/></Contest><kr:NumberOfSeats>{ZETELS}</kr:NumberOfSeats><kr:PreferenceThreshold>25</kr:PreferenceThreshold>'
+            f'<Contest><ContestIdentifier Id="alle"/><VotingMethod>SPV</VotingMethod><MaxVotes>1</MaxVotes></Contest><kr:NumberOfSeats>{ZETELS}</kr:NumberOfSeats><kr:PreferenceThreshold>25</kr:PreferenceThreshold>'
             f'<kr:ElectionTree><kr:Region RegionNumber="99" RegionCategory="PROVINCIE"><kr:RegionName>{v["dom"]}</kr:RegionName></kr:Region>{kk}</kr:ElectionTree>'
             f'<kr:RegisteredParties>{parts}</kr:RegisteredParties></Election></ElectionEvent></EML>')
 

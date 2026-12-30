@@ -8,7 +8,7 @@
         <kr:Schema Version="1.3.1"/>
     <kr:CreationDateTime>2026-02-11T11:26:29.207+01:00</kr:CreationDateTime>
     <Count>
-        <kr:CountingMethod MethodCode="DSO"/>
+        <kr:CountingMethod MethodCode="decentrale stemopneming"/>
         <EventIdentifier/>
         <Election>
             <ElectionIdentifier Id="PS2027_Zuidwold">
@@ -17,7 +17,6 @@
                 <kr:ElectionSubcategory>PS2</kr:ElectionSubcategory>
                 <kr:ElectionDomain>Zuidwold</kr:ElectionDomain>
                 <kr:ElectionDate>2027-03-17</kr:ElectionDate>
-                <kr:NominationDate>2027-02-01</kr:NominationDate>
             </ElectionIdentifier>
             <Contests>
                 <Contest>
@@ -349,6 +348,8 @@
                         </Selection>
                         <Cast>300900</Cast>
                         <TotalCounted>177000</TotalCounted>
+                        <RejectedVotes ReasonCode="ongeldig">0</RejectedVotes>
+                        <RejectedVotes ReasonCode="blanco">0</RejectedVotes>
                     </TotalVotes>
                 </Contest>
             </Contests>

@@ -15,7 +15,7 @@ sys.path.insert(0, HIER)
 import maak_testdata as gr  # noqa: E402
 
 VERK = dict(id="AB2027_LageVenen", naam="Algemeen bestuur van het waterschap Lage Venen 2027", cat="AB", sub="AB2",
-            dom_id="99", dom="Lage Venen", datum="2027-03-17", ks="2027-02-01")
+            dom_id="29", dom="Lage Venen", datum="2027-03-17", ks="2027-02-01")
 ZETELS = 22
 LIJSTEN = [(1, "Water Natuurlijk", 10), (2, "Lokaal Waterbelang", 9), (3, "Partij voor de Dijken", 8),
            (4, "Groen Water", 6), (5, "Boeren en Burgers", 4)]
@@ -26,11 +26,11 @@ def def110a():
     parts = "".join(f"<kr:RegisteredParty><kr:RegisteredAppellation>{esc(n)}</kr:RegisteredAppellation></kr:RegisteredParty>"
                     for _, n, _ in LIJSTEN)
     return ('<?xml version="1.0" encoding="UTF-8"?><EML xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:kr="http://www.kiesraad.nl/extensions" Id="110a" SchemaVersion="5">'
-            '<TransactionId>1</TransactionId><kr:Schema Version="1.3.1"/><ElectionEvent><EventIdentifier/><Election>'
+            '<TransactionId>1</TransactionId><kr:Schema Version="1.3.1"/><kr:CreationDateTime>2026-02-02T10:00:00</kr:CreationDateTime><ElectionEvent><EventIdentifier/><Election>'
             f'<ElectionIdentifier Id="{v["id"]}"><ElectionName>{v["naam"]}</ElectionName><ElectionCategory>AB</ElectionCategory>'
             f'<kr:ElectionSubcategory>AB2</kr:ElectionSubcategory><kr:ElectionDomain Id="{v["dom_id"]}">{v["dom"]}</kr:ElectionDomain>'
             f'<kr:ElectionDate>{v["datum"]}</kr:ElectionDate><kr:NominationDate>{v["ks"]}</kr:NominationDate></ElectionIdentifier>'
-            f'<Contest><ContestIdentifier Id="geen"/></Contest><kr:NumberOfSeats>{ZETELS}</kr:NumberOfSeats><kr:PreferenceThreshold>25</kr:PreferenceThreshold>'
+            f'<Contest><ContestIdentifier Id="geen"/><VotingMethod>SPV</VotingMethod><MaxVotes>1</MaxVotes></Contest><kr:NumberOfSeats>{ZETELS}</kr:NumberOfSeats><kr:PreferenceThreshold>25</kr:PreferenceThreshold>'
             f'<kr:ElectionTree><kr:Region RegionNumber="{v["dom_id"]}" RegionCategory="WATERSCHAP"><kr:RegionName>{v["dom"]}</kr:RegionName></kr:Region>'
             f'<kr:Region RegionNumber="1" RegionCategory="KIESKRING" SuperiorRegionNumber="{v["dom_id"]}" SuperiorRegionCategory="WATERSCHAP">'
             f'<kr:RegionName>{v["dom"]}</kr:RegionName><kr:Committee CommitteeCategory="CSB"/><kr:Committee CommitteeCategory="HSB"/></kr:Region>'
@@ -58,7 +58,7 @@ _kop_gr = gr.kop
 
 def kop(eid):
     return _kop_gr(eid).replace('<AuthorityIdentifier Id="0124">Juinen</AuthorityIdentifier>',
-                                '<AuthorityIdentifier Id="WS99">Waterschap Lage Venen</AuthorityIdentifier>')
+                                '<AuthorityIdentifier Id="CSB">Waterschap Lage Venen</AuthorityIdentifier>')
 
 
 def main():

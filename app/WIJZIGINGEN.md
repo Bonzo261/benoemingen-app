@@ -1,5 +1,11 @@
 # Wijzigingen
 
+## 1.32.1 – 30-12-2026
+- Testdata: alle voorbeeldsets (TK, EK, EP, PS, PS met lijstengroep, AB, kiescollege en eilandsraad) komen nu foutloos door de validator van de Kiesraad, net als de set van Juinen. Wat er veranderde: de verkiezingsdefinitie (110a) heeft stemwijze en aanmaakmoment, de telling (510d) de officiële telmethode ("decentrale stemopneming") en ongeldige en blanco stemmen, de uitslag (520) geen kandidaatstellingsdatum meer, en een kandidaat die op meer lijsten staat, staat in de totaallijst (230c) één keer volledig en daarna als verwijzing, zoals e-KS dat doet.
+- Ook kloppen nu de codes: waterschap Lage Venen heeft nummer 29 en het centraal stembureau als autoriteit, het kiescollege heet KC2027_Niet_ingezetenen (subcategorie KCNI, nummer 16) en de eilandsraad heeft subcategorie ER1.
+- Eén punt wijkt bewust af: de voorkeurdrempel van het kiescollege niet-ingezetenen (25%, 25 leden) en de eilandsraad van Bonaire (50%, 9 zetels) volgt artikel P 15 Kieswet. De validator verwacht hier andere waarden; die vraag ligt bij de Kiesraad.
+- Aan de app zelf verandert niets.
+
 ## 1.32.0 – 29-12-2026
 - Ontslag tijdens tijdelijk ontslag: legt een lid met tijdelijk ontslag (zwangerschap en bevalling of ziekte) ontslag neer, dan gaat dat ontslag in op de dag waarop het lidmaatschap herleeft. Tijdens het tijdelijk ontslag is het geen lid (artikel X 10), en artikel X 2 spreekt van een lid dat ontslag neemt; de toelichting bij de wet gaat ook uit van ontslag met ingang van die dag. Tot dan blijft de vervanger. Op die dag maakt de app de vacature; de oud-vervanger komt dan als eerste in aanmerking.
 - Wie de wet anders uitlegt, kan het vinkje "Toch nu een vaste vacature maken" zetten; dan werkt het zoals eerder. Overlijden en einde lidmaatschap gaan altijd meteen in.

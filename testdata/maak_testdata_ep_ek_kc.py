@@ -25,12 +25,12 @@ _kop_gr = gr.kop
 _eid_gr = gr.eid_xml
 
 
-def _eid_zonder_domein(ind="            "):
+def _eid_zonder_domein(ind="            ", ks=True):
     """Europees Parlement: geen ElectionDomain."""
     v = dict(gr.VERK, dom_id="", dom="")
     gr.VERK, oud = v, gr.VERK
     try:
-        x = _eid_gr(ind)
+        x = _eid_gr(ind, ks=ks)
     finally:
         gr.VERK = oud
     return "\n".join(r for r in x.split("\n") if "ElectionDomain" not in r)
@@ -47,15 +47,17 @@ def _zip(naam, files, datum):
 def _def110a_een(v, zetels, drempel, lijsten, regio_cat, regio_nr):
     parts = "".join(f"<kr:RegisteredParty><kr:RegisteredAppellation>{esc(n)}</kr:RegisteredAppellation></kr:RegisteredParty>"
                     for _, n, _ in lijsten)
+    nr_attr = f' RegionNumber="{regio_nr}"' if regio_nr else ""  # STAAT heeft geen nummer
+    sup_attr = f' SuperiorRegionNumber="{regio_nr}"' if regio_nr else ""
     dom = (f'<kr:ElectionDomain Id="{v["dom_id"]}">{esc(v["dom"])}</kr:ElectionDomain>' if v.get("dom") else "")
     return ('<?xml version="1.0" encoding="UTF-8"?><EML xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:kr="http://www.kiesraad.nl/extensions" Id="110a" SchemaVersion="5">'
-            '<TransactionId>1</TransactionId><kr:Schema Version="1.3.1"/><ElectionEvent><EventIdentifier/><Election>'
+            '<TransactionId>1</TransactionId><kr:Schema Version="1.3.1"/><kr:CreationDateTime>2026-02-02T10:00:00</kr:CreationDateTime><ElectionEvent><EventIdentifier/><Election>'
             f'<ElectionIdentifier Id="{v["id"]}"><ElectionName>{esc(v["naam"])}</ElectionName><ElectionCategory>{v["cat"]}</ElectionCategory>'
             f'<kr:ElectionSubcategory>{v["sub"]}</kr:ElectionSubcategory>{dom}'
             f'<kr:ElectionDate>{v["datum"]}</kr:ElectionDate><kr:NominationDate>{v["ks"]}</kr:NominationDate></ElectionIdentifier>'
-            f'<Contest><ContestIdentifier Id="geen"/></Contest><kr:NumberOfSeats>{zetels}</kr:NumberOfSeats><kr:PreferenceThreshold>{drempel}</kr:PreferenceThreshold>'
-            f'<kr:ElectionTree><kr:Region RegionNumber="{regio_nr}" RegionCategory="{regio_cat}"><kr:RegionName>{esc(v["regio"])}</kr:RegionName></kr:Region>'
-            f'<kr:Region RegionNumber="1" RegionCategory="KIESKRING" SuperiorRegionNumber="{regio_nr}" SuperiorRegionCategory="{regio_cat}">'
+            f'<Contest><ContestIdentifier Id="geen"/><VotingMethod>SPV</VotingMethod><MaxVotes>1</MaxVotes></Contest><kr:NumberOfSeats>{zetels}</kr:NumberOfSeats><kr:PreferenceThreshold>{drempel}</kr:PreferenceThreshold>'
+            f'<kr:ElectionTree><kr:Region{nr_attr} RegionCategory="{regio_cat}"><kr:RegionName>{esc(v["regio"])}</kr:RegionName></kr:Region>'
+            f'<kr:Region RegionNumber="1" RegionCategory="KIESKRING"{sup_attr} SuperiorRegionCategory="{regio_cat}">'
             f'<kr:RegionName>{esc(v["regio"])}</kr:RegionName><kr:Committee CommitteeCategory="CSB"/><kr:Committee CommitteeCategory="HSB"/></kr:Region>'
             '</kr:ElectionTree>'
             f'<kr:RegisteredParties>{parts}</kr:RegisteredParties></Election></ElectionEvent></EML>')
@@ -126,13 +128,13 @@ def ep():
     lijststemmen = {1: 1850000, 2: 1560000, 3: 1240000, 4: 980000, 5: 410000}
     # kiesdeler 6.040.000 / 31 = 194.838,7; 10% = 19.483,9
     z = _een_kieskring(v, 31, 10, lijsten, lijststemmen, {(2, 8): 0.015},
-                       '<AuthorityIdentifier Id="CSB">Kiesraad</AuthorityIdentifier>', ("LAND", "0"), "ep2029.zip",
+                       '<AuthorityIdentifier Id="CSB">Kiesraad</AuthorityIdentifier>', ("STAAT", ""), "ep2029.zip",
                        (2029, 6, 13, 12, 0, 0))
     print("EP zetels:", z)
 
 
 def kc():
-    v = dict(id="KC2027", naam="Kiescollege niet-ingezetenen 2027", cat="KC", sub="KC", dom_id="KCNI",
+    v = dict(id="KC2027_Niet_ingezetenen", naam="Kiescollege niet-ingezetenen 2027", cat="KC", sub="KCNI", dom_id="16",
              dom="Niet-ingezetenen", datum="2027-03-17", ks="2027-02-01", regio="Buitenland", woon="Brussel",
              jaarverschil=3)
     lijsten = [(1, "Nederlanders Wereldwijd", 14), (2, "Europa Vooruit", 12), (3, "Groen Verbond", 10),
@@ -146,14 +148,14 @@ def kc():
 
 
 def er():
-    v = dict(id="ER2027_Bonaire", naam="Eilandsraad van het openbaar lichaam Bonaire 2027", cat="ER", sub="ER", dom_id="9001",
+    v = dict(id="ER2027_Bonaire", naam="Eilandsraad van het openbaar lichaam Bonaire 2027", cat="ER", sub="ER1", dom_id="9001",
              dom="Bonaire", datum="2027-03-17", ks="2027-02-01", regio="Bonaire", woon="Kralendijk", jaarverschil=5)
     lijsten = [(1, "Partido Futuro", 10), (2, "Union Boneriano", 9), (3, "Movimentu Nobo", 8), (4, "Lista Lokal", 6),
                (5, "Bonaire Verde", 4)]
     lijststemmen = {1: 3420, 2: 2610, 3: 1980, 4: 940, 5: 410}
     # 9 zetels: kiesdeler 9.360 / 9 = 1.040; drempel 50% = 520. Nummer 4 van lijst 2 krijgt 22% van 2.610 = 574
     z = _een_kieskring(v, 9, 50, lijsten, lijststemmen, {(2, 4): 0.22},
-                       '<AuthorityIdentifier Id="9001">Bonaire</AuthorityIdentifier>', ("OPENBAARLICHAAM", "9001"),
+                       '<AuthorityIdentifier Id="9001">Bonaire</AuthorityIdentifier>', ("GEMEENTE", "9001"),
                        "er2027.zip", (2027, 3, 22, 12, 0, 0))
     print("ER zetels:", z)
 
@@ -198,11 +200,11 @@ def ek():
         st[(1, 0)][kk][0] -= 3
     kkn = [(i + 1, n) for i, n in enumerate(PROVINCIES)]
 
-    def eid_xml(ind="            "):
+    def eid_xml(ind="            ", ks=True):
         return (f'{ind}<ElectionIdentifier Id="{v["id"]}">\n{ind}    <ElectionName>{v["naam"]}</ElectionName>\n'
                 f'{ind}    <ElectionCategory>EK</ElectionCategory>\n{ind}    <kr:ElectionSubcategory>EK</kr:ElectionSubcategory>\n'
                 f'{ind}    <kr:ElectionDate>{v["datum"]}</kr:ElectionDate>\n'
-                f'{ind}    <kr:NominationDate>{v["ks"]}</kr:NominationDate>\n{ind}</ElectionIdentifier>\n')
+                + (f'{ind}    <kr:NominationDate>{v["ks"]}</kr:NominationDate>\n' if ks else "") + f'{ind}</ElectionIdentifier>\n')
 
     def kop(eid):
         return ps.gr.kop(eid).replace('<AuthorityIdentifier Id="0124">Juinen</AuthorityIdentifier>',
@@ -215,11 +217,11 @@ def ek():
                      f'<kr:RegionName>{esc(naam)}</kr:RegionName><kr:Committee CommitteeCategory="PROV_SB"/></kr:Region>'
                      for nr, naam in kkn)
         return ('<?xml version="1.0" encoding="UTF-8"?><EML xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:kr="http://www.kiesraad.nl/extensions" Id="110a" SchemaVersion="5">'
-                '<TransactionId>1</TransactionId><kr:Schema Version="1.3.1"/><ElectionEvent><EventIdentifier/><Election>'
+                '<TransactionId>1</TransactionId><kr:Schema Version="1.3.1"/><kr:CreationDateTime>2026-02-02T10:00:00</kr:CreationDateTime><ElectionEvent><EventIdentifier/><Election>'
                 f'<ElectionIdentifier Id="{v["id"]}"><ElectionName>{esc(v["naam"])}</ElectionName><ElectionCategory>EK</ElectionCategory>'
                 f'<kr:ElectionSubcategory>EK</kr:ElectionSubcategory>'
                 f'<kr:ElectionDate>{v["datum"]}</kr:ElectionDate><kr:NominationDate>{v["ks"]}</kr:NominationDate></ElectionIdentifier>'
-                '<Contest><ContestIdentifier Id="alle"/></Contest><kr:NumberOfSeats>75</kr:NumberOfSeats><kr:PreferenceThreshold>100</kr:PreferenceThreshold>'
+                '<Contest><ContestIdentifier Id="alle"/><VotingMethod>SPV</VotingMethod><MaxVotes>1</MaxVotes></Contest><kr:NumberOfSeats>75</kr:NumberOfSeats><kr:PreferenceThreshold>100</kr:PreferenceThreshold>'
                 f'<kr:ElectionTree><kr:Region RegionCategory="STAAT"><kr:RegionName>Nederland</kr:RegionName>'
                 f'<kr:Committee CommitteeCategory="CSB"/></kr:Region>{pr}</kr:ElectionTree>'
                 f'<kr:RegisteredParties>{parts}</kr:RegisteredParties></Election></ElectionEvent></EML>')
