@@ -80,12 +80,12 @@ def personen():
     return uit
 
 
-def eid_xml(ind="            "):
+def eid_xml(ind="            ", ks=True):
     v = VERK
     return (f'{ind}<ElectionIdentifier Id="{v["id"]}">\n{ind}    <ElectionName>{v["naam"]}</ElectionName>\n'
             f'{ind}    <ElectionCategory>PS</ElectionCategory>\n{ind}    <kr:ElectionSubcategory>PS2</kr:ElectionSubcategory>\n'
             f'{ind}    <kr:ElectionDomain>{v["dom"]}</kr:ElectionDomain>\n{ind}    <kr:ElectionDate>{v["datum"]}</kr:ElectionDate>\n'
-            f'{ind}    <kr:NominationDate>{v["ks"]}</kr:NominationDate>\n{ind}</ElectionIdentifier>\n')
+            + (f'{ind}    <kr:NominationDate>{v["ks"]}</kr:NominationDate>\n' if ks else "") + f'{ind}</ElectionIdentifier>\n')
 
 
 def kop(eid):
@@ -103,6 +103,7 @@ def naam_xml(p, i):
 
 def k230(P):
     s = kop("230c") + "    <CandidateList>\n        <Election>\n" + eid_xml()
+    gedefinieerd = set()  # een persoon staat één keer volledig in de 230c; daarna verwijst een lijst met de korte code (zoals e-KS)
     for kk, kknaam in KIESKRINGEN:
         s += (f'            <Contest>\n                <ContestIdentifier Id="{kk}">\n                    <ContestName>{kknaam}</ContestName>\n'
               '                </ContestIdentifier>\n')
@@ -117,6 +118,11 @@ def k230(P):
                       f'                    <Type>{soort}</Type>\n                    <kr:ListData PublishGender="true" PublicationLanguage="nl"/>\n')
                 for pos, sl in enumerate(ps, 1):
                     p, i = P[sl], "                        "
+                    if p["code"] in gedefinieerd:
+                        s += (f"                    <Candidate>\n{i}<CandidateIdentifier Id=\"{pos}\">\n{i}    <ShortCode>{p['code']}</ShortCode>\n"
+                              f"{i}</CandidateIdentifier>\n                    </Candidate>\n")
+                        continue
+                    gedefinieerd.add(p["code"])
                     s += (f"                    <Candidate>\n{i}<CandidateIdentifier Id=\"{pos}\" ShortCode=\"{p['code']}\"/>\n"
                           + naam_xml(p, i) + f'{i}<DateOfBirth>{p["dob"]}</DateOfBirth>\n{i}<Gender>{p["g"]}</Gender>\n'
                           f'{i}<QualifyingAddress>\n{i}    <xal:Locality>\n{i}        <xal:LocalityName>{p["woon"]}</xal:LocalityName>\n'
@@ -159,18 +165,22 @@ def t510d(pk):
         for k, v in kand.items():
             tot_k[k] = tot_k.get(k, 0) + v
     s = kop("510d").replace('<IssueDate>2026-02-11</IssueDate>\n', '')
-    s += ('    <Count>\n        <kr:CountingMethod MethodCode="DSO"/>\n        <EventIdentifier/>\n'
-          '        <Election>\n' + eid_xml() + '            <Contests>\n                <Contest>\n'
+    s += ('    <Count>\n        <kr:CountingMethod MethodCode="decentrale stemopneming"/>\n        <EventIdentifier/>\n'
+          '        <Election>\n' + eid_xml(ks=False) + '            <Contests>\n                <Contest>\n'
           '                    <ContestIdentifier Id="alle"/>\n                    <TotalVotes>\n')
     s += _selecties(tot_l, tot_k, "                        ")
     t = sum(tot_l.values())
     s += (f'                        <Cast>{int(t * 1.6)}</Cast>\n                        <TotalCounted>{t}</TotalCounted>\n'
+          '                        <RejectedVotes ReasonCode="ongeldig">0</RejectedVotes>\n'
+          '                        <RejectedVotes ReasonCode="blanco">0</RejectedVotes>\n'
           '                    </TotalVotes>\n')
     for kk, naam in KIESKRINGEN:
         lijst, kand = pk[kk]
         s += (f'                    <ReportingUnitVotes>\n                        <ReportingUnitIdentifier Id="HSB{kk}">{naam}</ReportingUnitIdentifier>\n'
               + _selecties(lijst, kand, "                        ")
-              + f'                        <TotalCounted>{sum(lijst.values())}</TotalCounted>\n                    </ReportingUnitVotes>\n')
+              + f'                        <Cast>{sum(lijst.values())}</Cast>\n                        <TotalCounted>{sum(lijst.values())}</TotalCounted>\n'
+              '                        <RejectedVotes ReasonCode="ongeldig">0</RejectedVotes>\n                        <RejectedVotes ReasonCode="blanco">0</RejectedVotes>\n'
+              '                    </ReportingUnitVotes>\n')
     s += '                </Contest>\n            </Contests>\n        </Election>\n    </Count>\n</EML>\n'
     return s, tot_l
 
@@ -198,7 +208,7 @@ def uitslag(P, pk, tot_l):
 
 def u520(P, z, gekozen):
     s = kop("520").replace('<IssueDate>2026-02-11</IssueDate>\n', '')
-    s += '    <Result>\n        <Election>\n' + eid_xml() + '            <Contest>\n                <ContestIdentifier Id="alle"/>\n'
+    s += '    <Result>\n        <Election>\n' + eid_xml(ks=False) + '            <Contest>\n                <ContestIdentifier Id="alle"/>\n'
     for nr, naam, _ in LIJSTEN:
         if not z[nr]:
             continue
@@ -221,11 +231,11 @@ def def110a():
     kk = "".join(f'<kr:Region RegionNumber="{nr}" RegionCategory="KIESKRING"><kr:RegionName>{naam}</kr:RegionName>'
                  f'<kr:Committee CommitteeCategory="{"CSB" if nr == 1 else "HSB"}"/></kr:Region>' for nr, naam in KIESKRINGEN)
     return ('<?xml version="1.0" encoding="UTF-8"?><EML xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:kr="http://www.kiesraad.nl/extensions" Id="110a" SchemaVersion="5">'
-            '<TransactionId>1</TransactionId><kr:Schema Version="1.3.1"/><ElectionEvent><EventIdentifier/><Election>'
+            '<TransactionId>1</TransactionId><kr:Schema Version="1.3.1"/><kr:CreationDateTime>2026-02-02T10:00:00</kr:CreationDateTime><ElectionEvent><EventIdentifier/><Election>'
             f'<ElectionIdentifier Id="{v["id"]}"><ElectionName>{v["naam"]}</ElectionName><ElectionCategory>PS</ElectionCategory>'
             f'<kr:ElectionSubcategory>PS2</kr:ElectionSubcategory><kr:ElectionDomain>{v["dom"]}</kr:ElectionDomain>'
             f'<kr:ElectionDate>{v["datum"]}</kr:ElectionDate><kr:NominationDate>{v["ks"]}</kr:NominationDate></ElectionIdentifier>'
-            f'<Contest><ContestIdentifier Id="alle"/></Contest><kr:NumberOfSeats>{ZETELS}</kr:NumberOfSeats><kr:PreferenceThreshold>25</kr:PreferenceThreshold>'
+            f'<Contest><ContestIdentifier Id="alle"/><VotingMethod>SPV</VotingMethod><MaxVotes>1</MaxVotes></Contest><kr:NumberOfSeats>{ZETELS}</kr:NumberOfSeats><kr:PreferenceThreshold>25</kr:PreferenceThreshold>'
             f'<kr:ElectionTree><kr:Region RegionNumber="98" RegionCategory="PROVINCIE"><kr:RegionName>{v["dom"]}</kr:RegionName></kr:Region>{kk}</kr:ElectionTree>'
             f'<kr:RegisteredParties>{parts}</kr:RegisteredParties></Election></ElectionEvent></EML>')
 

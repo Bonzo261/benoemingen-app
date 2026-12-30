@@ -67,12 +67,12 @@ def stemmen():
     return st
 
 
-def eid_xml(ind="            "):
+def eid_xml(ind="            ", ks=True):
     v = VERK
     return (f'{ind}<ElectionIdentifier Id="{v["id"]}">\n{ind}    <ElectionName>{v["naam"]}</ElectionName>\n'
             f'{ind}    <ElectionCategory>TK</ElectionCategory>\n{ind}    <kr:ElectionSubcategory>TK</kr:ElectionSubcategory>\n'
             f'{ind}    <kr:ElectionDate>{v["datum"]}</kr:ElectionDate>\n'
-            f'{ind}    <kr:NominationDate>{v["ks"]}</kr:NominationDate>\n{ind}</ElectionIdentifier>\n')
+            + (f'{ind}    <kr:NominationDate>{v["ks"]}</kr:NominationDate>\n' if ks else "") + f'{ind}</ElectionIdentifier>\n')
 
 
 def kop(eid):
@@ -87,12 +87,12 @@ def def110a():
     kk = "".join(f'<kr:Region RegionNumber="{nr}" RegionCategory="KIESKRING"><kr:RegionName>{esc(naam)}</kr:RegionName>'
                  f'<kr:Committee CommitteeCategory="HSB"/></kr:Region>' for nr, naam in KIESKRINGEN)
     return ('<?xml version="1.0" encoding="UTF-8"?><EML xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:kr="http://www.kiesraad.nl/extensions" Id="110a" SchemaVersion="5">'
-            '<TransactionId>1</TransactionId><kr:Schema Version="1.3.1"/><ElectionEvent><EventIdentifier/><Election>'
+            '<TransactionId>1</TransactionId><kr:Schema Version="1.3.1"/><kr:CreationDateTime>2026-02-02T10:00:00</kr:CreationDateTime><ElectionEvent><EventIdentifier/><Election>'
             f'<ElectionIdentifier Id="{v["id"]}"><ElectionName>{v["naam"]}</ElectionName><ElectionCategory>TK</ElectionCategory>'
             f'<kr:ElectionSubcategory>TK</kr:ElectionSubcategory>'
             f'<kr:ElectionDate>{v["datum"]}</kr:ElectionDate><kr:NominationDate>{v["ks"]}</kr:NominationDate></ElectionIdentifier>'
-            f'<Contest><ContestIdentifier Id="alle"/></Contest><kr:NumberOfSeats>{ZETELS}</kr:NumberOfSeats><kr:PreferenceThreshold>25</kr:PreferenceThreshold>'
-            f'<kr:ElectionTree><kr:Region RegionNumber="0" RegionCategory="LAND"><kr:RegionName>Nederland</kr:RegionName>'
+            f'<Contest><ContestIdentifier Id="alle"/><VotingMethod>SPV</VotingMethod><MaxVotes>1</MaxVotes></Contest><kr:NumberOfSeats>{ZETELS}</kr:NumberOfSeats><kr:PreferenceThreshold>25</kr:PreferenceThreshold>'
+            f'<kr:ElectionTree><kr:Region RegionCategory="STAAT"><kr:RegionName>Nederland</kr:RegionName>'
             f'<kr:Committee CommitteeCategory="CSB"/></kr:Region>{kk}</kr:ElectionTree>'
             f'<kr:RegisteredParties>{parts}</kr:RegisteredParties></Election></ElectionEvent></EML>')
 
